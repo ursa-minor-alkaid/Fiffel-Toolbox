@@ -12,7 +12,7 @@ import {
   CURRENCIES,
   CURRENCY_META,
   accountBalance,
-  accountDelta,
+  accountDeltas,
   accountTotalDetail,
   categoryLabel,
   fileTag,
@@ -452,7 +452,8 @@ export default function LedgerView(): JSX.Element {
   }, [page])
 
   useEffect(() => {
-    if (toAccountId && toAccountId !== accountId) return
+    // 只在转入账户缺失或已失效时补默认值；同账户跨币种转账属于账户内换汇，不覆盖用户选择
+    if (toAccountId && activeAccounts.some((item) => item.id === toAccountId)) return
     const alternative = activeAccounts.find((item) => item.id !== accountId)
     if (alternative) setToAccountId(alternative.id)
   }, [activeAccounts, accountId, toAccountId])
@@ -963,17 +964,18 @@ export default function LedgerView(): JSX.Element {
       tags: []
     }
     if (type === 'transfer') {
-      if (
-        !toAccountId ||
-        toAccountId === accountId ||
-        !activeAccounts.some((item) => item.id === toAccountId)
-      ) {
-        flash('转入账户需要与转出账户不同', true)
+      if (!toAccountId || !activeAccounts.some((item) => item.id === toAccountId)) {
+        flash('请选择可用的转入账户', true)
         return
       }
       draft.toAccountId = toAccountId
       draft.toCurrency = toCurrency
       if (toCurrency === currency) {
+        if (toAccountId === accountId) {
+          // 同账户同币种没有实际资金转移，需要换一个转入账户
+          flash('同币种转账需要选择不同的转入账户', true)
+          return
+        }
         // 同币种转账保持资金守恒，服务端也会强制使用转出金额
         draft.toAmount = cents
       } else {
@@ -1221,6 +1223,22 @@ export default function LedgerView(): JSX.Element {
           ? `已导出 ${result.count} 条大额记录：${result.path}`
           : `已导出 ${result.count} 条：${result.path}`
       )
+    } catch (err) {
+      flash(messageOf(err), true)
+    }
+  }
+
+  /** 账户页导出：各账户各币种余额，总剩余折合人民币，不包含流水 */
+  const exportAccounts = async (format: 'csv' | 'xlsx'): Promise<void> => {
+    try {
+      const result = await invoke<{ path: string | null; count: number }>('exportAccounts', {
+        format
+      })
+      if (!result.path) {
+        flash('已取消导出')
+        return
+      }
+      flash(`已导出 ${result.count} 个账户的余额：${result.path}`)
     } catch (err) {
       flash(messageOf(err), true)
     }
@@ -2144,10 +2162,6 @@ export default function LedgerView(): JSX.Element {
                     <span>笔数</span>
                     <b>{largeVisible.length}</b>
                   </div>
-                  <div className="ledger-stat">
-                    <span>日平均大额</span>
-                    <b>{formatMoney(largeSummary?.dailyExpense ?? 0, baseCurrency)}</b>
-                  </div>
                 </>
               ) : (
                 <>
@@ -2509,6 +2523,11 @@ export default function LedgerView(): JSX.Element {
             账户只记录存款和活期、大额定期（视作存款）；投资内容不包含在内
           </div>
 
+          <div className="ledger-account-export">
+            <button onClick={() => void exportAccounts('csv')}>导出 CSV</button>
+            <button onClick={() => void exportAccounts('xlsx')}>导出 XLSX</button>
+          </div>
+
           {flowsAccount && (
             <div className="modal-backdrop" onClick={() => setFlowsAccount(null)}>
               <div
@@ -2527,23 +2546,37 @@ export default function LedgerView(): JSX.Element {
                     <div className="ledger-flows-empty">该账户暂无流水</div>
                   ) : (
                     flowsAccountTxns.map(({ txn, large }) => {
-                      const delta = accountDelta(txn, flowsAccount.id)
-                      if (!delta) return null
+                      const deltas = accountDeltas(txn, flowsAccount.id)
+                      if (!deltas.length) return null
                       const label = categoryLabel(meta.categories, txn.categoryId)
+                      const sameAccountTransfer =
+                        txn.type === 'transfer' &&
+                        txn.accountId === flowsAccount.id &&
+                        txn.toAccountId === flowsAccount.id
                       return (
                         <div key={txn.id} className="ledger-flow-line">
                           <span>{txn.date.slice(5)}</span>
                           <span>
                             {txn.type === 'transfer'
-                              ? txn.toAccountId === flowsAccount.id
-                                ? '转入'
-                                : '转出'
+                              ? sameAccountTransfer
+                                ? '换汇'
+                                : txn.toAccountId === flowsAccount.id
+                                  ? '转入'
+                                  : '转出'
                               : large
                                 ? `大额 · ${label?.full ?? '未分类'}`
                                 : label?.full ?? '未分类'}
                           </span>
-                          <span className={delta.cents >= 0 ? 'is-income' : 'is-expense'}>
-                            {formatMoney(delta.cents, delta.currency, true)}
+                          <span>
+                            {deltas.map((delta, index) => (
+                              <span
+                                key={`${delta.currency}-${index}`}
+                                className={delta.cents >= 0 ? 'is-income' : 'is-expense'}
+                              >
+                                {index > 0 ? ' / ' : ''}
+                                {formatMoney(delta.cents, delta.currency, true)}
+                              </span>
+                            ))}
                           </span>
                         </div>
                       )

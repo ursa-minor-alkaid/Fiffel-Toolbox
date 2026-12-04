@@ -710,18 +710,52 @@ button.titlebar-btn.close:hover:not(:disabled) {
 }
 
 .nav-item.is-dragging {
-  opacity: 0.55;
+  z-index: 3;
   cursor: grabbing;
-  background: var(--nav-hover-bg);
   border-color: var(--nav-hover-border);
+  /* 不透明底色由 App.tsx 的行内样式给出，才能压过各皮肤对 .nav-item 的 background 覆盖 */
+}
+
+/* 拖动中的条目底色：各皮肤取与侧栏接近的实色，避免滑动重叠时透出下方文字 */
+:root {
+  --nav-drag-bg: #1f1740;
+}
+
+[data-skin='terminal'] {
+  --nav-drag-bg: #051007;
+}
+
+[data-skin='cosmos'] {
+  --nav-drag-bg: #0b0d15;
+}
+
+[data-skin='frost'] {
+  --nav-drag-bg: #e6f1fb;
+}
+
+[data-skin='paper'] {
+  --nav-drag-bg: #f4eee0;
+}
+
+[data-skin='whirl'] {
+  --nav-drag-bg: #f4f4f1;
+}
+
+[data-skin='pasture'] {
+  --nav-drag-bg: #fbf7ec;
 }
 
 .nav-item.is-dragging .nav-tile {
   transform: scale(0.94);
 }
 
-.nav.is-sorting .nav-item {
+.nav.is-sorting {
   cursor: grabbing;
+}
+
+/* 拖动期间条目不再接收指针，避免鼠标划过时周围按钮出现悬停/按下的凹陷动效 */
+.nav.is-sorting .nav-item {
+  pointer-events: none;
 }
 
 .nav-tile {

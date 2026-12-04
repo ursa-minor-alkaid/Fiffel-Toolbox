@@ -897,6 +897,23 @@
   color: var(--muted);
 }
 
+/* 账户页导出：停在页面右下角，账户较多滚动时保持可见 */
+.ledger-account-export {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: auto;
+  padding: 6px 2px 2px;
+}
+
+.ledger-account-export button {
+  padding: 5px 11px;
+  font-size: 11.5px;
+}
+
 /* 删除账户确认，弹窗外观沿用全局 .modal，配色取自皮肤变量 */
 .ledger-confirm-text {
   font-size: 12px;

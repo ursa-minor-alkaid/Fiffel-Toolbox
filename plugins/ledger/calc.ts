@@ -448,22 +448,24 @@ export function accountTotalDetail(
   return { total, missing }
 }
 
-/** 该账户在某笔交易中的资金变化，用于账户流水展示 */
-export function accountDelta(
+/** 该账户在某笔交易中的资金变化，用于账户流水展示；同账户换汇会同时返回转出与转入两条 */
+export function accountDeltas(
   txn: Txn,
   accountId: string
-): { cents: number; currency: Currency } | null {
+): Array<{ cents: number; currency: Currency }> {
   if (txn.type === 'income' && txn.accountId === accountId) {
-    return { cents: txn.amount, currency: txn.currency }
+    return [{ cents: txn.amount, currency: txn.currency }]
   }
   if (txn.type === 'expense' && txn.accountId === accountId) {
-    return { cents: -txn.amount, currency: txn.currency }
+    return [{ cents: -txn.amount, currency: txn.currency }]
   }
   if (txn.type === 'transfer') {
-    if (txn.accountId === accountId) return { cents: -txn.amount, currency: txn.currency }
+    const list: Array<{ cents: number; currency: Currency }> = []
+    if (txn.accountId === accountId) list.push({ cents: -txn.amount, currency: txn.currency })
     if (txn.toAccountId === accountId) {
-      return { cents: txn.toAmount ?? 0, currency: txn.toCurrency ?? txn.currency }
+      list.push({ cents: txn.toAmount ?? 0, currency: txn.toCurrency ?? txn.currency })
     }
+    return list
   }
-  return null
+  return []
 }

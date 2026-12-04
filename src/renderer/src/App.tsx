@@ -6,6 +6,7 @@ import {
   type ComponentType,
   type PointerEvent as ReactPointerEvent
 } from 'react'
+import { flushSync } from 'react-dom'
 import { api } from './bridge'
 import { pluginIcon } from './icons'
 import SkinPicker from './SkinPicker'
@@ -80,7 +81,14 @@ export default function App(): JSX.Element {
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [dragId, setDragId] = useState('')
   const navRef = useRef<HTMLElement | null>(null)
-  const dragRef = useRef<{ id: string; startX: number; startY: number; moved: boolean } | null>(null)
+  const dragRef = useRef<{
+    id: string
+    startX: number
+    startY: number
+    pointerY: number
+    moved: boolean
+  } | null>(null)
+
   const suppressClick = useRef(false)
 
   useEffect(() => {
@@ -117,21 +125,51 @@ export default function App(): JSX.Element {
     }
   }
 
-  /** 以其余条目中点为界，指针越过哪个中点就换到哪个位置 */
+  /** 顺序变化后让受影响的条目滑到新位置，和提示词列表保持同一手感 */
+  const flipNavItems = (first: Map<string, number>): void => {
+    const nav = navRef.current
+    if (!nav) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    for (const node of nav.querySelectorAll<HTMLElement>('.nav-item[data-id]')) {
+      const id = node.dataset.id ?? ''
+      const prev = first.get(id)
+      if (prev == null) continue
+      // 先取消上一段滑动动画，再量最终位置，避免动画叠加
+      node.getAnimations().forEach((animation) => animation.cancel())
+      const delta = prev - node.getBoundingClientRect().top
+      if (reduced || Math.abs(delta) < 1) continue
+      node.animate(
+        [{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }],
+        { duration: 170, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      )
+    }
+  }
+
+  /**
+   * 指针越过其他条目中点就换位。
+   * 判定使用 offsetTop/offsetHeight 这类布局坐标，滑动动画产生的 transform 不会干扰命中。
+   */
   const moveDrag = (pointerY: number): void => {
     const nav = navRef.current
     const drag = dragRef.current
     if (!nav || !drag) return
 
-    const nodes = Array.from(nav.querySelectorAll<HTMLElement>('.nav-item'))
+    const nodes = Array.from(nav.querySelectorAll<HTMLElement>('.nav-item[data-id]'))
     const ids = nodes.map((node) => node.dataset.id ?? '').filter(Boolean)
     if (ids.length < 2) return
 
     const others = nodes.filter((node) => node.dataset.id !== drag.id)
+    const anchor = others[0] ?? nodes[0]
+    const parent = anchor.offsetParent as HTMLElement | null
+    const originTop = parent
+      ? parent.getBoundingClientRect().top + parent.clientTop
+      : nav.getBoundingClientRect().top
+    const localY = pointerY + nav.scrollTop - originTop
+
     let insertAt = others.length
     for (let index = 0; index < others.length; index += 1) {
-      const box = others[index].getBoundingClientRect()
-      if (pointerY < box.top + box.height / 2) {
+      const mid = others[index].offsetTop + others[index].offsetHeight / 2
+      if (localY < mid) {
         insertAt = index
         break
       }
@@ -139,48 +177,62 @@ export default function App(): JSX.Element {
 
     const without = ids.filter((id) => id !== drag.id)
     without.splice(insertAt, 0, drag.id)
-    if (without.join('|') !== ids.join('|')) commitOrder(without)
+    if (without.join('|') === ids.join('|')) return
+
+    const first = new Map<string, number>()
+    for (const node of nodes) {
+      first.set(node.dataset.id ?? '', node.getBoundingClientRect().top)
+    }
+
+    // 同步提交后再量位置，保证滑动起点就是用户当前看到的位置
+    flushSync(() => commitOrder(without))
+    flipNavItems(first)
   }
 
   const beginDrag = (event: ReactPointerEvent<HTMLButtonElement>, id: string): void => {
     if (event.button !== 0) return
-    const startX = event.clientX
-    const startY = event.clientY
+    dragRef.current = {
+      id,
+      startX: event.clientX,
+      startY: event.clientY,
+      pointerY: event.clientY,
+      moved: false
+    }
     const pointerId = event.pointerId
-    dragRef.current = { id, startX, startY, moved: false }
-
-    let lastY = startY
     let frame = 0
 
-    // 指针贴近列表上下边缘时连续滚动，避免长列表拖不到末尾
-    const autoScroll = (): void => {
+    // 统一在每帧处理贴边滚动与换位，避免高频 pointermove 反复重排
+    const tick = (): void => {
+      const drag = dragRef.current
       const nav = navRef.current
-      if (!nav || !dragRef.current) return
+      if (!drag || !nav) return
       const box = nav.getBoundingClientRect()
       const edge = 32
-      if (lastY < box.top + edge) {
-        nav.scrollTop -= Math.ceil((box.top + edge - lastY) / 4)
-      } else if (lastY > box.bottom - edge) {
-        nav.scrollTop += Math.ceil((lastY - box.bottom + edge) / 4)
+      if (drag.pointerY < box.top + edge) {
+        nav.scrollTop -= Math.ceil((box.top + edge - drag.pointerY) / 4)
+      } else if (drag.pointerY > box.bottom - edge) {
+        nav.scrollTop += Math.ceil((drag.pointerY - box.bottom + edge) / 4)
       }
-      frame = requestAnimationFrame(autoScroll)
+      moveDrag(drag.pointerY)
+      frame = requestAnimationFrame(tick)
     }
 
     const onMove = (moveEvent: PointerEvent): void => {
       if (moveEvent.pointerId !== pointerId) return
       const drag = dragRef.current
       if (!drag) return
-      lastY = moveEvent.clientY
+      drag.pointerY = moveEvent.clientY
       if (!drag.moved) {
-        const far = Math.abs(moveEvent.clientY - startY) >= 4 || Math.abs(moveEvent.clientX - startX) >= 4
+        const far =
+          Math.abs(moveEvent.clientY - drag.startY) >= 4 ||
+          Math.abs(moveEvent.clientX - drag.startX) >= 4
         if (!far) return
         drag.moved = true
         suppressClick.current = true
         setDragId(id)
-        frame = requestAnimationFrame(autoScroll)
+        frame = requestAnimationFrame(tick)
       }
       moveEvent.preventDefault()
-      moveDrag(moveEvent.clientY)
     }
 
     const finish = (): void => {
@@ -249,7 +301,17 @@ export default function App(): JSX.Element {
                   ]
                     .filter(Boolean)
                     .join(' ')}
-                  style={{ animationDelay: `${60 + index * 45}ms` }}
+                  style={{
+                    animationDelay: `${60 + index * 45}ms`,
+                    // 拖动时用不透明底色垫底，避免换位重叠时透出下方文字；行内样式才能压过皮肤
+                    ...(plugin.id === dragId
+                      ? {
+                          backgroundColor: 'var(--nav-drag-bg, var(--panel-2))',
+                          backgroundImage:
+                            'linear-gradient(var(--nav-hover-bg), var(--nav-hover-bg))'
+                        }
+                      : {})
+                  }}
                   onPointerDown={(event) => beginDrag(event, plugin.id)}
                   onClick={() => {
                     if (suppressClick.current) return

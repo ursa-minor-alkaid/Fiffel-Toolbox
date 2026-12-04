@@ -136,3 +136,64 @@
     inset 1px 1px 0 var(--btn-light),
     inset -1px -1px 0 var(--btn-dark);
 }
+
+/* ---------- 拖动排序 ---------- */
+/* 只禁列表条目的选中，避免拖动时选中文字，搜索框仍可正常选中 */
+.list-pane .list-item {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 拖动中的条目要用不透明底色，否则滑动重叠时能透出下方文字，看着像重影 */
+.list-pane {
+  --vault-drag-bg: #1f1740;
+}
+
+[data-skin='terminal'] .list-pane {
+  --vault-drag-bg: #0b1710;
+}
+
+[data-skin='cosmos'] .list-pane {
+  --vault-drag-bg: #12141f;
+}
+
+[data-skin='frost'] .list-pane {
+  --vault-drag-bg: #f9fcfe;
+}
+
+[data-skin='paper'] .list-pane {
+  --vault-drag-bg: #f8f3e7;
+}
+
+[data-skin='whirl'] .list-pane {
+  --vault-drag-bg: #f8f8f5;
+}
+
+[data-skin='pasture'] .list-pane {
+  --vault-drag-bg: #faf6ea;
+}
+
+/* 条目留在原位实时让位，没有浮动副本，因此不会出现重影 */
+.list-pane.is-sorting {
+  cursor: grabbing;
+}
+
+.list-pane.is-sorting .list-item {
+  cursor: grabbing;
+  /* 只保留底色过渡，位移交给 FLIP 动画，避免两套动画互相干扰 */
+  transition: background 0.12s linear;
+}
+
+.list-pane.is-sorting .list-item:hover {
+  background: transparent;
+}
+
+.list-pane.is-sorting .list-item.is-dragging {
+  /* 覆盖 webapp 列表“隐藏原条目 + 浮动副本”的规则，这里原条目始终可见 */
+  visibility: visible;
+  z-index: 2;
+  cursor: grabbing;
+  background: var(--vault-drag-bg, var(--panel-2, var(--panel)));
+  box-shadow: var(--overlay-shadow, 0 8px 18px rgba(0, 0, 0, 0.18));
+  animation: none;
+}

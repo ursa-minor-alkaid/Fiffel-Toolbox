@@ -173,14 +173,21 @@ function quitApp(): void {
   app.quit()
 }
 
+/** 重启：先登记新的实例，再走正常退出流程，避免托盘图标残留 */
+function restartApp(): void {
+  app.relaunch()
+  quitApp()
+}
+
 function createTray(): void {
   if (tray) return
   tray = new Tray(resolveTrayIcon())
-  tray.setToolTip(`${APP_NAME} · 左键显示，右键退出`)
+  tray.setToolTip(`${APP_NAME} · 左键显示，右键菜单`)
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: '显示主界面', click: () => showMainWindow() },
       { type: 'separator' },
+      { label: '重启应用', click: () => restartApp() },
       { label: `退出 ${APP_NAME}`, click: () => quitApp() }
     ])
   )

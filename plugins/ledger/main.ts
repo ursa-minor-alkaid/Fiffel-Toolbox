@@ -4,7 +4,10 @@ import * as XLSX from 'xlsx'
 import type { PluginContext, PluginMainModule } from '../../src/shared/types'
 import { LedgerStore } from './store'
 import {
+  ACCOUNT_TYPES,
+  CURRENCIES,
   CURRENCY_META,
+  accountBalance,
   categoryLabel,
   cnyRate,
   filterTxns,
@@ -482,6 +485,143 @@ function buildLargeWorkbook(rows: ExportRow[], meta: Meta): XLSX.WorkBook {
   return workbook
 }
 
+interface AccountBalanceRow {
+  name: string
+  type: string
+  archived: boolean
+  /** 各币种余额，单位：分，保持原币种不折算 */
+  balances: Array<{ currency: Currency; cents: number }>
+}
+
+interface AccountCurrencyTotal {
+  currency: Currency
+  /** 全部账户在该币种下的余额合计，单位：分 */
+  cents: number
+  /** 1 单位该币种折合多少人民币，缺失时为 0 */
+  rate: number
+  /** 折合人民币，单位：分 */
+  cny: number
+}
+
+interface AccountExportData {
+  accounts: AccountBalanceRow[]
+  totals: AccountCurrencyTotal[]
+  /** 所有账户总剩余，折合人民币，单位：分 */
+  totalCny: number
+  /** 有余额但缺少汇率的币种 */
+  missing: Currency[]
+}
+
+/** 账户页导出：只统计余额，不包含任何流水 */
+function buildAccountExportData(txns: Txn[], largeTxns: Txn[], meta: Meta): AccountExportData {
+  const accounts = meta.accounts
+    .filter((item) => !item.deleted)
+    .sort((a, b) => a.order - b.order)
+
+  const rows: AccountBalanceRow[] = accounts.map((account) => ({
+    name: account.name,
+    type: ACCOUNT_TYPES[account.type],
+    archived: account.archived,
+    balances: CURRENCIES.map((currency) => ({
+      currency,
+      cents: accountBalance(txns, account, currency, largeTxns)
+    }))
+  }))
+
+  const totals: AccountCurrencyTotal[] = CURRENCIES.map((currency) => {
+    const cents = rows.reduce(
+      (sum, row) => sum + (row.balances.find((item) => item.currency === currency)?.cents ?? 0),
+      0
+    )
+    const rate = cnyRate(meta, currency)
+    return { currency, cents, rate, cny: rate ? Math.round(cents * rate) : 0 }
+  })
+
+  return {
+    accounts: rows,
+    totals,
+    totalCny: totals.reduce((sum, item) => sum + item.cny, 0),
+    missing: totals.filter((item) => item.cents !== 0 && !item.rate).map((item) => item.currency)
+  }
+}
+
+function buildAccountCsv(data: AccountExportData): string {
+  const lines: string[] = []
+  lines.push(['账户', '类型', '状态', ...CURRENCIES].map(csvCell).join(','))
+  for (const row of data.accounts) {
+    lines.push(
+      [
+        row.name,
+        row.type,
+        row.archived ? '已归档' : '正常',
+        ...row.balances.map((item) => (item.cents / 100).toFixed(2))
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  }
+
+  lines.push('')
+  lines.push(csvCell('总剩余（人民币）'))
+  lines.push(['币种', '原币合计', '汇率', '折合人民币'].map(csvCell).join(','))
+  for (const item of data.totals) {
+    lines.push(
+      [
+        item.currency,
+        (item.cents / 100).toFixed(2),
+        item.rate ? item.rate.toFixed(6) : '缺失',
+        item.rate ? (item.cny / 100).toFixed(2) : ''
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  }
+  lines.push(['合计', '', '', (data.totalCny / 100).toFixed(2)].map(csvCell).join(','))
+  if (data.missing.length) {
+    lines.push(csvCell(`注：${data.missing.join('/')} 缺少汇率，未计入总剩余`))
+  }
+  return `\uFEFF${lines.join('\n')}`
+}
+
+function buildAccountWorkbook(data: AccountExportData): XLSX.WorkBook {
+  const workbook = XLSX.utils.book_new()
+
+  const balanceRows: Array<Array<string | number>> = [['账户', '类型', '状态', ...CURRENCIES]]
+  for (const row of data.accounts) {
+    balanceRows.push([
+      row.name,
+      row.type,
+      row.archived ? '已归档' : '正常',
+      ...row.balances.map((item) => Number((item.cents / 100).toFixed(2)))
+    ])
+  }
+  const balanceSheet = XLSX.utils.aoa_to_sheet(balanceRows)
+  balanceSheet['!cols'] = [
+    { wch: 18 }, { wch: 10 }, { wch: 8 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }
+  ]
+  XLSX.utils.book_append_sheet(workbook, balanceSheet, '账户余额')
+
+  const totalRows: Array<Array<string | number>> = [['币种', '原币合计', '汇率', '折合人民币']]
+  for (const item of data.totals) {
+    totalRows.push([
+      item.currency,
+      Number((item.cents / 100).toFixed(2)),
+      item.rate ? Number(item.rate.toFixed(6)) : '缺失',
+      item.rate ? Number((item.cny / 100).toFixed(2)) : ''
+    ])
+  }
+  totalRows.push(['合计', '', '', Number((data.totalCny / 100).toFixed(2))])
+  if (data.missing.length) {
+    totalRows.push([])
+    totalRows.push([`注：${data.missing.join('/')} 缺少汇率，未计入总剩余`])
+  }
+  const totalSheet = XLSX.utils.aoa_to_sheet(totalRows)
+  totalSheet['!cols'] = [{ wch: 10 }, { wch: 14 }, { wch: 10 }, { wch: 16 }]
+  XLSX.utils.book_append_sheet(workbook, totalSheet, '总剩余')
+
+  return workbook
+}
+
 interface ImportPreview {
   path: string
   exportedAt: string
@@ -697,13 +837,16 @@ function buildTxnRecord(
 
   if (draft.type === 'transfer') {
     if (!draft.toAccountId) throw new Error('请选择转入账户')
-    if (draft.toAccountId === draft.accountId) throw new Error('转入账户不能与转出账户相同')
     const toAccount = meta.accounts.find((item) => item.id === draft.toAccountId)
     if (!toAccount) throw new Error('转入账户不存在，请重新选择')
     if (!draft.id && toAccount.deleted) throw new Error('转入账户已删除，请重新选择')
     const toCurrency = draft.toCurrency ?? draft.currency
     if (!isCurrency(toCurrency)) throw new Error('转入币种不正确')
     if (toCurrency === draft.currency) {
+      // 同账户同币种没有实际资金转移；同账户跨币种属于账户内换汇，允许保存
+      if (draft.toAccountId === draft.accountId) {
+        throw new Error('同币种转账需要选择不同的转入账户')
+      }
       // 同币种转账保持资金守恒，忽略手改的到账金额
       record.toAmount = record.amount
     } else {
@@ -1131,6 +1274,32 @@ const handlers: PluginMainModule['handlers'] = {
     await fs.writeFile(target, buffer)
     await ctx.openPath(directory)
     return { path: target, count, scope }
+  },
+
+  /** 账户页导出：各账户各币种余额按原币种列出，总剩余统一折合人民币 */
+  async exportAccounts(args, ctx) {
+    const { format } = args as { format?: 'csv' | 'xlsx' }
+    if (format !== 'csv' && format !== 'xlsx') throw new Error('导出格式不正确')
+    const { txns, largeTxns, meta } = await db(ctx).snapshotState()
+    const data = buildAccountExportData(txns, largeTxns, meta)
+    const count = data.accounts.length
+    const fileBase = `accounts-${today()}`
+
+    if (format === 'csv') {
+      const saved = await ctx.saveFile(`ledger-${fileBase}.csv`, buildAccountCsv(data), [
+        { name: 'CSV', extensions: ['csv'] }
+      ])
+      return { path: saved, count }
+    }
+
+    const workbook = buildAccountWorkbook(data)
+    const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' }) as Buffer
+    const directory = await ctx.pickDirectory()
+    if (!directory) return { path: null, count }
+    const target = await uniqueXlsxTarget(directory, fileBase)
+    await fs.writeFile(target, buffer)
+    await ctx.openPath(directory)
+    return { path: target, count }
   },
 
   async openDataFolder(_args, ctx) {

@@ -2,11 +2,14 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import type { PluginContext, PluginMainModule } from '../../src/shared/types'
 import type { PromptEntry, PromptVaultData, ExportResult } from './types'
+import seedFile from './seed/cherry-prompts.json'
 
 interface StoredPromptState {
   prompts: PromptEntry[]
   /** 拆分前的合并数据只导入一次，避免清空后再次被旧文件覆盖 */
   legacyImported?: boolean
+  /** 随程序分发的种子提示词已合并到的版本号 */
+  seedVersion?: number
 }
 
 /** 拆分前由 vault 插件保存的提示词结构 */
@@ -28,6 +31,15 @@ interface LegacyVault {
 }
 
 const STORE_KEY = 'prompts'
+
+/** 随程序分发的 Cherry Studio 提示词种子，首次启动时合并一次 */
+interface SeedFile {
+  version?: number
+  prompts?: LegacyPrompt[]
+}
+
+const SEED = seedFile as SeedFile
+const SEED_VERSION = typeof SEED.version === 'number' ? SEED.version : 0
 
 const now = (): number => Date.now()
 
@@ -63,19 +75,53 @@ async function readLegacyPrompts(ctx: PluginContext): Promise<PromptEntry[]> {
   }
 }
 
+const SEED_PROMPTS: PromptEntry[] = Array.isArray(SEED.prompts)
+  ? SEED.prompts.map(normalize)
+  : []
+
+/** 种子提示词追加到列表末尾，同 id 或同标题同正文的条目跳过，避免重复 */
+function mergeSeedPrompts(prompts: PromptEntry[]): PromptEntry[] {
+  const ids = new Set(prompts.map((item) => item.id))
+  const bodies = new Set(prompts.map((item) => `${item.title}\u0000${item.content}`))
+  const additions = SEED_PROMPTS.filter(
+    (item) => !ids.has(item.id) && !bodies.has(`${item.title}\u0000${item.content}`)
+  )
+  return additions.length ? [...prompts, ...additions] : prompts
+}
+
 async function readPrompts(ctx: PluginContext): Promise<PromptEntry[]> {
   const stored = await ctx.storage.get<StoredPromptState>(STORE_KEY, { prompts: [] })
-  const prompts = Array.isArray(stored.prompts) ? stored.prompts.map(normalize) : []
-  if (stored.legacyImported) return prompts
+  let prompts = Array.isArray(stored.prompts) ? stored.prompts.map(normalize) : []
+  let dirty = false
 
-  // 首次运行：优先保留自身已有数据，否则导入旧合并仓库里的提示词
-  const merged = prompts.length ? prompts : await readLegacyPrompts(ctx)
-  await ctx.storage.set(STORE_KEY, { prompts: merged, legacyImported: true })
-  return merged
+  if (!stored.legacyImported) {
+    // 首次运行：优先保留自身已有数据，否则导入旧合并仓库里的提示词
+    if (!prompts.length) prompts = await readLegacyPrompts(ctx)
+    dirty = true
+  }
+
+  // 种子提示词只合并一次，之后用户删除或修改都不会被重新写回
+  if ((stored.seedVersion ?? 0) < SEED_VERSION) {
+    prompts = mergeSeedPrompts(prompts)
+    dirty = true
+  }
+
+  if (dirty) {
+    await ctx.storage.set(STORE_KEY, {
+      prompts,
+      legacyImported: true,
+      seedVersion: SEED_VERSION
+    })
+  }
+  return prompts
 }
 
 async function writePrompts(ctx: PluginContext, prompts: PromptEntry[]): Promise<void> {
-  await ctx.storage.set(STORE_KEY, { prompts, legacyImported: true })
+  await ctx.storage.set(STORE_KEY, {
+    prompts,
+    legacyImported: true,
+    seedVersion: SEED_VERSION
+  })
 }
 
 function buildMarkdown(prompts: PromptEntry[]): string {
@@ -98,8 +144,8 @@ const mod: PluginMainModule = {
     id: 'prompt-vault',
     name: '提示词',
     icon: 'file-text',
-    description: '集中保存提示词，支持搜索、复制与导出',
-    version: '0.3.0'
+    description: '集中保存提示词，支持搜索、拖动排序、复制与导出',
+    version: '0.5.1'
   },
 
   handlers: {
@@ -137,6 +183,28 @@ const mod: PluginMainModule = {
       const prompts = await readPrompts(ctx)
       const next = prompts.filter((item) => item.id !== id)
       await writePrompts(ctx, next)
+      return { prompts: next }
+    },
+
+    /** 按前端拖动后的 id 顺序保存，未列出的条目保持原有相对次序排在末尾 */
+    async reorderPrompts(args, ctx): Promise<PromptVaultData> {
+      const { ids } = (args ?? {}) as { ids?: unknown }
+      const order = Array.isArray(ids)
+        ? ids.filter((value): value is string => typeof value === 'string')
+        : []
+      const prompts = await readPrompts(ctx)
+      const rank = new Map(order.map((id, index) => [id, index]))
+      const next = prompts
+        .map((item, index) => ({ item, index }))
+        .sort((a, b) => {
+          const ra = rank.get(a.item.id) ?? Number.MAX_SAFE_INTEGER
+          const rb = rank.get(b.item.id) ?? Number.MAX_SAFE_INTEGER
+          return ra === rb ? a.index - b.index : ra - rb
+        })
+        .map((entry) => entry.item)
+
+      const changed = next.some((item, index) => item.id !== prompts[index].id)
+      if (changed) await writePrompts(ctx, next)
       return { prompts: next }
     },
 
