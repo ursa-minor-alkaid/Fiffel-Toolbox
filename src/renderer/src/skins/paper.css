@@ -1,56 +1,68 @@
 /* --------------------------------------------------------------------------
    纸本 · 印刷读物
-   衬线字、墨线、无投影、双线分隔，交互靠下划线而非浮起
+   暖纸底、暖墨细线、衬线排版；层次只靠纸色深浅、线条粗细与留白
+   不用阴影、不用圆角：所有面都是平的，像印在纸上
+   朱砂只做点缀
    -------------------------------------------------------------------------- */
 [data-skin='paper'] {
   color-scheme: light;
-  --void: #f4efe3;
-  --ink-bg: #ece5d5;
-  --panel: #fdfaf2;
-  --panel-2: #f8f3e7;
-  --panel-3: #ede6d5;
-  --cyan: #2f4858;
-  --cyan-dim: #6d7f8d;
-  --cyan-deep: #cfd6d3;
-  --pink: #a33f3f;
-  --pink-hot: #c25a4a;
-  --pink-deep: #e6cfc9;
-  --violet: #6b6250;
-  --amber: #8a6108;
-  --cream: #241f1a;
-  --muted: #6b6250;
-  --red: #a33f3f;
-  --green: #3f6b4a;
-  --screen: #f6f1e4;
-  --inset: #e9e1ce;
-  --logo-shadow: #d8cdb6;
-  --sidebar-bg: #f8f3e6;
-  --head-bg: #f8f3e6;
-  --active-bg: #f0e4dc;
-  --row-alt: #faf6ec;
-  --row-hover: #f4eee0;
-  --preview-surface: #fdfaf2;
+
+  /* ---------- 纸与墨 ---------- */
+  --void: #f5f1e7;
+  --ink-bg: #ece5d6;
+  --panel: #fdfbf6;
+  --panel-2: #faf7ef;
+  --panel-3: #f1ebdd;
+  --cyan: #3b5a6b;
+  --cyan-dim: #6a6558;
+  --cyan-deep: rgba(66, 50, 28, 0.14);
+  --pink: #b5463a;
+  --pink-hot: #9d3b2f;
+  --pink-deep: rgba(181, 70, 58, 0.26);
+  --violet: #6f6450;
+  --amber: #866227;
+  --cream: #2b2621;
+  --muted: #6f6758;
+  --red: #a83a2f;
+  --green: #456d4f;
+  --screen: #f3eee2;
+  --inset: #ebe4d4;
+  --logo-shadow: transparent;
+  --sidebar-bg: #f1ece0;
+  --head-bg: #f8f4ea;
+  --active-bg: rgba(181, 70, 58, 0.07);
+  --row-alt: rgba(66, 50, 28, 0.022);
+  --row-hover: rgba(66, 50, 28, 0.05);
+  --preview-surface: #fdfbf6;
   --signal-strip: none;
 
-  --inset-ring: transparent;
-  --hairline: #dfd6c2;
-  --tag-bg: #f6e2dc;
-  --tag-border: #d8ada4;
-  --scrim: rgba(36, 31, 26, 0.34);
-  --warn-bg: #fbf1d8;
-  --warn-border: #cbb06a;
-  --warn-ink: #7a5606;
-  --info-bg: #eaf1f2;
-  --info-border: #c3d3d6;
-  --info-ink: #2f5f6b;
+  /* 纸本专用：墨线、次级墨色、提亮的纸面 */
+  --paper-line: rgba(66, 50, 28, 0.13);
+  --paper-line-strong: rgba(66, 50, 28, 0.22);
+  --paper-ink-2: #5d564a;
+  --paper-lift: #fffefb;
 
+  --inset-ring: transparent;
+  --hairline: rgba(66, 50, 28, 0.11);
+  --tag-bg: rgba(181, 70, 58, 0.07);
+  --tag-border: rgba(181, 70, 58, 0.24);
+  --scrim: rgba(42, 34, 22, 0.34);
+  --warn-bg: #fbf3df;
+  --warn-border: rgba(176, 137, 52, 0.42);
+  --warn-ink: #7a5606;
+  --info-bg: #edf2f1;
+  --info-border: rgba(59, 90, 107, 0.28);
+  --info-ink: #2f5a68;
+
+  /* ---------- 结构与手法：全平，无阴影无圆角 ---------- */
   --bd: 1px;
   --radius: 0px;
   --radius-lg: 0px;
-  --motion: 0.1s linear;
-  --motion-slow: 0.14s linear;
+  --motion: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-slow: 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-plain: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 
-  --sidebar-border: #241f1a;
+  --sidebar-border: var(--paper-line);
   --sidebar-shadow: none;
   --panel-shadow: none;
   --pane-accent-shadow: none;
@@ -59,138 +71,237 @@
   --shadow: none;
   --shadow-sm: none;
 
-  --btn-face: transparent;
-  --btn-ink: #241f1a;
-  --btn-edge: #241f1a;
+  /* 按钮：一块略亮的纸 + 发丝线，悬停提亮，按下压暗 */
+  --btn-face: #fbf8f0;
+  --btn-ink: #2b2621;
+  --btn-edge: rgba(66, 50, 28, 0.22);
   --btn-light: transparent;
   --btn-dark: transparent;
   --btn-bevel: none;
   --btn-shadow: none;
   --btn-hover-shadow: none;
-  --btn-press-shadow: inset 0 0 0 1px #241f1a;
+  --btn-press-shadow: none;
   --btn-hover-lift: none;
   --btn-press-lift: none;
-  --btn-hover-filter: none;
-  --primary-face: #241f1a;
-  --primary-ink: #fdfaf2;
-  --primary-edge: #241f1a;
-  --field-bg: transparent;
-  --field-bg-2: transparent;
-  --placeholder: #a09580;
+  --btn-hover-filter: brightness(1.04);
+  --primary-face: #2b2621;
+  --primary-ink: #fbf8f1;
+  --primary-edge: transparent;
+  --field-bg: #fffefb;
+  --field-bg-2: #fffefb;
+  --placeholder: #a39a89;
 
+  /* 导航：激活项是一块提亮的纸 + 朱砂竖线，不描边 */
   --nav-accent: var(--pink);
-  --nav-active-bg: transparent;
-  --nav-hover-bg: #f4eee0;
+  --nav-active-bg: rgba(181, 70, 58, 0.06);
+  --nav-hover-bg: rgba(66, 50, 28, 0.05);
   --nav-hover-border: transparent;
+  --nav-radius: 0px;
+  --tile-radius: 0px;
   --nav-active-bar: inset 2px 0 0 var(--pink);
   --list-active-bar: inset 2px 0 0 var(--pink);
 
-  --rule-bg: repeating-linear-gradient(0deg, #241f1a 0 1px, transparent 1px 3px);
-  --rule-height: 3px;
-  --plate-rule-bg: repeating-linear-gradient(0deg, #241f1a 0 1px, transparent 1px 4px);
-  --plate-rule-height: 4px;
+  /* 分隔规则：墨线起笔，接朱砂一小段，再走发丝线 */
+  --rule-bg: linear-gradient(90deg, #2b2621 0 22px, var(--paper-line) 22px 100%);
+  --rule-height: 1px;
+  --plate-rule-bg: linear-gradient(
+    90deg,
+    #2b2621 0 44px,
+    var(--pink) 44px 52px,
+    var(--paper-line) 52px 100%
+  );
+  --plate-rule-height: 1px;
 
-  --focus-outline: 1px dashed #a33f3f;
-  --focus-ring: rgba(163, 63, 63, 0.14);
+  --focus-outline: 1px dashed rgba(181, 70, 58, 0.75);
+  --focus-ring: transparent;
 
   --brand-glitch: none;
   --caret-block: none;
   --list-dot: none;
   --corner-mark: none;
+  --dot-radius: 0;
 
-  --scroll-size: 10px;
+  --scroll-size: 8px;
   --scroll-track: transparent;
   --scroll-border: transparent;
-  --scroll-thumb: #dcd2bc;
+  --scroll-thumb: rgba(66, 50, 28, 0.2);
   --scroll-thumb-border: transparent;
-  --scroll-thumb-hover: #c9bda3;
+  --scroll-thumb-hover: rgba(66, 50, 28, 0.36);
   --scroll-thumb-hover-border: transparent;
   --scroll-radius: 0px;
 
-  --font-ui: 'Source Han Serif SC', 'Noto Serif CJK SC', 'Songti SC', 'SimSun', Georgia,
-    serif;
+  /* ---------- 排版 ---------- */
+  --font-ui: 'Source Han Serif SC', 'Noto Serif CJK SC', 'Noto Serif SC', 'Songti SC', 'STSong',
+    'SimSun', Georgia, serif;
   --font-heading: var(--font-ui);
-  --ui-size: 13.5px;
-  --ui-leading: 1.75;
+  --ui-size: 13px;
+  --ui-leading: 1.7;
   --font-smoothing: antialiased;
   --text-render: optimizeLegibility;
-  --label-tracking: 0.1em;
-  --heading-tracking: 0.02em;
+  --label-tracking: 0.14em;
+  --heading-tracking: 0;
   --heading-weight: 700;
   --heading-size: 26px;
   --logo-size: 19px;
-  --logo-tracking: 0.1em;
-  --th-tracking: 0.08em;
+  --logo-tracking: 0.08em;
+  --th-tracking: 0.14em;
   --th-transform: none;
 
+  /* ---------- 装饰 ---------- */
   --logo-text-shadow: none;
   --title-text-shadow: none;
   --glow-pink: none;
   --pink-glow-soft: transparent;
   --glow-green: none;
   --green-glow-text: none;
-  --selection-ink: #fdfaf2;
+  --selection-ink: #2b2621;
   --frame-bg: #ffffff;
-  --frame-border: #b9ad96;
+  --frame-border: var(--paper-line-strong);
   --skeleton-stripe: repeating-linear-gradient(
     90deg,
-    rgba(47, 72, 88, 0.3) 0 4px,
+    rgba(66, 50, 28, 0.16) 0 4px,
     transparent 4px 8px
   );
 
-  --ambient:
-    repeating-linear-gradient(45deg, rgba(120, 100, 70, 0.03) 0 1px, transparent 1px 4px),
-    radial-gradient(70% 50% at 50% 0%, rgba(163, 63, 63, 0.03), transparent 70%),
-    #f4efe3;
+  /* 纸纹：极淡的暖色颗粒 */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.32 0 0 0 0 0.24 0 0 0 0 0.13 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ambient: var(--paper-grain), #f5f1e7;
   --overlay: none;
+
+  /* ---------- 自绘标题栏：与侧栏同纸色，连成一条书脊 ---------- */
+  --titlebar-bg: #f1ece0;
+  --titlebar-ink: var(--paper-ink-2);
+  --titlebar-border: var(--paper-line);
+  --titlebar-hover: rgba(66, 50, 28, 0.07);
+  --titlebar-close-bg: #b5463a;
+  --titlebar-close-ink: #fdfbf6;
+  --titlebar-glyph-weight: 1px;
+  --titlebar-glyph-radius: 0;
 }
 
-/* 纸本：按钮悬停改为反白，表头用双线压底 */
-[data-skin='paper'] button:not(.ghost):not(.webapp-restore):hover:not(:disabled) {
-  background: #241f1a;
-  color: #fdfaf2;
+/* 选中文字用朱砂淡彩，不做整块反色 */
+[data-skin='paper'] ::selection {
+  background: rgba(181, 70, 58, 0.16);
+  color: inherit;
 }
 
-/* 纸本：导航项保持纸面，不跟随按钮反白 */
-[data-skin='paper'] button.nav-item:hover:not(:disabled):not(.is-dragging) {
-  background: #f0e4dc;
+/* ---------- 结构线：面板与浮层统一走暖墨发丝线 ---------- */
+[data-skin='paper'] .table-wrap,
+[data-skin='paper'] .preview,
+[data-skin='paper'] .list-pane,
+[data-skin='paper'] .editor,
+[data-skin='paper'] .webapp-pane,
+[data-skin='paper'] .app-rail-sheet,
+[data-skin='paper'] button.app-rail-trigger,
+[data-skin='paper'] .app-group-drag-ghost,
+[data-skin='paper'] .app-drag-ghost,
+[data-skin='paper'] .modal,
+[data-skin='paper'] .context-menu,
+[data-skin='paper'] .skin-menu {
+  border-color: var(--paper-line);
+}
+
+/* 浮层没有阴影可借，线略重一档来立边界 */
+[data-skin='paper'] .modal,
+[data-skin='paper'] .context-menu,
+[data-skin='paper'] .skin-menu {
+  border-color: var(--paper-line-strong);
+}
+
+[data-skin='paper'] .modal-title {
+  color: var(--paper-ink-2);
+  border-bottom: var(--bd) solid var(--paper-line);
+  letter-spacing: 0.14em;
+}
+
+[data-skin='paper'] button.app-rail-trigger:hover:not(:disabled),
+[data-skin='paper'] button.app-rail-trigger:focus-visible {
+  background: var(--paper-lift);
+  border-color: var(--paper-line-strong);
+  color: var(--cream);
+}
+
+/* 导航激活项：一块提亮的纸，平面处理 */
+[data-skin='paper'] .nav-item.active {
+  background: var(--paper-lift);
   border-color: transparent;
-  color: #241f1a;
 }
 
-[data-skin='paper'] .nav-item {
-  --tile-radius: 0px;
+/* ---------- 输入：发丝线边框，聚焦时换成朱砂线 ---------- */
+[data-skin='paper'] input,
+[data-skin='paper'] select,
+[data-skin='paper'] textarea {
+  border-color: var(--paper-line-strong);
 }
 
+[data-skin='paper'] input:hover,
+[data-skin='paper'] select:hover,
+[data-skin='paper'] textarea:hover {
+  border-color: rgba(66, 50, 28, 0.36);
+}
+
+[data-skin='paper'] input:focus,
+[data-skin='paper'] select:focus,
+[data-skin='paper'] textarea:focus {
+  border-color: var(--pink);
+  box-shadow: none;
+}
+
+/* 按钮按下：压暗一档，不位移不凹陷 */
+[data-skin='paper'] button:active:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+/* ---------- 表头：细双线压底，墨色退到次级 ---------- */
 [data-skin='paper'] th {
-  color: #241f1a;
-  border-bottom: 3px double #241f1a;
-  background: #f8f3e6;
+  color: var(--paper-ink-2);
+  background: var(--head-bg);
+  border-bottom: 3px double rgba(43, 38, 33, 0.3);
 }
 
-[data-skin='paper'] .plate-kicker,
+/* ---------- 页首：栏目名与版本号去掉方框，改成小字 + 朱砂起笔 ---------- */
+[data-skin='paper'] .plate-kicker {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper-ink-2);
+  letter-spacing: 0.24em;
+}
+
+[data-skin='paper'] .plate-kicker::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 1px;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: var(--pink);
+}
+
+[data-skin='paper'] .plate-version {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  letter-spacing: 0.16em;
+}
+
+[data-skin='paper'] .plate-version::before {
+  width: 5px;
+  height: 5px;
+}
+
 [data-skin='paper'] .tag {
+  padding: 2px 8px;
   letter-spacing: 0.08em;
 }
 
-/* 纸本：区块之间用细墨线代替留白压力 */
+/* ---------- 列表：细墨线代替留白压力 ---------- */
 [data-skin='paper'] .list-item {
-  border-bottom-style: solid;
-  border-bottom-color: #e2d9c6;
-}
-[data-skin='paper'] .list-item {
-  padding-right: 10px;
+  padding-right: 12px;
 }
 
-[data-skin='paper'] {
-  --titlebar-bg: #f8f3e6;
-  --titlebar-ink: #2f4858;
-  --titlebar-border: #d8cfbb;
-  --titlebar-hover: #efe7d6;
-  --titlebar-close-bg: #a33f3f;
-  --titlebar-close-ink: #fdfaf2;
-}
-
+/* ---------- 标题栏 ---------- */
 [data-skin='paper'] .titlebar {
   border-bottom-width: 1px;
 }
