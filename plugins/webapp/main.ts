@@ -122,7 +122,7 @@ function buildShim(appId: string, snapshot: Record<string, string>): string {
   }
 
   var queue = [];
-  var timer = null;
+  var scheduled = false;
   function post() {
     if (!queue.length) return;
     var ops = queue;
@@ -133,10 +133,15 @@ function buildShim(appId: string, snapshot: Record<string, string>): string {
       }
     } catch (e) {}
   }
+  /* 立即在微任务中发送，避免 iframe 被移除时尚未到期的定时器连同写入一起丢失 */
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    Promise.resolve().then(function(){ scheduled = false; post(); });
+  }
   function enqueue(op) {
     queue.push(op);
-    if (timer) return;
-    timer = setTimeout(function(){ timer = null; post(); }, 60);
+    schedule();
   }
 
   var local = createStore(seed, enqueue);
@@ -251,12 +256,15 @@ function injectShim(html: string, appId: string, snapshot: Record<string, string
 }
 
 async function storedApps(ctx: PluginContext): Promise<Omit<WebApp, 'missing'>[]> {
-  return ctx.storage.get<Omit<WebApp, 'missing'>[]>(APP_NAMESPACE, [])
+  const list = await ctx.storage.get<Omit<WebApp, 'missing'>[]>(APP_NAMESPACE, [])
+  if (!Array.isArray(list)) throw new Error('应用登记存储格式异常，已停止读写以避免覆盖数据')
+  return list
 }
 
 async function storedGroups(ctx: PluginContext): Promise<AppGroup[]> {
   const list = await ctx.storage.get<AppGroup[]>(GROUP_NAMESPACE, [])
-  return Array.isArray(list) ? list : []
+  if (!Array.isArray(list)) throw new Error('分组存储格式异常，已停止读写以避免覆盖数据')
+  return list
 }
 
 async function readApps(ctx: PluginContext): Promise<WebApp[]> {
@@ -303,7 +311,21 @@ async function resolveStorageDir(ctx: PluginContext): Promise<string> {
   return dir
 }
 
-const dataFilePath = (dir: string, appId: string): string => path.join(dir, `${appId}.json`)
+/** 解析应用数据文件路径，并断言其位于存储目录内，防止通过 id 穿越路径 */
+const dataFilePath = (dir: string, appId: string): string => {
+  const root = path.resolve(dir)
+  const target = path.resolve(root, `${appId}.json`)
+  const relative = path.relative(root, target)
+  if (
+    !relative ||
+    path.isAbsolute(relative) ||
+    relative.startsWith('..') ||
+    relative.includes(path.sep)
+  ) {
+    throw new Error('非法的应用标识')
+  }
+  return target
+}
 
 async function countDataFiles(dir: string): Promise<number> {
   try {
@@ -326,25 +348,69 @@ async function writeDataFile(
     updatedAt: Date.now(),
     data
   }
-  await fs.writeFile(dataFilePath(dir, app.id), JSON.stringify(payload, null, 2), 'utf-8')
+  const target = dataFilePath(dir, app.id)
+  const tmp = `${target}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`
+  await fs.writeFile(tmp, JSON.stringify(payload, null, 2), 'utf-8')
+  try {
+    await fs.rename(tmp, target)
+  } catch (error) {
+    await fs.rm(tmp, { force: true }).catch(() => undefined)
+    throw error
+  }
 }
 
-/** 读取应用数据；文件不存在时把旧版存储迁移到文件 */
+/** 数据文件损坏时另存副本并报错，保留原文件避免后续写入覆盖 */
+async function backupCorrupt(file: string, reason: string): Promise<never> {
+  const backupPath = `${file}.corrupt-${Date.now()}`
+  let saved: string | null = null
+  try {
+    await fs.copyFile(file, backupPath)
+    saved = backupPath
+  } catch {
+    /* 备份失败也继续报错，原文件保持不动 */
+  }
+  throw new Error(
+    saved
+      ? `应用存储数据文件已损坏（${reason}），原文件已备份到 ${saved}，已停止读写以避免覆盖数据`
+      : `应用存储数据文件已损坏（${reason}），且备份失败，已停止读写以避免覆盖数据`
+  )
+}
+
+/** 读取应用数据；仅文件不存在时把旧版存储迁移到文件 */
 async function readAppData(ctx: PluginContext, app: WebApp): Promise<Record<string, string>> {
   const dir = await resolveStorageDir(ctx)
+  const file = dataFilePath(dir, app.id)
+  let raw: string
   try {
-    const raw = await fs.readFile(dataFilePath(dir, app.id), 'utf-8')
-    const parsed = JSON.parse(raw) as Partial<DataFile>
-    if (parsed && typeof parsed.data === 'object' && parsed.data) return parsed.data
-    return {}
-  } catch {
+    raw = await fs.readFile(file, 'utf-8')
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (code !== 'ENOENT') {
+      throw new Error(`读取应用存储数据失败（${code ?? '未知错误'}），已停止读写以避免覆盖数据`)
+    }
     const legacy = await ctx.storage.get<Record<string, string>>(dataKey(app.id), {})
-    if (Object.keys(legacy).length) {
+    if (legacy && typeof legacy === 'object' && Object.keys(legacy).length) {
       await writeDataFile(dir, app, legacy)
       await ctx.storage.set(dataKey(app.id), {})
     }
-    return legacy
+    return legacy && typeof legacy === 'object' ? legacy : {}
   }
+  let parsed: Partial<DataFile> | null
+  try {
+    parsed = JSON.parse(raw) as Partial<DataFile> | null
+  } catch (error) {
+    return backupCorrupt(file, error instanceof Error ? error.message : 'JSON 解析失败')
+  }
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    !parsed.data ||
+    typeof parsed.data !== 'object' ||
+    Array.isArray(parsed.data)
+  ) {
+    return backupCorrupt(file, '缺少有效的 data 字段')
+  }
+  return parsed.data
 }
 
 /** 把已有数据文件复制到新目录，目标已存在的文件不覆盖 */
@@ -637,37 +703,43 @@ const mod: PluginMainModule = {
 
     async remove(args, ctx): Promise<WebApp[]> {
       const { id, deleteData = false } = (args ?? {}) as { id: string; deleteData?: boolean }
-      const apps = await readApps(ctx)
-      await ctx.storage.set(
-        APP_NAMESPACE,
-        apps.filter((app) => app.id !== id).map(({ missing, ...rest }) => rest)
-      )
-      if (deleteData) {
-        const dir = await resolveStorageDir(ctx)
-        await fs.rm(dataFilePath(dir, id), { force: true })
-        await ctx.storage.set(dataKey(id), {})
-      }
-      return readApps(ctx)
+      return serialize(id, async () => {
+        const apps = await readApps(ctx)
+        if (!apps.some((app) => app.id === id)) throw new Error('应用未登记')
+        await ctx.storage.set(
+          APP_NAMESPACE,
+          apps.filter((app) => app.id !== id).map(({ missing, ...rest }) => rest)
+        )
+        if (deleteData) {
+          const dir = await resolveStorageDir(ctx)
+          const file = dataFilePath(dir, id)
+          await fs.rm(file, { force: true })
+          await ctx.storage.set(dataKey(id), {})
+        }
+        return readApps(ctx)
+      })
     },
 
     async rename(args, ctx): Promise<WebApp[]> {
       const { id, name } = (args ?? {}) as { id: string; name: string }
-      const apps = await readApps(ctx)
-      const target = apps.find((app) => app.id === id)
-      const renamed = name.trim() || target?.name || ''
-      await ctx.storage.set(
-        APP_NAMESPACE,
-        apps.map((app) => {
-          const { missing, ...rest } = app
-          return app.id === id ? { ...rest, name: renamed } : rest
-        })
-      )
-      if (target) {
-        const dir = await resolveStorageDir(ctx)
-        const data = await readAppData(ctx, target)
-        await writeDataFile(dir, { ...target, name: renamed }, data)
-      }
-      return readApps(ctx)
+      return serialize(id, async () => {
+        const apps = await readApps(ctx)
+        const target = apps.find((app) => app.id === id)
+        const renamed = (name ?? '').trim() || target?.name || ''
+        const data = target ? await readAppData(ctx, target) : null
+        await ctx.storage.set(
+          APP_NAMESPACE,
+          apps.map((app) => {
+            const { missing, ...rest } = app
+            return app.id === id ? { ...rest, name: renamed } : rest
+          })
+        )
+        if (target && data) {
+          const dir = await resolveStorageDir(ctx)
+          await writeDataFile(dir, { ...target, name: renamed }, data)
+        }
+        return readApps(ctx)
+      })
     },
 
     async readData(args, ctx): Promise<Record<string, string>> {
@@ -679,10 +751,11 @@ const mod: PluginMainModule = {
 
     async applyOps(args, ctx): Promise<{ count: number }> {
       const { id, ops } = (args ?? {}) as { id: string; ops: StorageOp[] }
-      const apps = await readApps(ctx)
-      const app = apps.find((item) => item.id === id)
-      if (!app) throw new Error('应用未登记')
       return serialize(id, async () => {
+        // 落盘前二次确认应用仍在登记列表中，避免删除后数据被回写复活
+        const registered = (await storedApps(ctx)).find((item) => item.id === id)
+        if (!registered) throw new Error('应用未登记')
+        const app: WebApp = { ...registered, missing: false }
         const current = await readAppData(ctx, app)
         const next = mergeOps(current, Array.isArray(ops) ? ops : [])
         const dir = await resolveStorageDir(ctx)
@@ -693,8 +766,8 @@ const mod: PluginMainModule = {
 
     async clearData(args, ctx): Promise<{ count: number }> {
       const { id } = (args ?? {}) as { id: string }
-      const app = (await readApps(ctx)).find((item) => item.id === id)
       return serialize(id, async () => {
+        const app = (await storedApps(ctx)).find((item) => item.id === id)
         const dir = await resolveStorageDir(ctx)
         if (app) await writeDataFile(dir, app, {})
         await ctx.storage.set(dataKey(id), {})

@@ -114,7 +114,7 @@ export function latestRates(meta: Meta): { date: string; map: Partial<Record<Cur
 export function cnyRate(meta: Meta, currency: Currency): number {
   if (currency === 'CNY') return 1
   const point = latestRates(meta)
-  const value = point?.map[currency] ?? 0
+  const value = point?.map?.[currency] ?? 0
   return typeof value === 'number' && value > 0 ? value : 0
 }
 
@@ -206,6 +206,22 @@ function normalizeNumericInput(raw: string, strip: RegExp): string {
 }
 
 /**
+ * 把已求值的十进制数四舍五入到分，避免 value * 100 的二进制浮点误差。
+ * 先转为 12 位小数的十进制字符串再按位取整；负数按绝对值四舍五入后取负。
+ */
+function roundToCents(value: number): number | null {
+  if (!Number.isFinite(value)) return null
+  const negative = value < 0
+  const fixed = Math.abs(value).toFixed(12)
+  const [intPart, fracPart = ''] = fixed.split('.')
+  const whole = Number(intPart)
+  if (!Number.isFinite(whole)) return null
+  let cents = whole * 100 + Number(fracPart[0] ?? '0') * 10 + Number(fracPart[1] ?? '0')
+  if ((fracPart[2] ?? '0') >= '5') cents += 1
+  return negative ? -cents : cents
+}
+
+/**
  * 解析金额输入，支持四则运算与括号，返回分。
  * 自行解析而不使用 eval / Function，避免被渲染层 CSP 拦截。
  */
@@ -291,7 +307,7 @@ export function parseAmountToCents(raw: string): number | null {
     stack.push(value)
   }
   if (stack.length !== 1) return null
-  return Math.round(stack[0] * 100)
+  return roundToCents(stack[0])
 }
 
 /** 解析汇率一类的普通小数，按原精度返回 */

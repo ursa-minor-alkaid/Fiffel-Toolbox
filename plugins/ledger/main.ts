@@ -25,7 +25,8 @@ import {
   isTxnType,
   defaultMeta,
   normalizeMeta,
-  normalizeTxns
+  normalizeTxns,
+  validateBackupIntegrity
 } from './normalize'
 import type {
   Account,
@@ -131,8 +132,6 @@ function upsertRate(meta: Meta, date: string, map: Partial<Record<Currency, numb
     meta.rates.push({ date, map: { ...map } } satisfies RatePoint)
   }
   meta.rates = [...meta.rates].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, 30)
-  meta.ratesFetchedAt = Date.now()
-  meta.settings.rateUpdatedAt = Date.now()
 }
 
 function accountName(accounts: Account[], id?: string): string {
@@ -497,17 +496,18 @@ interface AccountCurrencyTotal {
   currency: Currency
   /** 全部账户在该币种下的余额合计，单位：分 */
   cents: number
-  /** 1 单位该币种折合多少人民币，缺失时为 0 */
+  /** 1 单位该币种折合多少本位币，缺失时为 0 */
   rate: number
-  /** 折合人民币，单位：分 */
-  cny: number
+  /** 折合本位币，单位：分 */
+  base: number
 }
 
 interface AccountExportData {
   accounts: AccountBalanceRow[]
   totals: AccountCurrencyTotal[]
-  /** 所有账户总剩余，折合人民币，单位：分 */
-  totalCny: number
+  baseCurrency: Currency
+  /** 所有账户总剩余，折合本位币，单位：分 */
+  totalBase: number
   /** 有余额但缺少汇率的币种 */
   missing: Currency[]
 }
@@ -528,20 +528,31 @@ function buildAccountExportData(txns: Txn[], largeTxns: Txn[], meta: Meta): Acco
     }))
   }))
 
+  const missing: Currency[] = []
   const totals: AccountCurrencyTotal[] = CURRENCIES.map((currency) => {
-    const cents = rows.reduce(
-      (sum, row) => sum + (row.balances.find((item) => item.currency === currency)?.cents ?? 0),
-      0
-    )
-    const rate = cnyRate(meta, currency)
-    return { currency, cents, rate, cny: rate ? Math.round(cents * rate) : 0 }
+    const rate = rateToBase(meta, currency)
+    let cents = 0
+    let base = 0
+    for (const row of rows) {
+      const value = row.balances.find((item) => item.currency === currency)?.cents ?? 0
+      cents += value
+      if (!value) continue
+      if (!rate) {
+        if (!missing.includes(currency)) missing.push(currency)
+        continue
+      }
+      // 与界面「折算合计」一致：按每账户每币种先舍入再求和
+      base += Math.round(value * rate)
+    }
+    return { currency, cents, rate, base }
   })
 
   return {
     accounts: rows,
     totals,
-    totalCny: totals.reduce((sum, item) => sum + item.cny, 0),
-    missing: totals.filter((item) => item.cents !== 0 && !item.rate).map((item) => item.currency)
+    baseCurrency: meta.settings.baseCurrency,
+    totalBase: totals.reduce((sum, item) => sum + item.base, 0),
+    missing
   }
 }
 
@@ -561,22 +572,23 @@ function buildAccountCsv(data: AccountExportData): string {
     )
   }
 
+  const baseName = CURRENCY_META[data.baseCurrency].name
   lines.push('')
-  lines.push(csvCell('总剩余（人民币）'))
-  lines.push(['币种', '原币合计', '汇率', '折合人民币'].map(csvCell).join(','))
+  lines.push(csvCell(`总剩余（${baseName}）`))
+  lines.push(['币种', '原币合计', '汇率', `折合${baseName}`].map(csvCell).join(','))
   for (const item of data.totals) {
     lines.push(
       [
         item.currency,
         (item.cents / 100).toFixed(2),
         item.rate ? item.rate.toFixed(6) : '缺失',
-        item.rate ? (item.cny / 100).toFixed(2) : ''
+        item.rate ? (item.base / 100).toFixed(2) : ''
       ]
         .map(csvCell)
         .join(',')
     )
   }
-  lines.push(['合计', '', '', (data.totalCny / 100).toFixed(2)].map(csvCell).join(','))
+  lines.push(['合计', '', '', (data.totalBase / 100).toFixed(2)].map(csvCell).join(','))
   if (data.missing.length) {
     lines.push(csvCell(`注：${data.missing.join('/')} 缺少汇率，未计入总剩余`))
   }
@@ -601,16 +613,17 @@ function buildAccountWorkbook(data: AccountExportData): XLSX.WorkBook {
   ]
   XLSX.utils.book_append_sheet(workbook, balanceSheet, '账户余额')
 
-  const totalRows: Array<Array<string | number>> = [['币种', '原币合计', '汇率', '折合人民币']]
+  const baseName = CURRENCY_META[data.baseCurrency].name
+  const totalRows: Array<Array<string | number>> = [['币种', '原币合计', '汇率', `折合${baseName}`]]
   for (const item of data.totals) {
     totalRows.push([
       item.currency,
       Number((item.cents / 100).toFixed(2)),
       item.rate ? Number(item.rate.toFixed(6)) : '缺失',
-      item.rate ? Number((item.cny / 100).toFixed(2)) : ''
+      item.rate ? Number((item.base / 100).toFixed(2)) : ''
     ])
   }
-  totalRows.push(['合计', '', '', Number((data.totalCny / 100).toFixed(2))])
+  totalRows.push(['合计', '', '', Number((data.totalBase / 100).toFixed(2))])
   if (data.missing.length) {
     totalRows.push([])
     totalRows.push([`注：${data.missing.join('/')} 缺少汇率，未计入总剩余`])
@@ -633,7 +646,8 @@ interface ImportPreview {
 
 interface ImportResult {
   txnCount: number
-  safetyPath: string
+  /** 导入前另存的整库路径；账本损坏无法读取时为 null */
+  safetyPath: string | null
 }
 
 interface BackupData {
@@ -659,20 +673,22 @@ function parseBackup(raw: unknown): BackupData {
   }
 }
 
-async function readBackup(source: string): Promise<BackupData> {
+async function readBackupRaw(source: string): Promise<unknown> {
   let text: string
   try {
     text = await fs.readFile(source, 'utf-8')
   } catch {
     throw new Error('无法读取所选文件，请确认文件仍然存在')
   }
-  let parsed: unknown
   try {
-    parsed = JSON.parse(text)
+    return JSON.parse(text)
   } catch {
     throw new Error('文件不是有效的 JSON')
   }
-  return parseBackup(parsed)
+}
+
+async function readBackup(source: string): Promise<BackupData> {
+  return parseBackup(await readBackupRaw(source))
 }
 
 const KEEP_IMPORT_BACKUPS = 7
@@ -705,6 +721,21 @@ async function writeBeforeImportBackup(
     /* 清理失败不影响导入 */
   }
   return target
+}
+
+/** 账本无法加载时把现有数据文件改名保留，避免导入替换时覆盖唯一现场 */
+async function renameCorruptDataFiles(ctx: PluginContext): Promise<void> {
+  const dir = path.join(ctx.userDataPath, 'data')
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  for (const name of ['ledger.txns.json', 'ledger.large-txns.json', 'ledger.meta.json']) {
+    const source = path.join(dir, name)
+    try {
+      await fs.access(source)
+    } catch {
+      continue
+    }
+    await fs.rename(source, `${source}.corrupt-${stamp}`)
+  }
 }
 
 const SETTING_KEYS = [
@@ -1201,9 +1232,13 @@ const handlers: PluginMainModule['handlers'] = {
   async refreshRates(_args, ctx) {
     const ledger = db(ctx)
     try {
-      const { date, map } = await fetchCnyRates()
+      const { map } = await fetchCnyRates()
+      // 接口返回的可能是上一交易日，统一落到本地今天，确保最新点覆盖当天手填值
+      const date = today()
       const saved = await ledger.mutateMeta((meta) => {
         upsertRate(meta, date, map)
+        meta.ratesFetchedAt = Date.now()
+        meta.settings.rateUpdatedAt = Date.now()
         return { date, map }
       })
       return { ok: true, ...saved }
@@ -1229,6 +1264,7 @@ const handlers: PluginMainModule['handlers'] = {
       // 以最近一次汇率为底，避免只改一个币种时其余币种在当日变成缺失
       const carried: Partial<Record<Currency, number>> = { CNY: 1, ...(latestRates(meta)?.map ?? {}) }
       upsertRate(meta, date, { ...carried, [currency]: value })
+      meta.settings.rateUpdatedAt = Date.now()
       return { date, map: latestRates(meta)?.map ?? {} }
     })
   },
@@ -1276,7 +1312,7 @@ const handlers: PluginMainModule['handlers'] = {
     return { path: target, count, scope }
   },
 
-  /** 账户页导出：各账户各币种余额按原币种列出，总剩余统一折合人民币 */
+  /** 账户页导出：各账户各币种余额按原币种列出，总剩余统一折合本位币 */
   async exportAccounts(args, ctx) {
     const { format } = args as { format?: 'csv' | 'xlsx' }
     if (format !== 'csv' && format !== 'xlsx') throw new Error('导出格式不正确')
@@ -1343,15 +1379,21 @@ const handlers: PluginMainModule['handlers'] = {
   async importBackup(args, ctx): Promise<ImportResult> {
     const { path: source } = args as { path?: string }
     if (!source) throw new Error('缺少导入文件路径')
-    const backup = await readBackup(source)
+    const raw = await readBackupRaw(source)
+    const report = validateBackupIntegrity(raw)
+    if (!report.ok) {
+      throw new Error(`备份校验未通过，已拒绝导入：${report.issues.join('；')}`)
+    }
+    const backup = parseBackup(raw)
     const ledger = db(ctx)
-    const current = await ledger.snapshotState()
-    const safetyPath = await writeBeforeImportBackup(
-      ctx,
-      current.txns,
-      current.largeTxns,
-      current.meta
-    )
+    let safetyPath: string | null = null
+    // 当前账本损坏时无法另存整库，改为在替换前把损坏文件改名保留
+    const current = await ledger.snapshotState().catch(() => null)
+    if (current) {
+      safetyPath = await writeBeforeImportBackup(ctx, current.txns, current.largeTxns, current.meta)
+    } else {
+      await renameCorruptDataFiles(ctx)
+    }
     await ledger.replaceAll(backup.txns, backup.largeTxns, backup.meta)
     return { txnCount: backup.txns.length + backup.largeTxns.length, safetyPath }
   }

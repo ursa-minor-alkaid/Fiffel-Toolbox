@@ -1,10 +1,13 @@
 import {
+  Component,
   useEffect,
   useMemo,
   useRef,
   useState,
   type ComponentType,
-  type PointerEvent as ReactPointerEvent
+  type ErrorInfo,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode
 } from 'react'
 import { flushSync } from 'react-dom'
 import { api } from './bridge'
@@ -22,6 +25,42 @@ const views = import.meta.glob<{ default: ComponentType }>('../../../plugins/*/v
 function resolveView(pluginId: string): ComponentType | undefined {
   const entry = views[`../../../plugins/${pluginId}/view.tsx`]
   return entry?.default
+}
+
+interface PluginBoundaryProps {
+  children: ReactNode
+}
+
+interface PluginBoundaryState {
+  error: Error | null
+}
+
+/** 只包裹插件内容区，渲染异常时显示错误与重试，标题栏与侧边栏保持可用 */
+class PluginBoundary extends Component<PluginBoundaryProps, PluginBoundaryState> {
+  state: PluginBoundaryState = { error: null }
+
+  static getDerivedStateFromError(error: unknown): PluginBoundaryState {
+    return { error: error instanceof Error ? error : new Error(String(error)) }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    console.error('插件视图渲染失败', error, info)
+  }
+
+  render(): ReactNode {
+    if (this.state.error) {
+      return (
+        <div className="empty" role="alert">
+          <span className="empty-mark" aria-hidden="true" />
+          <span>插件视图渲染失败：{this.state.error.message}</span>
+          <button type="button" className="ghost" onClick={() => this.setState({ error: null })}>
+            重试
+          </button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
 }
 
 const pad = (value: number): string => String(value).padStart(2, '0')
@@ -76,6 +115,7 @@ function toneOf(id: string): number {
 
 export default function App(): JSX.Element {
   const [allPlugins, setAllPlugins] = useState<PluginManifest[]>([])
+  const [loadError, setLoadError] = useState('')
   const [order, setOrder] = useState<string[]>(readOrder)
   const [active, setActive] = useState('')
   const [collapsed, setCollapsed] = useState(readCollapsed)
@@ -92,10 +132,21 @@ export default function App(): JSX.Element {
   const suppressClick = useRef(false)
 
   useEffect(() => {
-    void api.listPlugins().then((list) => {
-      setAllPlugins(list)
-      setActive((current) => current || list[0]?.id || '')
-    })
+    let alive = true
+    void api
+      .listPlugins()
+      .then((list) => {
+        if (!alive) return
+        setAllPlugins(list)
+        setActive((current) => current || list[0]?.id || '')
+      })
+      .catch((err: unknown) => {
+        if (!alive) return
+        setLoadError(err instanceof Error ? err.message : String(err))
+      })
+    return () => {
+      alive = false
+    }
   }, [])
 
   useEffect(() => {
@@ -334,7 +385,11 @@ export default function App(): JSX.Element {
                 </button>
               )
             })}
-            {!plugins.length && <p className="nav-empty">未发现插件</p>}
+            {!plugins.length && (
+              <p className="nav-empty">
+                {loadError ? `插件加载失败：${loadError}` : '未发现插件'}
+              </p>
+            )}
           </nav>
 
           <div className="sidebar-foot">
@@ -367,14 +422,16 @@ export default function App(): JSX.Element {
           </header>
 
           <div className="page" key={active || 'empty'}>
-            {ActiveView ? (
-              <ActiveView />
-            ) : (
-              <div className="empty">
-                <span className="empty-mark" aria-hidden="true" />
-                <span>在 plugins 目录新增工具即可扩展</span>
-              </div>
-            )}
+            <PluginBoundary>
+              {ActiveView ? (
+                <ActiveView />
+              ) : (
+                <div className="empty">
+                  <span className="empty-mark" aria-hidden="true" />
+                  <span>在 plugins 目录新增工具即可扩展</span>
+                </div>
+              )}
+            </PluginBoundary>
           </div>
         </main>
       </div>

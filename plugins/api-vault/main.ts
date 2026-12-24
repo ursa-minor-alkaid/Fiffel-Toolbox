@@ -79,25 +79,36 @@ async function writeApis(ctx: PluginContext, apis: ApiEntry[]): Promise<void> {
 
 function maskKey(secret: string): string {
   if (!secret) return ''
-  if (secret.length <= 8) return '*'.repeat(secret.length)
-  return `${secret.slice(0, 4)}${'*'.repeat(Math.min(secret.length - 8, 12))}${secret.slice(-4)}`
+  // 短密钥全遮蔽：9 位密钥遮罩后仍暴露 8 位，等同于泄露明文
+  if (secret.length <= 12) return '*'.repeat(secret.length)
+  const visible = Math.min(4, Math.floor(secret.length / 4))
+  const stars = Math.max(4, Math.min(secret.length - visible * 2, 12))
+  return `${secret.slice(0, visible)}${'*'.repeat(stars)}${secret.slice(-visible)}`
+}
+
+interface DecryptOutcome {
+  ok: boolean
+  value: string
 }
 
 function buildMarkdown(
   apis: ApiEntry[],
   includeSecrets: boolean,
-  decrypt: (cipher: string) => string
+  decrypt: (cipher: string) => DecryptOutcome
 ): string {
   const lines: string[] = ['# API 配置备份', '', `导出时间：${new Date().toISOString()}`, '']
   lines.push(`## API 配置（${apis.length}）`, '')
 
   for (const api of apis) {
-    const plain = decrypt(api.keyCipher)
+    const secret = decrypt(api.keyCipher)
+    let keyText: string
+    if (!secret.ok) keyText = '密钥解密失败，密文已原样保留'
+    else keyText = includeSecrets ? secret.value : maskKey(secret.value)
     lines.push(`### ${api.name || '(未命名)'}`, '')
     lines.push(`- 服务商：${api.provider || '-'}`)
     lines.push(`- Base URL：${api.baseUrl || '-'}`)
     lines.push(`- 模型：${api.models.filter(Boolean).join(' / ') || '-'}`)
-    lines.push(`- API Key：${includeSecrets ? plain : maskKey(plain)}`)
+    lines.push(`- API Key：${keyText}`)
     if (api.note) lines.push(`- 备注：${api.note}`)
     lines.push('')
   }
@@ -129,6 +140,16 @@ const mod: PluginMainModule = {
         ? payload.models.map((value) => String(value).trim())
         : (existing?.models ?? [])
 
+      // 未填写新密钥时沿用已有密文；加密失败直接抛错，绝不写入空串或明文
+      let keyCipher = existing?.keyCipher ?? ''
+      if (payload.plainKey !== undefined && payload.plainKey !== '') {
+        try {
+          keyCipher = ctx.secrets.encrypt(payload.plainKey)
+        } catch (err) {
+          throw err instanceof Error ? err : new Error('密钥加密失败，已保留原有密文')
+        }
+      }
+
       const entry: ApiEntry = {
         id,
         name: payload.name ?? existing?.name ?? '',
@@ -136,10 +157,7 @@ const mod: PluginMainModule = {
         baseUrl: payload.baseUrl ?? existing?.baseUrl ?? '',
         models,
         note: payload.note ?? existing?.note ?? '',
-        keyCipher:
-          payload.plainKey !== undefined && payload.plainKey !== ''
-            ? ctx.secrets.encrypt(payload.plainKey)
-            : (existing?.keyCipher ?? ''),
+        keyCipher,
         updatedAt: now()
       }
 
@@ -158,13 +176,21 @@ const mod: PluginMainModule = {
       return { apis: next, encryptionAvailable: ctx.secrets.available() }
     },
 
-    async revealApiKey(args, ctx): Promise<{ ok: boolean; value: string }> {
+    async revealApiKey(args, ctx): Promise<{ ok: boolean; value: string; error?: string }> {
       const { id } = (args ?? {}) as { id: string }
       const apis = await readApis(ctx)
       const entry = apis.find((item) => item.id === id)
       if (!entry || !entry.keyCipher) return { ok: false, value: '' }
-      const value = ctx.secrets.decrypt(entry.keyCipher)
-      return { ok: Boolean(value), value }
+      try {
+        const value = ctx.secrets.decrypt(entry.keyCipher)
+        return { ok: Boolean(value), value }
+      } catch (err) {
+        return {
+          ok: false,
+          value: '',
+          error: err instanceof Error ? err.message : '密钥解密失败，密文已原样保留'
+        }
+      }
     },
 
     async exportAll(args, ctx): Promise<ExportResult> {
@@ -174,27 +200,45 @@ const mod: PluginMainModule = {
       }
       const apis = await readApis(ctx)
       const stamp = new Date().toISOString().slice(0, 10)
+      let decryptFailed = 0
+      const decryptKey = (cipher: string): DecryptOutcome => {
+        try {
+          return { ok: true, value: ctx.secrets.decrypt(cipher) }
+        } catch {
+          decryptFailed += 1
+          return { ok: false, value: '' }
+        }
+      }
 
       if (format === 'json') {
         const payload = {
           exportedAt: new Date().toISOString(),
-          apis: apis.map(({ keyCipher, ...rest }) => ({
-            ...rest,
-            models: rest.models.filter(Boolean),
-            key: includeSecrets ? ctx.secrets.decrypt(keyCipher) : maskKey(ctx.secrets.decrypt(keyCipher))
-          }))
+          apis: apis.map(({ keyCipher, ...rest }) => {
+            const secret = decryptKey(keyCipher)
+            const key = secret.ok
+              ? includeSecrets
+                ? secret.value
+                : maskKey(secret.value)
+              : '密钥解密失败，密文已原样保留'
+            return {
+              ...rest,
+              models: rest.models.filter(Boolean),
+              key,
+              ...(secret.ok ? {} : { keyDecryptFailed: true })
+            }
+          })
         }
         const saved = await ctx.saveFile(`fiffel-apis-${stamp}.json`, JSON.stringify(payload, null, 2), [
           { name: 'JSON', extensions: ['json'] }
         ])
-        return { savedTo: saved, apiCount: apis.length }
+        return { savedTo: saved, apiCount: apis.length, decryptFailed }
       }
 
-      const markdown = buildMarkdown(apis, includeSecrets, (cipher) => ctx.secrets.decrypt(cipher))
+      const markdown = buildMarkdown(apis, includeSecrets, decryptKey)
       const saved = await ctx.saveFile(`fiffel-apis-${stamp}.md`, markdown, [
         { name: 'Markdown', extensions: ['md'] }
       ])
-      return { savedTo: saved, apiCount: apis.length }
+      return { savedTo: saved, apiCount: apis.length, decryptFailed }
     }
   }
 }

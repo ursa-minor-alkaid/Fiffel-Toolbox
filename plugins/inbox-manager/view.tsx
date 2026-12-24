@@ -28,11 +28,14 @@ interface Entry {
 
 type SortKey = 'path' | 'modified' | 'fileCount' | 'totalSize'
 
+const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
+
 export default function InboxView(): JSX.Element {
   const { invoke } = usePlugin('inbox-manager')
   const [rows, setRows] = useState<InboxRow[]>([])
   const [source, setSource] = useState<'everything' | 'fallback'>('everything')
   const [message, setMessage] = useState('')
+  const [loadError, setLoadError] = useState('')
   const [loading, setLoading] = useState(false)
   const [exact, setExact] = useState(true)
   const [filter, setFilter] = useState('')
@@ -96,15 +99,23 @@ export default function InboxView(): JSX.Element {
     [invoke]
   )
 
+  const loadSettings = useCallback(async (): Promise<void> => {
+    try {
+      const settings = await invoke<{ exactMatch: boolean; esPath: string; extraRoots: string[] }>(
+        'getSettings'
+      )
+      setExact(settings.exactMatch)
+      setEsPath(settings.esPath)
+      setRoots(settings.extraRoots.join('\n'))
+      setLoadError('')
+    } catch (err) {
+      setLoadError(errorText(err))
+    }
+  }, [invoke])
+
   useEffect(() => {
     void runSearch()
-    void invoke<{ exactMatch: boolean; esPath: string; extraRoots: string[] }>('getSettings').then(
-      (settings) => {
-        setExact(settings.exactMatch)
-        setEsPath(settings.esPath)
-        setRoots(settings.extraRoots.join('\n'))
-      }
-    )
+    void loadSettings()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -138,10 +149,16 @@ export default function InboxView(): JSX.Element {
   }
 
   const togglePin = async (row: InboxRow): Promise<void> => {
-    await invoke('setPinned', { path: row.path, pinned: !row.pinned })
-    setRows((current) =>
-      current.map((item) => (item.path === row.path ? { ...item, pinned: !item.pinned } : item))
-    )
+    try {
+      await invoke('setPinned', { path: row.path, pinned: !row.pinned })
+      setRows((current) =>
+        current.map((item) =>
+          item.path === row.path ? { ...item, pinned: !item.pinned } : item
+        )
+      )
+    } catch (err) {
+      setMessage(errorText(err))
+    }
   }
 
   const editNote = (row: InboxRow): void => {
@@ -152,28 +169,42 @@ export default function InboxView(): JSX.Element {
   const commitNote = async (): Promise<void> => {
     if (!noteTarget) return
     const note = noteDraft
-    await invoke('setNote', { path: noteTarget.path, note })
-    setRows((current) => current.map((item) => (item.path === noteTarget.path ? { ...item, note } : item)))
-    setNoteTarget(null)
+    try {
+      await invoke('setNote', { path: noteTarget.path, note })
+      setRows((current) =>
+        current.map((item) => (item.path === noteTarget.path ? { ...item, note } : item))
+      )
+      setNoteTarget(null)
+    } catch (err) {
+      setMessage(errorText(err))
+    }
   }
 
   const runDiagnose = async (): Promise<void> => {
-    const result = await invoke<{ ok: boolean; esPath: string; message: string }>('diagnose')
-    setDiag(`${result.ok ? '✓' : '✗'} ${result.message}${result.esPath ? `（${result.esPath}）` : ''}`)
-    if (result.esPath) setEsPath(result.esPath)
+    try {
+      const result = await invoke<{ ok: boolean; esPath: string; message: string }>('diagnose')
+      setDiag(`${result.ok ? '✓' : '✗'} ${result.message}${result.esPath ? `（${result.esPath}）` : ''}`)
+      if (result.esPath) setEsPath(result.esPath)
+    } catch (err) {
+      setDiag(`✗ ${errorText(err)}`)
+    }
   }
 
   const saveSettings = async (): Promise<void> => {
-    await invoke('setSettings', {
-      esPath,
-      exactMatch: exact,
-      extraRoots: roots
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-    })
-    setShowSettings(false)
-    void runSearch()
+    try {
+      await invoke('setSettings', {
+        esPath,
+        exactMatch: exact,
+        extraRoots: roots
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+      })
+      setShowSettings(false)
+      void runSearch()
+    } catch (err) {
+      setMessage(errorText(err))
+    }
   }
 
   const header = (key: SortKey, label: string): JSX.Element => (
@@ -239,6 +270,21 @@ export default function InboxView(): JSX.Element {
             </button>
             {diag && <span className="dim">{diag}</span>}
           </div>
+        </div>
+      )}
+
+      {loadError && (
+        <div className="banner row">
+          <span>{loadError}</span>
+          <button
+            className="ghost"
+            onClick={() => {
+              void loadSettings()
+              void runSearch()
+            }}
+          >
+            重试
+          </button>
         </div>
       )}
 

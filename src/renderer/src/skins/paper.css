@@ -1,66 +1,72 @@
 /* --------------------------------------------------------------------------
    纸本 · 印刷读物
-   暖纸底、暖墨细线、衬线排版；层次只靠纸色深浅、线条粗细与留白
-   不用阴影、不用圆角：所有面都是平的，像印在纸上
-   朱砂只做点缀
+   参考版式规范与中文读物 App（W3C clreq、文武线体例、读库/小鸟文学版式）：
+   - 三纸五墨：层次只靠纸色深浅与墨色浓淡，不用阴影、不用圆角、不用描边堆砌
+   - 文武线（上粗下细，2px:1px、间距 2px）只用于章节标题与表头，其余一律发丝线
+   - 朱砂只做「印」与「点」：激活竖条、起笔短线、选中淡彩，面积控制在极小范围
+   - 衬线排版：禁合成粗体（font-synthesis: none），标题用中宋、正文用宋体、西文用 Georgia
    -------------------------------------------------------------------------- */
 [data-skin='paper'] {
   color-scheme: light;
 
-  /* ---------- 纸与墨 ---------- */
-  --void: #f5f1e7;
+  /* ---------- 纸与墨：三纸五墨 ---------- */
+  --void: #f5f1e7; /* 纸 0：书页底 */
   --ink-bg: #ece5d6;
-  --panel: #fdfbf6;
+  --panel: #fdfbf6; /* 纸 1：页面/卡片 */
   --panel-2: #faf7ef;
-  --panel-3: #f1ebdd;
-  --cyan: #3b5a6b;
-  --cyan-dim: #6a6558;
-  --cyan-deep: rgba(66, 50, 28, 0.14);
-  --pink: #b5463a;
-  --pink-hot: #9d3b2f;
+  --panel-3: #efe8d9; /* 纸 2：压暗一档 */
+  --cyan: #33525f; /* 黛青：表格与链接的次强调 */
+  --cyan-dim: #5d5549; /* 重墨：次级文字 */
+  --cyan-deep: rgba(58, 52, 44, 0.13);
+  --pink: #b5463a; /* 朱砂 */
+  --pink-hot: #9d3b2f; /* 深朱：深纸底上保证对比度 */
   --pink-deep: rgba(181, 70, 58, 0.26);
-  --violet: #6f6450;
-  --amber: #866227;
-  --cream: #2b2621;
-  --muted: #6f6758;
+  --violet: #6b604d;
+  --amber: #7d5b22;
+  --cream: #332d26; /* 浓墨：正文 */
+  --muted: #6f6658; /* 淡墨：注释/元信息 */
   --red: #a83a2f;
-  --green: #456d4f;
+  --green: #3f6649;
   --screen: #f3eee2;
-  --inset: #ebe4d4;
+  --inset: #ece5d6;
   --logo-shadow: transparent;
-  --sidebar-bg: #f1ece0;
-  --head-bg: #f8f4ea;
-  --active-bg: rgba(181, 70, 58, 0.07);
-  --row-alt: rgba(66, 50, 28, 0.022);
-  --row-hover: rgba(66, 50, 28, 0.05);
+  --sidebar-bg: #efe9db;
+  --head-bg: #f7f3e9;
+  --active-bg: rgba(181, 70, 58, 0.06);
+  --row-alt: rgba(58, 52, 44, 0.022);
+  --row-hover: rgba(58, 52, 44, 0.045);
   --preview-surface: #fdfbf6;
   --signal-strip: none;
 
-  /* 纸本专用：墨线、次级墨色、提亮的纸面 */
-  --paper-line: rgba(66, 50, 28, 0.13);
-  --paper-line-strong: rgba(66, 50, 28, 0.22);
-  --paper-ink-2: #5d564a;
-  --paper-lift: #fffefb;
+  /* 纸本专用：暖墨线、纸色阶、朱砂线 */
+  --paper-ink-1: #221d17; /* 焦墨：标题 */
+  --paper-ink-2: #332d26; /* 浓墨：正文/强调 */
+  --paper-ink-3: #5d5549; /* 重墨：小标签 */
+  --paper-line: rgba(58, 52, 44, 0.12);
+  --paper-line-strong: rgba(58, 52, 44, 0.26);
+  --paper-line-edge: rgba(58, 52, 44, 0.44);
+  --paper-lift: #fffefa;
+  --paper-cinnabar-bar: linear-gradient(var(--pink), var(--pink)) left center / 2px 100% no-repeat;
 
   --inset-ring: transparent;
-  --hairline: rgba(66, 50, 28, 0.11);
-  --tag-bg: rgba(181, 70, 58, 0.07);
+  --hairline: var(--paper-line);
+  --tag-bg: rgba(181, 70, 58, 0.06);
   --tag-border: rgba(181, 70, 58, 0.24);
-  --scrim: rgba(42, 34, 22, 0.34);
+  --scrim: rgba(34, 29, 23, 0.36);
   --warn-bg: #fbf3df;
-  --warn-border: rgba(176, 137, 52, 0.42);
-  --warn-ink: #7a5606;
-  --info-bg: #edf2f1;
-  --info-border: rgba(59, 90, 107, 0.28);
-  --info-ink: #2f5a68;
+  --warn-border: rgba(176, 137, 52, 0.4);
+  --warn-ink: #6e4e05;
+  --info-bg: #eef2f0;
+  --info-border: rgba(51, 82, 95, 0.24);
+  --info-ink: #2a505d;
 
   /* ---------- 结构与手法：全平，无阴影无圆角 ---------- */
   --bd: 1px;
   --radius: 0px;
   --radius-lg: 0px;
-  --motion: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-slow: 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-plain: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  --motion: 0.16s ease-out;
+  --motion-slow: 0.24s ease-out;
+  --motion-plain: 0.2s ease-out;
 
   --sidebar-border: var(--paper-line);
   --sidebar-shadow: none;
@@ -71,10 +77,10 @@
   --shadow: none;
   --shadow-sm: none;
 
-  /* 按钮：一块略亮的纸 + 发丝线，悬停提亮，按下压暗 */
+  /* 按钮：一块略亮的纸 + 发丝线，悬停提亮纸色，主按钮用暖墨而非纯黑 */
   --btn-face: #fbf8f0;
-  --btn-ink: #2b2621;
-  --btn-edge: rgba(66, 50, 28, 0.22);
+  --btn-ink: var(--paper-ink-2);
+  --btn-edge: var(--paper-line-strong);
   --btn-light: transparent;
   --btn-dark: transparent;
   --btn-bevel: none;
@@ -84,35 +90,35 @@
   --btn-hover-lift: none;
   --btn-press-lift: none;
   --btn-hover-filter: brightness(1.04);
-  --primary-face: #2b2621;
+  --primary-face: #2f2923;
   --primary-ink: #fbf8f1;
   --primary-edge: transparent;
-  --field-bg: #fffefb;
-  --field-bg-2: #fffefb;
-  --placeholder: #a39a89;
+  --field-bg: #fffefa;
+  --field-bg-2: #fffefa;
+  --placeholder: #a79c8a;
 
-  /* 导航：激活项是一块提亮的纸 + 朱砂竖线，不描边 */
-  --nav-accent: var(--pink);
-  --nav-active-bg: rgba(181, 70, 58, 0.06);
-  --nav-hover-bg: rgba(66, 50, 28, 0.05);
+  /* 导航与列表激活：底色微染 + 朱砂竖条（用背景渐变画，不用 inset shadow） */
+  --nav-accent: transparent;
+  --nav-active-bg: var(--active-bg);
+  --nav-hover-bg: var(--row-hover);
   --nav-hover-border: transparent;
   --nav-radius: 0px;
   --tile-radius: 0px;
-  --nav-active-bar: inset 2px 0 0 var(--pink);
-  --list-active-bar: inset 2px 0 0 var(--pink);
+  --nav-active-bar: none;
+  --list-active-bar: none;
 
-  /* 分隔规则：墨线起笔，接朱砂一小段，再走发丝线 */
-  --rule-bg: linear-gradient(90deg, #2b2621 0 22px, var(--paper-line) 22px 100%);
+  /* 分隔规则：侧栏用一条发丝线，页首用正式文武线 */
+  --rule-bg: var(--paper-line);
   --rule-height: 1px;
   --plate-rule-bg: linear-gradient(
-    90deg,
-    #2b2621 0 44px,
-    var(--pink) 44px 52px,
-    var(--paper-line) 52px 100%
+    to bottom,
+    var(--paper-ink-2) 0 2px,
+    transparent 2px 4px,
+    var(--paper-ink-2) 4px 5px
   );
-  --plate-rule-height: 1px;
+  --plate-rule-height: 5px;
 
-  --focus-outline: 1px dashed rgba(181, 70, 58, 0.75);
+  --focus-outline: 1.5px solid rgba(181, 70, 58, 0.85);
   --focus-ring: transparent;
 
   --brand-glitch: none;
@@ -124,27 +130,28 @@
   --scroll-size: 8px;
   --scroll-track: transparent;
   --scroll-border: transparent;
-  --scroll-thumb: rgba(66, 50, 28, 0.2);
+  --scroll-thumb: rgba(58, 52, 44, 0.2);
   --scroll-thumb-border: transparent;
-  --scroll-thumb-hover: rgba(66, 50, 28, 0.36);
+  --scroll-thumb-hover: rgba(58, 52, 44, 0.34);
   --scroll-thumb-hover-border: transparent;
   --scroll-radius: 0px;
 
-  /* ---------- 排版 ---------- */
-  --font-ui: 'Source Han Serif SC', 'Noto Serif CJK SC', 'Noto Serif SC', 'Songti SC', 'STSong',
-    'SimSun', Georgia, serif;
-  --font-heading: var(--font-ui);
+  /* ---------- 排版：西文衬线在前，中文宋体在后 ---------- */
+  --font-ui: 'Georgia', 'SimSun', 'Songti SC', 'STSong', 'Source Han Serif SC', 'Noto Serif CJK SC',
+    serif;
+  --font-heading: 'Georgia', 'STZhongsong', 'STSong', 'Songti SC', 'Source Han Serif SC', 'SimSun',
+    serif;
   --ui-size: 13px;
   --ui-leading: 1.7;
-  --font-smoothing: antialiased;
+  --font-smoothing: auto;
   --text-render: optimizeLegibility;
   --label-tracking: 0.14em;
-  --heading-tracking: 0;
-  --heading-weight: 700;
-  --heading-size: 26px;
-  --logo-size: 19px;
+  --heading-tracking: 0.03em;
+  --heading-weight: 400; /* 中宋本身即中粗，禁合成加粗 */
+  --heading-size: 27px;
+  --logo-size: 20px;
   --logo-tracking: 0.08em;
-  --th-tracking: 0.14em;
+  --th-tracking: 0.12em;
   --th-transform: none;
 
   /* ---------- 装饰 ---------- */
@@ -154,38 +161,62 @@
   --pink-glow-soft: transparent;
   --glow-green: none;
   --green-glow-text: none;
-  --selection-ink: #2b2621;
+  --selection-ink: #221d17;
   --frame-bg: #ffffff;
   --frame-border: var(--paper-line-strong);
   --skeleton-stripe: repeating-linear-gradient(
     90deg,
-    rgba(66, 50, 28, 0.16) 0 4px,
+    rgba(58, 52, 44, 0.16) 0 4px,
     transparent 4px 8px
   );
 
-  /* 纸纹：极淡的暖色颗粒 */
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.32 0 0 0 0 0.24 0 0 0 0 0.13 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* 纸纹：极淡的暖色纤维颗粒 */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.32 0 0 0 0 0.24 0 0 0 0 0.13 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   --ambient: var(--paper-grain), #f5f1e7;
   --overlay: none;
 
-  /* ---------- 自绘标题栏：与侧栏同纸色，连成一条书脊 ---------- */
-  --titlebar-bg: #f1ece0;
-  --titlebar-ink: var(--paper-ink-2);
+  /* ---------- 自绘标题栏：书眉 ---------- */
+  --titlebar-bg: #efe9db;
+  --titlebar-ink: var(--paper-ink-3);
   --titlebar-border: var(--paper-line);
-  --titlebar-hover: rgba(66, 50, 28, 0.07);
+  --titlebar-hover: rgba(58, 52, 44, 0.07);
   --titlebar-close-bg: #b5463a;
   --titlebar-close-ink: #fdfbf6;
   --titlebar-glyph-weight: 1px;
   --titlebar-glyph-radius: 0;
 }
 
+/* styles.css 顶部的 :root 选择器带有多余 BOM 字符而未生效，
+   这里只在纸本作用域补齐字体、字号、行高与中文排版特性，不影响其它皮肤 */
+html[data-skin='paper'] {
+  font-family: var(--font-ui);
+  font-size: var(--ui-size);
+  line-height: var(--ui-leading);
+  font-synthesis: none;
+  font-variant-numeric: tabular-nums;
+  line-break: strict;
+  overflow-wrap: break-word;
+  text-spacing-trim: normal;
+}
+
+@supports (text-autospace: normal) {
+  [data-skin='paper'] {
+    text-autospace: ideograph-alpha ideograph-numeric;
+  }
+}
+
 /* 选中文字用朱砂淡彩，不做整块反色 */
 [data-skin='paper'] ::selection {
   background: rgba(181, 70, 58, 0.16);
-  color: inherit;
+  color: #221d17;
 }
 
-/* ---------- 结构线：面板与浮层统一走暖墨发丝线 ---------- */
+/* 所有外框与内阴影一律清零，边界只交给暖墨线 */
+[data-skin='paper'] .preview {
+  box-shadow: none;
+}
+
+/* ---------- 结构线：面板与浮层走暖墨发丝线，浮层线重一档 ---------- */
 [data-skin='paper'] .table-wrap,
 [data-skin='paper'] .preview,
 [data-skin='paper'] .list-pane,
@@ -201,43 +232,76 @@
   border-color: var(--paper-line);
 }
 
-/* 浮层没有阴影可借，线略重一档来立边界 */
 [data-skin='paper'] .modal,
 [data-skin='paper'] .context-menu,
 [data-skin='paper'] .skin-menu {
-  border-color: var(--paper-line-strong);
+  border-color: var(--paper-line-edge);
+}
+
+/* 弹窗加一道内缩细线，像古籍版框的「双边」，不借阴影也能立在最上层 */
+[data-skin='paper'] .modal {
+  outline: 1px solid var(--paper-line-strong);
+  outline-offset: -5px;
 }
 
 [data-skin='paper'] .modal-title {
   color: var(--paper-ink-2);
   border-bottom: var(--bd) solid var(--paper-line);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
+}
+
+[data-skin='paper'] .preview-head {
+  border-bottom-style: solid;
 }
 
 [data-skin='paper'] button.app-rail-trigger:hover:not(:disabled),
 [data-skin='paper'] button.app-rail-trigger:focus-visible {
   background: var(--paper-lift);
   border-color: var(--paper-line-strong);
-  color: var(--cream);
+  color: var(--paper-ink-1);
 }
 
-/* 导航激活项：一块提亮的纸，平面处理 */
+/* ---------- 导航与列表：激活 = 纸面微染朱砂 + 2px 朱丝栏 ---------- */
 [data-skin='paper'] .nav-item.active {
-  background: var(--paper-lift);
+  background:
+    linear-gradient(var(--pink), var(--pink)) left center / 2px 22px no-repeat,
+    var(--paper-lift);
   border-color: transparent;
 }
 
-/* ---------- 输入：发丝线边框，聚焦时换成朱砂线 ---------- */
+[data-skin='paper'] .nav-item.active::before {
+  display: none;
+}
+
+[data-skin='paper'] .nav-item.active .nav-tile {
+  color: var(--pink-hot);
+  background: rgba(181, 70, 58, 0.08);
+}
+
+[data-skin='paper'] .list-item.active {
+  background: var(--paper-cinnabar-bar), rgba(181, 70, 58, 0.06);
+}
+
+/* 表格选中行：左侧朱丝栏同样用背景渐变画，去掉共享样式里的 inset 阴影 */
+[data-skin='paper'] tbody tr.selected td:first-child {
+  box-shadow: none;
+  background-image: linear-gradient(var(--pink), var(--pink));
+  background-size: 3px 100%;
+  background-position: left center;
+  background-repeat: no-repeat;
+}
+
+/* ---------- 输入：结构线边框，聚焦时换成朱砂线 ---------- */
 [data-skin='paper'] input,
 [data-skin='paper'] select,
 [data-skin='paper'] textarea {
-  border-color: var(--paper-line-strong);
+  border-color: var(--paper-line-edge);
 }
 
 [data-skin='paper'] input:hover,
 [data-skin='paper'] select:hover,
 [data-skin='paper'] textarea:hover {
-  border-color: rgba(66, 50, 28, 0.36);
+  border-color: rgba(58, 52, 44, 0.62);
 }
 
 [data-skin='paper'] input:focus,
@@ -247,25 +311,58 @@
   box-shadow: none;
 }
 
-/* 按钮按下：压暗一档，不位移不凹陷 */
+/* 按钮按下：纸色压暗一档，不位移不凹陷 */
 [data-skin='paper'] button:active:not(:disabled) {
   filter: brightness(0.97);
 }
 
-/* ---------- 表头：细双线压底，墨色退到次级 ---------- */
-[data-skin='paper'] th {
-  color: var(--paper-ink-2);
-  background: var(--head-bg);
-  border-bottom: 3px double rgba(43, 38, 33, 0.3);
+[data-skin='paper'] button.primary:active:not(:disabled) {
+  filter: brightness(1.12);
 }
 
-/* ---------- 页首：栏目名与版本号去掉方框，改成小字 + 朱砂起笔 ---------- */
+[data-skin='paper'] .brand {
+  border-bottom-color: transparent;
+}
+
+/* ---------- 表头与页首：页首用正式文武线（2:1），表头退一级用淡细双线 ---------- */
+[data-skin='paper'] th {
+  color: var(--paper-ink-3);
+  background:
+    linear-gradient(
+        to bottom,
+        rgba(58, 52, 44, 0.42) 0 1px,
+        transparent 1px 3px,
+        rgba(58, 52, 44, 0.2) 3px 4px
+      )
+      left bottom / 100% 4px no-repeat,
+    var(--head-bg);
+  font-family: var(--font-heading);
+  font-weight: 400;
+  border-bottom: 0;
+  padding-bottom: 10px;
+}
+
+[data-skin='paper'] th:hover {
+  background:
+    linear-gradient(
+        to bottom,
+        rgba(181, 70, 58, 0.7) 0 1px,
+        transparent 1px 3px,
+        rgba(58, 52, 44, 0.2) 3px 4px
+      )
+      left bottom / 100% 4px no-repeat,
+    var(--panel-3);
+  color: var(--paper-ink-1);
+}
+
+/* 页首 kicker 与版本号：书眉式小字，去掉方框 */
 [data-skin='paper'] .plate-kicker {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--paper-ink-2);
-  letter-spacing: 0.24em;
+  color: var(--paper-ink-3);
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
 }
 
 [data-skin='paper'] .plate-kicker::before {
@@ -283,30 +380,78 @@
   border: 0;
   background: transparent;
   color: var(--muted);
-  letter-spacing: 0.16em;
+  font-size: 11px;
+  letter-spacing: 0.12em;
 }
 
 [data-skin='paper'] .plate-version::before {
   width: 5px;
   height: 5px;
+  background: var(--pink);
 }
 
 [data-skin='paper'] .tag {
-  padding: 2px 8px;
+  padding: 1px 7px;
+  font-size: 10px;
   letter-spacing: 0.08em;
 }
 
-/* ---------- 列表：细墨线代替留白压力 ---------- */
+/* ---------- 侧栏书口：品牌字用中宋，栏尾一枚小朱印 ---------- */
+[data-skin='paper'] .brand-word {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  color: var(--paper-ink-1);
+}
+
+[data-skin='paper'] .brand-meta {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+
+[data-skin='paper'] .brand-meta::after {
+  content: '';
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  background: var(--pink);
+}
+
+[data-skin='paper'] .sidebar-toggle {
+  color: var(--paper-ink-3);
+  border-color: var(--paper-line);
+}
+
+[data-skin='paper'] .sidebar-toggle:hover:not(:disabled) {
+  color: var(--paper-ink-1);
+  background: var(--paper-lift);
+  border-color: var(--paper-line-strong);
+}
+
+/* 9–11px 的宋体笔画过细易糊，小标签统一加半号并略增字重空间 */
+[data-skin='paper'] .field label,
+[data-skin='paper'] .nav-desc,
+[data-skin='paper'] .skin-menu-hint {
+  font-size: 10.5px;
+}
+
+/* ---------- 列表：细墨线 ---------- */
 [data-skin='paper'] .list-item {
   padding-right: 12px;
 }
 
-/* ---------- 标题栏 ---------- */
+[data-skin='paper'] .list-item.active .list-item-title {
+  color: var(--pink-hot);
+}
+
+/* ---------- 标题栏：书眉 ---------- */
 [data-skin='paper'] .titlebar {
   border-bottom-width: 1px;
 }
 
 [data-skin='paper'] .titlebar-title {
   font-family: var(--font-heading);
-  letter-spacing: 0.3em;
+  font-size: 11px;
+  letter-spacing: 0.32em;
 }

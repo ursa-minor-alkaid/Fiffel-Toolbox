@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { usePlugin, formatTime } from '../../src/renderer/src/utils'
 import type { ApiEntry, ApiVaultData } from './types'
 import './api-vault.css'
+
+const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 const emptyApi = (): ApiEntry => ({
   id: '',
@@ -27,15 +29,25 @@ export default function ApiVaultView(): JSX.Element {
   /** plainKey 是否来自解密回填，用户一输入就不再算回填 */
   const [keyRevealed, setKeyRevealed] = useState(false)
   const [status, setStatus] = useState('')
+  const [loadError, setLoadError] = useState('')
   const [includeSecrets, setIncludeSecrets] = useState(false)
 
   const apply = (next: ApiVaultData): void => {
     setData(next)
   }
 
-  useEffect(() => {
-    void invoke<ApiVaultData>('load').then(apply)
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      setData(await invoke<ApiVaultData>('load'))
+      setLoadError('')
+    } catch (err) {
+      setLoadError(errorText(err))
+    }
   }, [invoke])
+
+  useEffect(() => {
+    void load()
+  }, [load])
 
   const pickApi = (entry: ApiEntry): void => {
     setApiDraft(entry)
@@ -49,29 +61,37 @@ export default function ApiVaultView(): JSX.Element {
       setStatus('请填写名称')
       return
     }
-    const next = await invoke<ApiVaultData>('saveApi', {
-      ...apiDraft,
-      plainKey: plainKey || undefined
-    })
-    apply(next)
-    setPlainKey('')
-    setShowKey(false)
-    setKeyRevealed(false)
-    const saved = apiDraft.id
-      ? next.apis.find((item) => item.id === apiDraft.id)
-      : next.apis.find((item) => item.name === apiDraft.name)
-    if (saved) setApiDraft(saved)
-    setStatus('已保存')
+    try {
+      const next = await invoke<ApiVaultData>('saveApi', {
+        ...apiDraft,
+        plainKey: plainKey || undefined
+      })
+      apply(next)
+      setPlainKey('')
+      setShowKey(false)
+      setKeyRevealed(false)
+      const saved = apiDraft.id
+        ? next.apis.find((item) => item.id === apiDraft.id)
+        : next.apis.find((item) => item.name === apiDraft.name)
+      if (saved) setApiDraft(saved)
+      setStatus('已保存')
+    } catch (err) {
+      setStatus(errorText(err))
+    }
   }
 
   const removeApi = async (): Promise<void> => {
     if (!apiDraft.id) return
-    apply(await invoke<ApiVaultData>('deleteApi', { id: apiDraft.id }))
-    setApiDraft(emptyApi())
-    setPlainKey('')
-    setShowKey(false)
-    setKeyRevealed(false)
-    setStatus('已删除')
+    try {
+      apply(await invoke<ApiVaultData>('deleteApi', { id: apiDraft.id }))
+      setApiDraft(emptyApi())
+      setPlainKey('')
+      setShowKey(false)
+      setKeyRevealed(false)
+      setStatus('已删除')
+    } catch (err) {
+      setStatus(errorText(err))
+    }
   }
 
   const copyText = async (text: string, label: string): Promise<void> => {
@@ -98,13 +118,21 @@ export default function ApiVaultView(): JSX.Element {
       return
     }
     if (!plainKey && apiDraft.id) {
-      const result = await invoke<{ ok: boolean; value: string }>('revealApiKey', { id: apiDraft.id })
-      if (!result.ok) {
-        setStatus('保存的密钥无法解密，请重新输入后保存')
+      try {
+        const result = await invoke<{ ok: boolean; value: string; error?: string }>(
+          'revealApiKey',
+          { id: apiDraft.id }
+        )
+        if (!result.ok) {
+          setStatus(result.error ?? '保存的密钥无法解密，请重新输入后保存')
+          return
+        }
+        setPlainKey(result.value)
+        setKeyRevealed(true)
+      } catch (err) {
+        setStatus(errorText(err))
         return
       }
-      setPlainKey(result.value)
-      setKeyRevealed(true)
     }
     setShowKey(true)
   }
@@ -112,12 +140,20 @@ export default function ApiVaultView(): JSX.Element {
   const copyApiKey = async (): Promise<void> => {
     let value = plainKey
     if (!value && apiDraft.id) {
-      const result = await invoke<{ ok: boolean; value: string }>('revealApiKey', { id: apiDraft.id })
-      if (!result.ok) {
-        setStatus('保存的密钥无法解密，请重新输入后保存')
+      try {
+        const result = await invoke<{ ok: boolean; value: string; error?: string }>(
+          'revealApiKey',
+          { id: apiDraft.id }
+        )
+        if (!result.ok) {
+          setStatus(result.error ?? '保存的密钥无法解密，请重新输入后保存')
+          return
+        }
+        value = result.value
+      } catch (err) {
+        setStatus(errorText(err))
         return
       }
-      value = result.value
     }
     await copyText(value, 'API Key')
   }
@@ -137,15 +173,28 @@ export default function ApiVaultView(): JSX.Element {
   }
 
   const exportAll = async (format: 'md' | 'json'): Promise<void> => {
-    const result = await invoke<{ savedTo: string | null; apiCount: number }>('exportAll', {
-      format,
-      includeSecrets
-    })
-    setStatus(
-      result.savedTo
-        ? `已导出 ${result.apiCount} 条 API → ${result.savedTo}`
-        : '已取消导出'
-    )
+    try {
+      const result = await invoke<{
+        savedTo: string | null
+        apiCount: number
+        decryptFailed?: number
+      }>('exportAll', {
+        format,
+        includeSecrets
+      })
+      if (!result.savedTo) {
+        setStatus('已取消导出')
+        return
+      }
+      const failed = result.decryptFailed ?? 0
+      setStatus(
+        `已导出 ${result.apiCount} 条 API → ${result.savedTo}${
+          failed ? `；${failed} 条密钥解密失败，密文已原样保留` : ''
+        }`
+      )
+    } catch (err) {
+      setStatus(errorText(err))
+    }
   }
 
   return (
@@ -166,8 +215,19 @@ export default function ApiVaultView(): JSX.Element {
         <button onClick={() => void exportAll('json')}>导出 JSON</button>
       </div>
 
+      {loadError && (
+        <div className="banner row">
+          <span>{loadError}</span>
+          <button className="ghost" onClick={() => void load()}>
+            重试
+          </button>
+        </div>
+      )}
+
       {!data.encryptionAvailable && (
-        <div className="banner">系统密钥保护不可用，密钥以可逆编码保存。建议在正常桌面环境中使用。</div>
+        <div className="banner">
+          系统密钥保护不可用，无法保存或修改 API Key；已有密文会原样保留。
+        </div>
       )}
 
       <div className="panes">

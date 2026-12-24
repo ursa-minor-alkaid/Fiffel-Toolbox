@@ -418,7 +418,9 @@ export default function LedgerView(): JSX.Element {
     const fetchedToday =
       typeof meta.ratesFetchedAt === 'number' &&
       isoDate(new Date(meta.ratesFetchedAt)) === today()
-    if (fetchedToday) return
+    const latest = latestRates(meta)
+    const complete = CURRENCIES.every((item) => item === 'CNY' || Boolean(latest?.map[item]))
+    if (fetchedToday && latest && complete) return
     const stamp = today()
     if (rateAttemptRef.current === stamp) return
     rateAttemptRef.current = stamp
@@ -469,9 +471,9 @@ export default function LedgerView(): JSX.Element {
     if (!meta) return
     const point = latestRates(meta)
     if (!point) return
-    setRateEUR(point.map.EUR ? point.map.EUR.toFixed(4) : '')
-    setRateUSD(point.map.USD ? point.map.USD.toFixed(4) : '')
-    setRateGBP(point.map.GBP ? point.map.GBP.toFixed(4) : '')
+    setRateEUR(point.map.EUR ? String(point.map.EUR) : '')
+    setRateUSD(point.map.USD ? String(point.map.USD) : '')
+    setRateGBP(point.map.GBP ? String(point.map.GBP) : '')
   }, [meta?.rates])
 
   useEffect(() => {
@@ -1185,14 +1187,19 @@ export default function LedgerView(): JSX.Element {
     if (!preview || importBusy) return
     setImportBusy(true)
     try {
-      const result = await invoke<{ txnCount: number; safetyPath: string }>('importBackup', {
+      const result = await invoke<{ txnCount: number; safetyPath: string | null }>('importBackup', {
         path: preview.path
       })
       const reloaded = await invoke<LedgerData>('load')
       hydrate(reloaded)
+      setLoadError('')
       setFilterAccount('')
       setImportPreview(null)
-      flash(`已恢复 ${result.txnCount} 条记录，导入前数据另存于 ${result.safetyPath}`)
+      flash(
+        result.safetyPath
+          ? `已恢复 ${result.txnCount} 条记录，导入前数据另存于 ${result.safetyPath}`
+          : `已恢复 ${result.txnCount} 条记录；原账本损坏无法读取，已改名保留在数据目录`
+      )
     } catch (err) {
       flash(messageOf(err), true)
     } finally {
@@ -1228,7 +1235,7 @@ export default function LedgerView(): JSX.Element {
     }
   }
 
-  /** 账户页导出：各账户各币种余额，总剩余折合人民币，不包含流水 */
+  /** 账户页导出：各账户各币种余额，总剩余折合本位币，不包含流水 */
   const exportAccounts = async (format: 'csv' | 'xlsx'): Promise<void> => {
     try {
       const result = await invoke<{ path: string | null; count: number }>('exportAccounts', {
@@ -1600,9 +1607,35 @@ export default function LedgerView(): JSX.Element {
     window.addEventListener('blur', finish)
   }
 
+  const renderImportConfirm = (): JSX.Element => (
+    <div className="ledger-import-confirm">
+      <div className="ledger-import-title">将用备份覆盖当前账本</div>
+      <div className="ledger-import-file">{importPreview?.path}</div>
+      <div className="ledger-import-stats">
+        记录 {importPreview?.txnCount} 条　大额 {importPreview?.largeTxnCount} 条　账户{' '}
+        {importPreview?.accountCount} 个　分类 {importPreview?.categoryCount} 个　导出时间{' '}
+        {importTimeLabel(importPreview?.exportedAt ?? '')}
+      </div>
+      <div className="ledger-import-warn">
+        {loadError
+          ? '当前账本无法读取，恢复会用备份内容替换数据目录中的损坏文件；原文件会先改名保留。'
+          : '恢复会替换当前的流水、账户、分类、汇率与设置。执行前会自动把现有数据另存到本地数据文件夹。'}
+      </div>
+      <div className="ledger-setting-row">
+        <button className="primary" disabled={importBusy} onClick={() => void confirmImport()}>
+          {importBusy ? '正在恢复…' : '确认恢复'}
+        </button>
+        <button className="ghost" disabled={importBusy} onClick={() => setImportPreview(null)}>
+          取消
+        </button>
+      </div>
+    </div>
+  )
+
   if (!meta) {
     return (
       <div className="ledger-page">
+        {status && <div className={statusError ? 'ledger-flash is-error' : 'ledger-flash'}>{status}</div>}
         <div className="ledger-empty">
           {loadError ? (
             <div className="ledger-load-error">
@@ -1614,7 +1647,15 @@ export default function LedgerView(): JSX.Element {
                 <button className="ghost ledger-mini" onClick={() => void openDataFolder()}>
                   打开数据目录
                 </button>
+                <button
+                  className="primary ledger-mini"
+                  disabled={importBusy}
+                  onClick={() => void pickImport()}
+                >
+                  用 JSON 备份恢复
+                </button>
               </div>
+              {importPreview && renderImportConfirm()}
             </div>
           ) : (
             '正在读取本地账本…'
@@ -2696,32 +2737,7 @@ export default function LedgerView(): JSX.Element {
               <button onClick={() => void backup()}>导出整库 JSON</button>
               <button onClick={() => void pickImport()}>从 JSON 导入恢复</button>
             </div>
-            {importPreview && (
-              <div className="ledger-import-confirm">
-                <div className="ledger-import-title">将用备份覆盖当前账本</div>
-                <div className="ledger-import-file">{importPreview.path}</div>
-                <div className="ledger-import-stats">
-                  记录 {importPreview.txnCount} 条　大额 {importPreview.largeTxnCount} 条　账户{' '}
-                  {importPreview.accountCount} 个　分类 {importPreview.categoryCount} 个　导出时间{' '}
-                  {importTimeLabel(importPreview.exportedAt)}
-                </div>
-                <div className="ledger-import-warn">
-                  恢复会替换当前的流水、账户、分类、汇率与设置。执行前会自动把现有数据另存到本地数据文件夹。
-                </div>
-                <div className="ledger-setting-row">
-                  <button className="primary" disabled={importBusy} onClick={() => void confirmImport()}>
-                    {importBusy ? '正在恢复…' : '确认恢复'}
-                  </button>
-                  <button
-                    className="ghost"
-                    disabled={importBusy}
-                    onClick={() => setImportPreview(null)}
-                  >
-                    取消
-                  </button>
-                </div>
-              </div>
-            )}
+            {importPreview && renderImportConfirm()}
             <div className="ledger-setting-note">
               数据保存在 %APPDATA%\Fiffel\data，包含 ledger.txns.json、ledger.meta.json，每次写入前保留 .bak 与当日快照。
             </div>

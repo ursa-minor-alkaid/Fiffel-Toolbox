@@ -2,6 +2,7 @@ import { ipcMain, shell, dialog, app, protocol } from 'electron'
 import { execFile } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { JsonStore } from './store'
 import { secrets } from './secrets'
 import { decodeOutput } from './text-decode'
@@ -14,6 +15,42 @@ import type {
 
 const store = new JsonStore()
 const registry = new Map<string, PluginMainModule>()
+
+function samePath(a: string, b: string): boolean {
+  return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
+}
+
+/** 判断 URL 是否属于应用自身渲染页：dev 比对来源 origin，生产比对 renderer/index.html */
+export function isTrustedRendererUrl(rawUrl: string | undefined): boolean {
+  if (!rawUrl) return false
+  let url: URL
+  try {
+    url = new URL(rawUrl)
+  } catch {
+    return false
+  }
+  const devUrl = process.env.ELECTRON_RENDERER_URL
+  if (devUrl) {
+    try {
+      return url.origin === new URL(devUrl).origin
+    } catch {
+      return false
+    }
+  }
+  const entry = pathToFileURL(path.join(__dirname, '../renderer/index.html'))
+  // file: URL 必须指向本机：UNC 形式（file://主机/路径）的 pathname 与本地安装路径完全一致，
+  // 但内容由远端主机提供，不校验 hostname 就会把攻击者控制的文档当成应用自身页面
+  return url.protocol === 'file:' && url.hostname === '' && samePath(url.pathname, entry.pathname)
+}
+
+/** 以调用方所在框架（而非 webContents）的 URL 判断来源，避免同窗子框架冒用 preload 暴露的接口 */
+export function isTrustedRendererEvent(event: Electron.IpcMainInvokeEvent): boolean {
+  try {
+    return isTrustedRendererUrl(event.senderFrame?.url)
+  } catch {
+    return false
+  }
+}
 
 function execSafe(file: string, args: string[], timeoutMs = 15000) {
   return new Promise<{ stdout: string; stderr: string; code: number }>((resolve) => {
@@ -143,13 +180,20 @@ export function attachProtocols(): void {
 }
 
 export function attachIpc(): void {
-  ipcMain.handle('fiffel:list-plugins', () => listManifests())
+  ipcMain.handle('fiffel:list-plugins', (event) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    return listManifests()
+  })
 
-  ipcMain.handle('fiffel:invoke', async (_event, pluginId: string, method: string, args: unknown) => {
+  ipcMain.handle('fiffel:invoke', async (event, pluginId: unknown, method: unknown, args: unknown) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (typeof pluginId !== 'string' || !pluginId) throw new Error('无效的插件 ID')
+    if (typeof method !== 'string' || !method) throw new Error('无效的方法名')
     const plugin = registry.get(pluginId)
     if (!plugin) throw new Error(`插件未加载: ${pluginId}`)
+    if (!Object.hasOwn(plugin.handlers, method)) throw new Error(`插件 ${pluginId} 没有方法 ${method}`)
     const handler = plugin.handlers[method]
-    if (!handler) throw new Error(`插件 ${pluginId} 没有方法 ${method}`)
+    if (typeof handler !== 'function') throw new Error(`插件 ${pluginId} 没有方法 ${method}`)
     return handler(args, contextFor(pluginId))
   })
 }

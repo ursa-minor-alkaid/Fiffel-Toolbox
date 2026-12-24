@@ -1,7 +1,14 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, shell, Tray } from 'electron'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { registerPlugin, attachIpc, attachProtocols, registerSchemePrivileges } from './plugin-host'
+import {
+  registerPlugin,
+  attachIpc,
+  attachProtocols,
+  registerSchemePrivileges,
+  isTrustedRendererUrl,
+  isTrustedRendererEvent
+} from './plugin-host'
 import type { PluginMainModule } from '../shared/types'
 
 const WINDOW_BG = '#f1f1ee'
@@ -40,12 +47,26 @@ async function migrateUserData(): Promise<void> {
 
   await fs.mkdir(target, { recursive: true })
 
+  let allOk = true
+
   // safeStorage 的主密钥存在 Local State，必须一并迁移，否则旧密文无法解密
+  // 目标已存在时保留本地文件，避免覆盖新目录生成的密文状态
+  const legacyLocalState = path.join(legacy, 'Local State')
+  const targetLocalState = path.join(target, 'Local State')
   try {
-    await fs.access(path.join(legacy, 'Local State'))
-    await fs.copyFile(path.join(legacy, 'Local State'), path.join(target, 'Local State'))
-  } catch {
-    /* 旧目录没有 Local State，跳过 */
+    await fs.access(legacyLocalState)
+    let targetExists = true
+    try {
+      await fs.access(targetLocalState)
+    } catch {
+      targetExists = false
+    }
+    if (!targetExists) await fs.copyFile(legacyLocalState, targetLocalState)
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+      allOk = false
+      console.error('迁移 Local State 失败', err)
+    }
   }
 
   const items = ['data', 'webapp-data', 'Local Storage']
@@ -54,7 +75,11 @@ async function migrateUserData(): Promise<void> {
     const from = path.join(legacy, item)
     try {
       await fs.access(from)
-    } catch {
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        allOk = false
+        console.error(`检查迁移项 ${item} 失败`, err)
+      }
       continue
     }
     try {
@@ -65,9 +90,12 @@ async function migrateUserData(): Promise<void> {
       })
       copied = true
     } catch (err) {
+      allOk = false
       console.error(`迁移 ${item} 失败`, err)
     }
   }
+
+  if (!allOk) return
 
   try {
     await fs.writeFile(marker, copied ? 'copied' : 'empty', 'utf-8')
@@ -94,6 +122,21 @@ function loadPlugins(): void {
 // 协议特权必须在 app ready 之前声明，因此插件加载提前到模块顶层
 loadPlugins()
 registerSchemePrivileges()
+
+/**
+ * 子框架只允许 webapp 插件自定义协议、空白页，以及页面自身生成的 data: / blob: 内容。
+ * 后两者不会削弱安全边界：它们拿不到应用页面的来源（IPC 仍被拒绝），也无法导航顶层；
+ * 放行是为了不弄坏用 blob:/data: 打开生成内容的既有 HTML 应用。
+ */
+function isAllowedSubframeUrl(rawUrl: string): boolean {
+  if (rawUrl === 'about:blank') return true
+  try {
+    const protocol = new URL(rawUrl).protocol
+    return protocol === 'tbx:' || protocol === 'data:' || protocol === 'blob:'
+  } catch {
+    return false
+  }
+}
 
 function createWindow(): BrowserWindow {
   const iconPath = path.join(app.getAppPath(), ICON_FILE)
@@ -132,8 +175,28 @@ function createWindow(): BrowserWindow {
   win.on('unmaximize', pushState)
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
+    let protocol = ''
+    try {
+      protocol = new URL(url).protocol
+    } catch {
+      /* 非法 URL 直接拒绝 */
+    }
+    if (protocol === 'http:' || protocol === 'https:' || protocol === 'mailto:') {
+      void shell.openExternal(url)
+    }
     return { action: 'deny' }
+  })
+
+  win.webContents.on('will-navigate', (event) => {
+    if (!isTrustedRendererUrl(event.url)) event.preventDefault()
+  })
+
+  win.webContents.on('will-frame-navigate', (event) => {
+    if (event.isMainFrame) {
+      if (!isTrustedRendererUrl(event.url)) event.preventDefault()
+      return
+    }
+    if (!isAllowedSubframeUrl(event.url)) event.preventDefault()
   })
 
   if (process.env.ELECTRON_RENDERER_URL) {
@@ -200,7 +263,9 @@ function attachWindowControls(): void {
   const senderWindow = (event: Electron.IpcMainInvokeEvent): BrowserWindow | null =>
     BrowserWindow.fromWebContents(event.sender)
 
-  ipcMain.handle('fiffel:window', (event, action: string) => {
+  ipcMain.handle('fiffel:window', (event, action: unknown) => {
+    if (!isTrustedRendererEvent(event)) return
+    if (typeof action !== 'string') return
     const win = senderWindow(event)
     if (!win) return
     if (action === 'minimize') win.minimize()
@@ -210,13 +275,15 @@ function attachWindowControls(): void {
     } else if (action === 'close') win.close()
   })
 
-  ipcMain.handle('fiffel:set-window-bg', (event, color: string) => {
+  ipcMain.handle('fiffel:set-window-bg', (event, color: unknown) => {
+    if (!isTrustedRendererEvent(event)) return
     const win = senderWindow(event)
     if (!win) return
-    if (/^#[0-9a-f]{6}$/i.test(color)) win.setBackgroundColor(color)
+    if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) win.setBackgroundColor(color)
   })
 
   ipcMain.handle('fiffel:window-state', (event) => {
+    if (!isTrustedRendererEvent(event)) return { maximized: false, fullscreen: false }
     const win = senderWindow(event)
     return { maximized: win?.isMaximized() ?? false, fullscreen: win?.isFullScreen() ?? false }
   })

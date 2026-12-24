@@ -19,13 +19,28 @@ type MetaMap = Record<string, { note: string; pinned: boolean }>
 
 const normalizeKey = (p: string): string => p.replace(/[\\/]+$/, '').toLowerCase()
 
+/** 设置里的 esPath 只接受真实存在的 es.exe，非法时跳过并回退自动探测 */
+async function isTrustedEsPath(candidate: unknown): Promise<boolean> {
+  if (typeof candidate !== 'string' || !candidate) return false
+  if (!path.isAbsolute(candidate)) return false
+  if (path.basename(candidate).toLowerCase() !== 'es.exe') return false
+  try {
+    const stat = await fs.stat(candidate)
+    return stat.isFile()
+  } catch {
+    return false
+  }
+}
+
 async function resolveEs(ctx: PluginContext): Promise<string | null> {
   const settings = await ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
   const bundled = [
     path.join(ctx.appPath, 'bin', 'es.exe'),
     path.join(path.dirname(process.execPath), 'bin', 'es.exe')
   ]
-  const candidates = [settings.esPath, 'es.exe', ...ES_CANDIDATES, ...bundled].filter(Boolean)
+  const candidates: string[] = []
+  if (await isTrustedEsPath(settings.esPath)) candidates.push(settings.esPath)
+  candidates.push('es.exe', ...ES_CANDIDATES, ...bundled)
   for (const candidate of candidates) {
     const probe = await ctx.exec(candidate, ['-version'], 5000)
     if (probe.code === 0) return candidate

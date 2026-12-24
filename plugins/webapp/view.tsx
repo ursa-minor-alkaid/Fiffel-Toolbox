@@ -46,6 +46,9 @@ interface LogEntry {
 
 const basename = (file: string): string => file.split(/[\\/]/).pop() ?? file
 
+const errorText = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : fallback
+
 const AUTORELOAD_KEY = 'fiffel:webapp:autoreload'
 const LEGACY_AUTORELOAD_KEY = 'toolbox:webapp:autoreload'
 const LOG_LIMIT = 200
@@ -165,19 +168,27 @@ export default function WebAppView(): JSX.Element {
   )
 
   const refresh = useCallback(async (): Promise<void> => {
-    const [list, groupList] = await Promise.all([
-      invoke<WebApp[]>('list'),
-      invoke<AppGroup[]>('listGroups')
-    ])
-    setApps(list)
-    setGroups(groupList)
-    setActiveId((current) =>
-      current && list.some((app) => app.id === current) ? current : (list[0]?.id ?? '')
-    )
+    try {
+      const [list, groupList] = await Promise.all([
+        invoke<WebApp[]>('list'),
+        invoke<AppGroup[]>('listGroups')
+      ])
+      setApps(list)
+      setGroups(groupList)
+      setActiveId((current) =>
+        current && list.some((app) => app.id === current) ? current : (list[0]?.id ?? '')
+      )
+    } catch (error) {
+      setStatus(errorText(error, '读取应用列表失败'))
+    }
   }, [invoke])
 
   const refreshStorage = useCallback(async (): Promise<void> => {
-    setStorage(await invoke<StorageInfo>('storageInfo'))
+    try {
+      setStorage(await invoke<StorageInfo>('storageInfo'))
+    } catch (error) {
+      setStatus(errorText(error, '读取存储目录信息失败'))
+    }
   }, [invoke])
 
   const loadData = useCallback(
@@ -186,7 +197,11 @@ export default function WebAppView(): JSX.Element {
         setData({})
         return
       }
-      setData(await invoke<Record<string, string>>('readData', { id }))
+      try {
+        setData(await invoke<Record<string, string>>('readData', { id }))
+      } catch (error) {
+        setStatus(errorText(error, '读取存储数据失败'))
+      }
     },
     [invoke]
   )
@@ -322,7 +337,9 @@ export default function WebAppView(): JSX.Element {
           .then(() => {
             if (payload.appId === activeId) void loadData(activeId)
           })
-          .catch(() => undefined)
+          .catch((error) => {
+            if (payload.appId === activeId) setStatus(errorText(error, '保存页面数据失败'))
+          })
         return
       }
 
@@ -414,14 +431,18 @@ export default function WebAppView(): JSX.Element {
   }
 
   const addApp = async (): Promise<void> => {
-    const list = await invoke<WebApp[]>('add')
-    setApps(list)
-    const added = list.find((app) => !apps.some((old) => old.id === app.id))
-    if (added) {
-      setActiveId(added.id)
-      setStatus(`已登记：${added.name}`)
+    try {
+      const list = await invoke<WebApp[]>('add')
+      setApps(list)
+      const added = list.find((app) => !apps.some((old) => old.id === app.id))
+      if (added) {
+        setActiveId(added.id)
+        setStatus(`已登记：${added.name}`)
+      }
+      await refresh()
+    } catch (error) {
+      setStatus(errorText(error, '添加失败'))
     }
-    await refresh()
   }
 
   const handleDrop = async (event: DragEvent<HTMLDivElement>): Promise<void> => {
@@ -958,63 +979,104 @@ export default function WebAppView(): JSX.Element {
     if (!deleting) return
     const app = deleting
     setDeleting(null)
-    const list = await invoke<WebApp[]>('remove', { id: app.id, deleteData: deleteWithData })
-    setApps(list)
-    setActiveId((current) => (current === app.id ? (list[0]?.id ?? '') : current))
-    void refreshStorage()
-    setStatus('已移除登记')
+    try {
+      const list = await invoke<WebApp[]>('remove', { id: app.id, deleteData: deleteWithData })
+      setApps(list)
+      setActiveId((current) => (current === app.id ? (list[0]?.id ?? '') : current))
+      void refreshStorage()
+      setStatus('已移除登记')
+    } catch (error) {
+      setStatus(errorText(error, '移除失败'))
+    }
   }
 
   const clearData = async (): Promise<void> => {
     if (!active) return
     if (!window.confirm(`确定清空「${active.name}」的全部存储数据？`)) return
-    await invoke('clearData', { id: active.id })
-    await loadData(active.id)
-    void refreshStorage()
-    setStatus('数据已清空')
+    try {
+      await invoke('clearData', { id: active.id })
+      await loadData(active.id)
+      void refreshStorage()
+      setStatus('数据已清空')
+    } catch (error) {
+      setStatus(errorText(error, '清空数据失败'))
+    }
   }
 
   const removeKey = async (key: string): Promise<void> => {
     if (!active) return
-    await invoke('applyOps', { id: active.id, ops: [{ op: 'remove', key }] })
-    await loadData(active.id)
-    setStatus(`已删除键：${key}`)
+    try {
+      await invoke('applyOps', { id: active.id, ops: [{ op: 'remove', key }] })
+      await loadData(active.id)
+      setStatus(`已删除键：${key}`)
+    } catch (error) {
+      setStatus(errorText(error, '删除键失败'))
+    }
   }
 
   const exportAll = async (): Promise<void> => {
-    const result = await invoke<{ savedTo: string | null; appCount: number }>('exportAll')
-    setStatus(result.savedTo ? `已导出 ${result.appCount} 个应用 → ${result.savedTo}` : '已取消导出')
+    try {
+      const result = await invoke<{ savedTo: string | null; appCount: number }>('exportAll')
+      setStatus(result.savedTo ? `已导出 ${result.appCount} 个应用 → ${result.savedTo}` : '已取消导出')
+    } catch (error) {
+      setStatus(errorText(error, '导出失败'))
+    }
   }
 
   const exportActive = async (): Promise<void> => {
     if (!active) return
-    const result = await invoke<{ savedTo: string | null; keyCount: number }>('exportOne', {
-      id: active.id
-    })
-    setStatus(result.savedTo ? `已导出 ${result.keyCount} 个键 → ${result.savedTo}` : '已取消导出')
+    try {
+      const result = await invoke<{ savedTo: string | null; keyCount: number }>('exportOne', {
+        id: active.id
+      })
+      setStatus(result.savedTo ? `已导出 ${result.keyCount} 个键 → ${result.savedTo}` : '已取消导出')
+    } catch (error) {
+      setStatus(errorText(error, '导出失败'))
+    }
   }
 
   const openStorage = async (): Promise<void> => {
-    const info = await invoke<StorageInfo>('openStorage')
-    setStorage(info)
-    setStatus(`已打开存储目录：${info.dir}`)
+    try {
+      const info = await invoke<StorageInfo>('openStorage')
+      setStorage(info)
+      setStatus(`已打开存储目录：${info.dir}`)
+    } catch (error) {
+      setStatus(errorText(error, '打开存储目录失败'))
+    }
   }
 
   const chooseStorage = async (): Promise<void> => {
-    const info = await invoke<StorageInfo | null>('chooseStorage')
-    if (!info) return
-    setStorage(info)
-    await loadData(activeId)
-    reload()
-    setStatus(`存储目录已切换到 ${info.dir}，原有数据已复制`)
+    try {
+      const info = await invoke<StorageInfo | null>('chooseStorage')
+      if (!info) return
+      setStorage(info)
+      await loadData(activeId)
+      reload()
+      setStatus(`存储目录已切换到 ${info.dir}，原有数据已复制`)
+    } catch (error) {
+      setStatus(errorText(error, '切换存储目录失败'))
+    }
   }
 
   const resetStorage = async (): Promise<void> => {
-    const info = await invoke<StorageInfo>('resetStorage')
-    setStorage(info)
-    await loadData(activeId)
-    reload()
-    setStatus(`存储目录已恢复默认：${info.dir}`)
+    try {
+      const info = await invoke<StorageInfo>('resetStorage')
+      setStorage(info)
+      await loadData(activeId)
+      reload()
+      setStatus(`存储目录已恢复默认：${info.dir}`)
+    } catch (error) {
+      setStatus(errorText(error, '恢复默认存储目录失败'))
+    }
+  }
+
+  const revealActive = async (): Promise<void> => {
+    if (!active) return
+    try {
+      await invoke('reveal', { id: active.id })
+    } catch (error) {
+      setStatus(errorText(error, '打开源目录失败'))
+    }
   }
 
   const toggleFullscreen = async (): Promise<void> => {
@@ -1040,11 +1102,15 @@ export default function WebAppView(): JSX.Element {
 
   const commitRename = async (): Promise<void> => {
     if (!renaming) return
-    const list = await invoke<WebApp[]>('rename', { id: renaming.id, name: renameDraft })
-    setApps(list)
-    const renamed = list.find((app) => app.id === renaming.id)
-    if (renamed) setStatus(`已重命名为：${renamed.name}`)
-    closeRename()
+    try {
+      const list = await invoke<WebApp[]>('rename', { id: renaming.id, name: renameDraft })
+      setApps(list)
+      const renamed = list.find((app) => app.id === renaming.id)
+      if (renamed) setStatus(`已重命名为：${renamed.name}`)
+      closeRename()
+    } catch (error) {
+      setStatus(errorText(error, '重命名失败'))
+    }
   }
 
   const railPinned = Boolean(
@@ -1252,7 +1318,7 @@ export default function WebAppView(): JSX.Element {
                 <button className="ghost" onClick={() => openRename(active)}>
                   重命名
                 </button>
-                <button className="ghost" onClick={() => void invoke('reveal', { id: active.id })}>
+                <button className="ghost" onClick={() => void revealActive()}>
                   打开源目录
                 </button>
                 <button className="ghost" onClick={() => setShowData((value) => !value)}>
@@ -1270,7 +1336,12 @@ export default function WebAppView(): JSX.Element {
                 <div className="empty">原文件已不存在，请移除登记或恢复到原路径。</div>
               ) : (
                 <div className="frame-wrap" ref={frameRef}>
-                  <iframe key={`${active.id}-${reloadKey}`} src={src} title={active.name} />
+                  <iframe
+                    key={`${active.id}-${reloadKey}`}
+                    src={src}
+                    title={active.name}
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads"
+                  />
                 </div>
               )}
 

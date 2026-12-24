@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -10,6 +11,8 @@ import { usePlugin, formatTime } from '../../src/renderer/src/utils'
 import EmojiPicker from './emoji-picker'
 import type { PromptEntry, PromptVaultData } from './types'
 import './prompt-vault.css'
+
+const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 const today = (): string => {
   const date = new Date()
@@ -52,6 +55,7 @@ export default function PromptVaultView(): JSX.Element {
   const [tagsText, setTagsText] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [status, setStatus] = useState('')
+  const [loadError, setLoadError] = useState('')
   const [keyword, setKeyword] = useState('')
   const [dragId, setDragId] = useState('')
   const listRef = useRef<HTMLDivElement | null>(null)
@@ -64,9 +68,20 @@ export default function PromptVaultView(): JSX.Element {
     setData(next)
   }
 
-  useEffect(() => {
-    void invoke<PromptVaultData>('load').then(apply)
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      const next = await invoke<PromptVaultData>('load')
+      orderRef.current = next.prompts.map((item) => item.id)
+      setData(next)
+      setLoadError('')
+    } catch (err) {
+      setLoadError(errorText(err))
+    }
   }, [invoke])
+
+  useEffect(() => {
+    void load()
+  }, [load])
 
   const filteredPrompts = useMemo(() => {
     const k = keyword.trim().toLowerCase()
@@ -239,7 +254,9 @@ export default function PromptVaultView(): JSX.Element {
         })
         .catch(() => {
           setStatus('顺序保存失败')
-          void invoke<PromptVaultData>('load').then(apply)
+          void invoke<PromptVaultData>('load')
+            .then(apply)
+            .catch((err) => setStatus(errorText(err)))
         })
     }
 
@@ -267,33 +284,41 @@ export default function PromptVaultView(): JSX.Element {
       return
     }
     const creating = !promptDraft.id
-    const next = await invoke<PromptVaultData>('savePrompt', {
-      ...promptDraft,
-      tags: parseTags(tagsText)
-    })
-    apply(next)
-    if (creating) {
-      // 新建保存后回到空白草稿，下一次保存继续新增，不会覆盖刚保存的提示词
-      setPromptDraft(emptyPrompt())
-      setTagsText('')
-      setStatus('已保存')
-      return
+    try {
+      const next = await invoke<PromptVaultData>('savePrompt', {
+        ...promptDraft,
+        tags: parseTags(tagsText)
+      })
+      apply(next)
+      if (creating) {
+        // 新建保存后回到空白草稿，下一次保存继续新增，不会覆盖刚保存的提示词
+        setPromptDraft(emptyPrompt())
+        setTagsText('')
+        setStatus('已保存')
+        return
+      }
+      const saved = next.prompts.find((item) => item.id === promptDraft.id)
+      if (saved) {
+        setPromptDraft(saved)
+        setTagsText(formatTags(saved.tags))
+      }
+      setStatus('已更新')
+    } catch (err) {
+      setStatus(errorText(err))
     }
-    const saved = next.prompts.find((item) => item.id === promptDraft.id)
-    if (saved) {
-      setPromptDraft(saved)
-      setTagsText(formatTags(saved.tags))
-    }
-    setStatus('已更新')
   }
 
   const removePrompt = async (): Promise<void> => {
     if (!promptDraft.id) return
-    apply(await invoke<PromptVaultData>('deletePrompt', { id: promptDraft.id }))
-    setExpanded(false)
-    setPromptDraft(emptyPrompt())
-    setTagsText('')
-    setStatus('已删除')
+    try {
+      apply(await invoke<PromptVaultData>('deletePrompt', { id: promptDraft.id }))
+      setExpanded(false)
+      setPromptDraft(emptyPrompt())
+      setTagsText('')
+      setStatus('已删除')
+    } catch (err) {
+      setStatus(errorText(err))
+    }
   }
 
   const copyContent = async (): Promise<void> => {
@@ -310,14 +335,18 @@ export default function PromptVaultView(): JSX.Element {
   }
 
   const exportAll = async (format: 'md' | 'json'): Promise<void> => {
-    const result = await invoke<{ savedTo: string | null; promptCount: number }>('exportAll', {
-      format
-    })
-    setStatus(
-      result.savedTo
-        ? `已导出 ${result.promptCount} 条提示词 → ${result.savedTo}`
-        : '已取消导出'
-    )
+    try {
+      const result = await invoke<{ savedTo: string | null; promptCount: number }>('exportAll', {
+        format
+      })
+      setStatus(
+        result.savedTo
+          ? `已导出 ${result.promptCount} 条提示词 → ${result.savedTo}`
+          : '已取消导出'
+      )
+    } catch (err) {
+      setStatus(errorText(err))
+    }
   }
 
   const subLine = (entry: PromptEntry): string => {
@@ -335,6 +364,15 @@ export default function PromptVaultView(): JSX.Element {
         <button onClick={() => void exportAll('md')}>导出 Markdown</button>
         <button onClick={() => void exportAll('json')}>导出 JSON</button>
       </div>
+
+      {loadError && (
+        <div className="banner row">
+          <span>{loadError}</span>
+          <button className="ghost" onClick={() => void load()}>
+            重试
+          </button>
+        </div>
+      )}
 
       <div className="panes">
         <div className={`list-pane${dragId ? ' is-sorting' : ''}`} ref={listRef}>

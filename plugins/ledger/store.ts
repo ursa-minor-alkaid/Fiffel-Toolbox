@@ -47,6 +47,8 @@ export class LedgerStore {
   private metaMissing = false
   private txnsMissing = false
   private warnings: string[] = []
+  /** 含结构异常记录、尚待另存隔离备份的源文件名（按流水基名分组） */
+  private droppedSources = new Map<string, Set<string>>()
 
   constructor(private readonly ctx: PluginContext) {}
 
@@ -94,10 +96,15 @@ export class LedgerStore {
     }
   }
 
-  /** 记录被规范化时丢弃的条数 */
-  private acceptTxns(value: StoredTxns | Txn[], label: string): Txn[] {
+  /** 记录被规范化时丢弃的条数，并登记源文件以便首次覆盖前隔离备份 */
+  private acceptTxns(value: StoredTxns | Txn[], label: string, base: string, source: string): Txn[] {
     const { txns, dropped } = normalizeStoredTxns(value)
-    if (dropped > 0) this.warnings.push(`${label}有 ${dropped} 条流水结构异常，已跳过`)
+    if (dropped > 0) {
+      this.warnings.push(`${label}有 ${dropped} 条流水结构异常，已跳过`)
+      const sources = this.droppedSources.get(base) ?? new Set<string>()
+      sources.add(source)
+      this.droppedSources.set(base, sources)
+    }
     return txns
   }
 
@@ -112,13 +119,13 @@ export class LedgerStore {
 
     const current = await this.readJson<unknown>(this.file(file))
     if (current.kind === 'ok' && isStoredTxnsShape(current.value)) {
-      return this.acceptTxns(current.value, label)
+      return this.acceptTxns(current.value, label, base, file)
     }
     if (current.kind !== 'missing') corrupt = true
 
     const backup = await this.readJson<unknown>(`${this.file(file)}.bak`)
     if (backup.kind === 'ok' && isStoredTxnsShape(backup.value)) {
-      const txns = this.acceptTxns(backup.value, label)
+      const txns = this.acceptTxns(backup.value, label, base, `${file}.bak`)
       this.recovered = true
       return txns
     }
@@ -127,7 +134,7 @@ export class LedgerStore {
     for (const name of await this.snapshotFiles(base)) {
       const snapshot = await this.readJson<unknown>(this.file(name))
       if (snapshot.kind === 'ok' && isStoredTxnsShape(snapshot.value)) {
-        const txns = this.acceptTxns(snapshot.value, label)
+        const txns = this.acceptTxns(snapshot.value, label, base, name)
         this.recovered = true
         return txns
       }
@@ -138,7 +145,7 @@ export class LedgerStore {
       // 旧版文件只作最后兜底，避免它压过更新的备份
       const legacy = await this.readJson<unknown>(this.file(legacyName))
       if (legacy.kind === 'ok' && isStoredTxnsShape(legacy.value)) {
-        const txns = this.acceptTxns(legacy.value, label)
+        const txns = this.acceptTxns(legacy.value, label, base, legacyName)
         this.migratedTxns = true
         this.recovered = true
         return txns
@@ -298,6 +305,15 @@ export class LedgerStore {
     })
   }
 
+  private async fileExists(name: string): Promise<boolean> {
+    try {
+      await fs.access(this.file(name))
+      return true
+    } catch {
+      return false
+    }
+  }
+
   private async backupFile(name: string): Promise<void> {
     try {
       await fs.access(this.file(name))
@@ -309,6 +325,32 @@ export class LedgerStore {
     } catch {
       /* 备份失败不阻断写入 */
     }
+  }
+
+  /**
+   * 把含结构异常记录的源文件另存为不会被 .bak / 每日快照覆盖的隔离文件，
+   * 避免过滤后的内容覆盖备份后原记录彻底丢失。
+   */
+  private async quarantineDropped(base: string): Promise<void> {
+    const sources = this.droppedSources.get(base)
+    if (!sources || !sources.size) return
+    const stamp = Date.now()
+    for (const name of [...sources]) {
+      const source = this.file(name)
+      try {
+        await fs.access(source)
+      } catch {
+        sources.delete(name)
+        continue
+      }
+      try {
+        await fs.copyFile(source, `${source}.dropped-${stamp}.json`)
+        sources.delete(name)
+      } catch {
+        /* 隔离失败不阻断写入，下次写入前再试 */
+      }
+    }
+    if (!sources.size) this.droppedSources.delete(base)
   }
 
   private async pruneSnapshots(base: string): Promise<void> {
@@ -383,12 +425,14 @@ export class LedgerStore {
   }
 
   private async persistTxns(txns: Txn[]): Promise<void> {
+    await this.quarantineDropped(TXN_BASE)
     await this.backupFile(TXN_FILE)
     await this.snapshotToday(TXN_FILE, localDate())
     await this.writeJson(TXN_FILE, { schemaVersion: SCHEMA_VERSION, txns } satisfies StoredTxns)
   }
 
   private async persistLargeTxns(largeTxns: Txn[]): Promise<void> {
+    await this.quarantineDropped(LARGE_TXN_BASE)
     await this.backupFile(LARGE_TXN_FILE)
     await this.snapshotToday(LARGE_TXN_FILE, localDate())
     await this.writeJson(LARGE_TXN_FILE, {
@@ -480,23 +524,62 @@ export class LedgerStore {
     return this.enqueue(() => this.ensureState())
   }
 
-  /** 整库替换，用于导入恢复；写入前沿用备份与当日快照机制 */
+  /** 导入失败回滚：本次新建的目标文件直接删除，替换前已存在的从 .bak 恢复 */
+  private async rollbackReplace(existed: {
+    txns: boolean
+    largeTxns: boolean
+    meta: boolean
+  }): Promise<void> {
+    const targets: Array<[string, boolean]> = [
+      [TXN_FILE, existed.txns],
+      [LARGE_TXN_FILE, existed.largeTxns],
+      [META_FILE, existed.meta]
+    ]
+    for (const [name, hadFile] of targets) {
+      if (hadFile) {
+        await this.restoreFileFromBackup(name)
+        continue
+      }
+      try {
+        await fs.unlink(this.file(name))
+      } catch {
+        /* 本次未写入或删除失败时保持原状 */
+      }
+    }
+  }
+
+  /**
+   * 整库替换，用于导入恢复；不依赖当前状态可加载，直接以传入内容落盘。
+   * 写入沿用备份与当日快照机制，失败时回滚到替换前状态。
+   */
   replaceAll(txns: Txn[], largeTxns: Txn[], meta: Meta): Promise<void> {
     return this.enqueue(async () => {
       // 旧备份中的大额记录可能仍引用支出分类，导入时一并迁移
       this.migrateLargeCategoryRefs(meta, largeTxns)
       this.migratedLargeCategories = false
-      this.state = { txns, largeTxns, meta }
+      const existed = {
+        txns: await this.fileExists(TXN_FILE),
+        largeTxns: await this.fileExists(LARGE_TXN_FILE),
+        meta: await this.fileExists(META_FILE)
+      }
       try {
+        await this.quarantineDropped(TXN_BASE)
+        await this.quarantineDropped(LARGE_TXN_BASE)
         await this.persistTxns(txns)
         await this.persistLargeTxns(largeTxns)
         await this.persistMeta(meta)
       } catch (err) {
-        await this.restoreFileFromBackup(TXN_FILE)
-        await this.restoreFileFromBackup(LARGE_TXN_FILE)
+        await this.rollbackReplace(existed)
         this.state = null
         throw err
       }
+      this.state = { txns, largeTxns, meta }
+      this.recovered = false
+      this.migratedTxns = false
+      this.migratedMeta = false
+      this.metaMissing = false
+      this.txnsMissing = false
+      this.warnings = []
     })
   }
 }
