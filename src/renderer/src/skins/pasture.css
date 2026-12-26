@@ -459,7 +459,7 @@
 }
 
 /* 按钮：像素游戏式硬边直角、双层斜面、实心偏移投影，不用渐变与模糊，普通按钮再交替微倾 */
-[data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.ghost) {
+[data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):not(.ghost) {
   border-width: 2px;
   border-radius: 0;
   letter-spacing: 0.08em;
@@ -469,11 +469,11 @@
     3px 3px 0 #d8bf85;
 }
 
-[data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.ghost) {
+[data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):not(.ghost) {
   rotate: -0.8deg;
 }
 
-[data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.ghost):nth-of-type(even) {
+[data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):not(.ghost):nth-of-type(even) {
   rotate: 0.7deg;
 }
 
@@ -647,4 +647,294 @@
     opacity: 1;
     transform: scale(1.12) rotate(8deg);
   }
+}
+
+/* ---- 外壳与设置页适配 ---- */
+
+/* 侧栏顶部 40px 拖拽行：像素字标收紧行高，折叠后只留折叠钮 */
+[data-skin='pasture'] .side-head {
+  padding: 0 6px;
+}
+
+[data-skin='pasture'] .side-head .brand-word {
+  line-height: 1;
+}
+
+[data-skin='pasture'] .app.is-collapsed .brand-row {
+  gap: 0;
+}
+
+[data-skin='pasture'] .app.is-collapsed .brand-word {
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+[data-skin='pasture'] .nav-group-label {
+  padding: 6px 8px 2px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  color: #6b7a62;
+}
+
+/* 栏尾：设按钮与导航激活项同样微倾、草甸竖条与硬投影 */
+[data-skin='pasture'] .sidebar-foot {
+  border-top-color: #dcd3b8;
+}
+
+[data-skin='pasture'] .foot-settings {
+  border-radius: 14px;
+}
+
+[data-skin='pasture'] .foot-settings:hover:not(:disabled):not(.active) {
+  background: #f2f6ea;
+  border-color: #cddcc2;
+  transform: none;
+  filter: none;
+}
+
+[data-skin='pasture'] .foot-settings.active,
+[data-skin='pasture'] .foot-settings.active:hover:not(:disabled) {
+  background: var(--nav-active-bg);
+  border-color: var(--nav-accent);
+  box-shadow: var(--nav-active-bar);
+  rotate: -0.9deg;
+  transform: none;
+}
+
+[data-skin='pasture'] .foot-settings.active .foot-settings-text {
+  color: #2f6f7e;
+}
+
+[data-skin='pasture'] .foot-version {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #75776a;
+}
+
+[data-skin='pasture'] .skin-switch.compact .skin-trigger {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 2px solid #d6cbb0;
+  border-radius: 10px;
+  color: #2f6f7e;
+  background: #fdfaf0;
+  box-shadow: 2px 2px 0 rgba(154, 118, 40, 0.12);
+}
+
+[data-skin='pasture'] .skin-switch.compact .skin-trigger:hover:not(:disabled) {
+  color: #1b4e58;
+  background: #eaf1f2;
+  border-color: #4a98a6;
+  transform: none;
+  filter: none;
+}
+
+[data-skin='pasture'] .skin-switch.compact .skin-trigger:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 rgba(154, 118, 40, 0.16);
+}
+
+/* 设置页压在星星装饰层之上；左栏半透明沿用插画，开关与分段为像素方角 */
+[data-skin='pasture'] .settings {
+  --switch-radius: 0px;
+  position: relative;
+  z-index: 1;
+}
+
+[data-skin='pasture'] .settings-nav {
+  border-right-color: #dcd3b8;
+  background: rgba(251, 247, 236, 0.86);
+  -webkit-backdrop-filter: blur(4px) saturate(1.05);
+  backdrop-filter: blur(4px) saturate(1.05);
+}
+
+[data-skin='pasture'] .settings .settings-nav-item {
+  border-radius: 14px;
+}
+
+[data-skin='pasture'] .settings .settings-nav-item:hover:not(:disabled):not(.active) {
+  background: #f2f6ea;
+  border-color: #cddcc2;
+  transform: none;
+}
+
+[data-skin='pasture'] .settings .settings-nav-item.active,
+[data-skin='pasture'] .settings .settings-nav-item.active:hover:not(:disabled) {
+  border-color: var(--nav-accent);
+  rotate: -0.9deg;
+  transform: none;
+}
+
+/* 设置页正文：分组延续纸卡 + 点纹 + 硬投影 */
+[data-skin='pasture'] .settings-section-head h2 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  color: #2b3730;
+}
+
+[data-skin='pasture'] .settings .set-group {
+  border-color: #e1d8be;
+  border-radius: 14px;
+  background-color: rgba(254, 252, 244, 0.9);
+  background-image: radial-gradient(rgba(94, 140, 96, 0.1) 1px, transparent 1.4px);
+  background-size: 20px 20px;
+  box-shadow: 3px 3px 0 rgba(122, 105, 60, 0.12);
+}
+
+[data-skin='pasture'] .settings .set-divider {
+  height: 1px;
+  background: linear-gradient(90deg, #cdd8c4 0 26px, #e7dfc8 26px 100%);
+}
+
+[data-skin='pasture'] .settings .set-row-title {
+  color: #2b3730;
+  letter-spacing: 0.06em;
+}
+
+[data-skin='pasture'] .settings .set-row-desc,
+[data-skin='pasture'] .settings .set-note,
+[data-skin='pasture'] .settings .set-empty,
+[data-skin='pasture'] .settings .set-path {
+  color: #75776a;
+}
+
+/* 开关：像素方轨 + 双层斜面，开为深青实心 */
+[data-skin='pasture'] .settings .switch-track {
+  border-radius: 0;
+  border-color: #a98f57;
+  background: #fbf5e2;
+  box-shadow:
+    inset 1px 1px 0 #fffdf3,
+    inset -1px -1px 0 #ddcba6;
+}
+
+[data-skin='pasture'] .settings .switch-thumb {
+  border-radius: 0;
+  background: #fdf7e6;
+  box-shadow: inset 0 0 0 1px #a98f57;
+}
+
+[data-skin='pasture'] .settings .switch-input:checked + .switch-track {
+  border-color: #17424b;
+  background: #2f6f7e;
+  box-shadow:
+    inset 1px 1px 0 #5f9daa,
+    inset -1px -1px 0 #1c4a55;
+}
+
+[data-skin='pasture'] .settings .switch-input:checked + .switch-track .switch-thumb {
+  background: #fdf7e6;
+  box-shadow: inset 0 0 0 1px #17424b;
+}
+
+/* 分段：方角纸槽，激活项深青底浅字 */
+[data-skin='pasture'] .settings .segmented {
+  border-radius: 0;
+  border-color: #d6cbb0;
+  background: #fbf5e2;
+}
+
+[data-skin='pasture'] .settings .segmented-item {
+  border-radius: 0;
+  color: #57655a;
+}
+
+[data-skin='pasture'] .settings .segmented-item:hover:not(:disabled):not(.active) {
+  background: #f2f6ea;
+  color: #2b3730;
+  transform: none;
+  filter: none;
+}
+
+[data-skin='pasture'] .settings .segmented-item.active,
+[data-skin='pasture'] .settings .segmented-item.active:hover:not(:disabled) {
+  background: #2f6f7e;
+  color: #fdf7e6;
+  box-shadow:
+    inset 1px 1px 0 #5f9daa,
+    inset -1px -1px 0 #1c4a55;
+  transform: none;
+  filter: none;
+}
+
+/* 皮肤卡片：圆角纸卡缩略图 + 悬停青边 + 选中深青边硬投影 */
+[data-skin='pasture'] .settings .skin-card-thumb {
+  border-color: #cbbfa0;
+  border-radius: 10px;
+}
+
+[data-skin='pasture'] .settings .skin-card:hover:not(:disabled):not(.active) .skin-card-thumb {
+  border-color: #4a98a6;
+  box-shadow: 2px 2px 0 rgba(74, 152, 166, 0.2);
+}
+
+[data-skin='pasture'] .settings .skin-card.active .skin-card-thumb {
+  border-color: #2f6f7e;
+  box-shadow: 3px 3px 0 rgba(47, 111, 126, 0.22);
+}
+
+[data-skin='pasture'] .settings .skin-card-label {
+  padding: 4px 2px 0;
+}
+
+[data-skin='pasture'] .settings .skin-card-name {
+  color: #2b3730;
+  letter-spacing: 0.06em;
+}
+
+[data-skin='pasture'] .settings .skin-card.active .skin-card-name {
+  color: #2f6f7e;
+}
+
+[data-skin='pasture'] .settings .skin-card-hint {
+  color: #75776a;
+}
+
+[data-skin='pasture'] .settings .skin-card-check {
+  color: #c97c8c;
+}
+
+[data-skin='pasture'] .settings .skin-card-line,
+[data-skin='pasture'] .settings .skin-card-swatch,
+[data-skin='pasture'] .settings .skin-card-dot {
+  border-radius: 0;
+}
+
+[data-skin='pasture'] .settings .set-tool-icon {
+  border-color: #dcc5a5;
+  border-radius: 6px;
+  background: #f4e8d6;
+}
+
+/* 设置页里的弹窗与表格沿用牧场全局硬投影与圆角，这里补齐提示条 */
+[data-skin='pasture'] .settings .banner {
+  border-radius: 10px;
+  box-shadow: 2px 2px 0 rgba(122, 105, 60, 0.12);
+}
+
+/* 折叠态底部只剩设置齿轮：居中的 32px 小卡，保留轻微倾斜的牧场性格 */
+[data-skin='pasture'] .app.is-collapsed .foot-settings {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  rotate: 0deg;
+  transform: none;
+}
+
+[data-skin='pasture'] .app.is-collapsed .foot-settings:hover:not(:disabled):not(.active),
+[data-skin='pasture'] .app.is-collapsed .foot-settings.active,
+[data-skin='pasture'] .app.is-collapsed .foot-settings.active:hover:not(:disabled) {
+  background: var(--nav-active-bg);
+  border-color: var(--nav-accent);
+  box-shadow: none;
+  rotate: -0.9deg;
+  transform: none;
 }

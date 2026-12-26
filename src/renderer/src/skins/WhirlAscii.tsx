@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { prefersReducedMotion } from '../prefs'
 import { appleAngle, createAppleRenderer, type AppleRenderer } from './whirlApple.mjs'
 import { createFieldRenderer, type FieldRenderer } from './whirlAsciiField.mjs'
 
@@ -49,7 +50,6 @@ export default function WhirlAscii(): JSX.Element {
     const appleCanvas = appleRef.current
     if (!host || !fieldCanvas || !appleCanvas) return
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const lowPower = (navigator.hardwareConcurrency || 8) <= 4
     const appleInterval = lowPower ? 1000 / 15 : 1000 / 20
     const fieldInterval = lowPower ? 1000 / 5 : 1000 / 8
@@ -248,7 +248,7 @@ export default function WhirlAscii(): JSX.Element {
       measure()
       if (!field || !apple) return
 
-      if (reduced) {
+      if (prefersReducedMotion()) {
         drawField(0)
         drawApple(0)
         return
@@ -276,7 +276,7 @@ export default function WhirlAscii(): JSX.Element {
       measure()
       if (!field || !apple) return
 
-      if (reduced) {
+      if (prefersReducedMotion()) {
         drawField(0)
         drawApple(0)
         return

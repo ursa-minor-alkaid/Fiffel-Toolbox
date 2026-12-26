@@ -92,6 +92,7 @@
   --focus-ring: rgba(134, 233, 255, 0.22);
 
   /* 自绘标题栏，每个皮肤可单独覆盖 */
+  --titlebar-h: 40px;
   --titlebar-bg: var(--sidebar-bg);
   --titlebar-ink: var(--cyan);
   --titlebar-border: var(--cyan);
@@ -375,8 +376,6 @@ textarea {
 
 /* 无边框窗口：自绘标题栏 + 内容区，皮肤可覆盖整窗 */
 .shell {
-  display: flex;
-  flex-direction: column;
   height: 100%;
   background: var(--void);
 }
@@ -384,8 +383,9 @@ textarea {
 .titlebar {
   display: flex;
   align-items: center;
-  flex: 0 0 auto;
-  height: 34px;
+  grid-column: 2;
+  grid-row: 1;
+  height: var(--titlebar-h);
   padding-left: 12px;
   background: var(--titlebar-bg, var(--sidebar-bg));
   color: var(--titlebar-ink, var(--cyan-dim));
@@ -395,9 +395,14 @@ textarea {
 }
 
 .titlebar-title {
+  min-width: 0;
+  max-width: 320px;
+  overflow: hidden;
   font-size: 10px;
   letter-spacing: 0.22em;
+  text-overflow: ellipsis;
   text-transform: var(--th-transform);
+  white-space: nowrap;
   opacity: 0.75;
 }
 
@@ -495,8 +500,9 @@ button.titlebar-btn.close:hover:not(:disabled) {
   position: relative;
   z-index: 1;
   display: grid;
-  flex: 1;
+  height: 100%;
   grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-rows: var(--titlebar-h) minmax(0, 1fr);
   min-height: 0;
   transition: grid-template-columns var(--sidebar-motion);
 }
@@ -510,16 +516,36 @@ button.titlebar-btn.close:hover:not(:disabled) {
   z-index: 2;
   display: flex;
   flex-direction: column;
+  grid-row: 1 / span 2;
   min-height: 0;
-  padding: 20px 12px 14px;
+  padding: 0 12px 14px;
   background: var(--sidebar-bg);
   border-right: var(--bd) solid var(--sidebar-border);
   box-shadow: var(--sidebar-shadow);
   transition: padding var(--sidebar-motion);
 }
 
+.side-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: var(--titlebar-h);
+  padding: 0 6px;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.side-head .sidebar-toggle {
+  -webkit-app-region: no-drag;
+}
+
+.side-head .brand-row {
+  flex: 1 1 auto;
+  align-items: center;
+}
+
 .brand {
-  padding: 4px 6px 12px;
+  padding: 0 6px 12px;
   border-bottom: var(--bd) solid var(--cyan-deep);
   animation: fadeIn 0.4s var(--motion-slow) both;
   transition: padding var(--sidebar-motion);
@@ -620,11 +646,20 @@ button.titlebar-btn.close:hover:not(:disabled) {
   animation: blink 1.05s var(--step-1) infinite;
 }
 
+.nav-group-label {
+  flex: 0 0 auto;
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
 .nav {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 0;
   padding-right: 2px;
   overflow-x: hidden;
   overflow-y: auto;
@@ -634,9 +669,10 @@ button.titlebar-btn.close:hover:not(:disabled) {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   width: 100%;
-  padding: 9px 10px;
+  min-height: 32px;
+  padding: 0 8px;
   color: var(--cream);
   background: transparent;
   border: var(--bd) solid transparent;
@@ -745,6 +781,10 @@ button.titlebar-btn.close:hover:not(:disabled) {
   --nav-drag-bg: #fbf7ec;
 }
 
+[data-skin='plain'] {
+  --nav-drag-bg: #ececee;
+}
+
 .nav-item.is-dragging .nav-tile {
   transform: scale(0.94);
 }
@@ -762,9 +802,9 @@ button.titlebar-btn.close:hover:not(:disabled) {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  font-size: 13px;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
   line-height: 1;
   color: var(--nav-tone, var(--cyan));
   background: color-mix(in srgb, var(--nav-tone, var(--cyan)) 15%, transparent);
@@ -790,7 +830,7 @@ button.titlebar-btn.close:hover:not(:disabled) {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 3px;
+  gap: 0;
   min-width: 0;
   transition:
     opacity var(--sidebar-motion),
@@ -807,6 +847,7 @@ button.titlebar-btn.close:hover:not(:disabled) {
 }
 
 .nav-desc {
+  display: none;
   overflow: hidden;
   font-size: 9.5px;
   letter-spacing: 0.02em;
@@ -847,13 +888,17 @@ button.titlebar-btn.close:hover:not(:disabled) {
 /* ---------- 侧边栏收起 ---------- */
 
 .app.is-collapsed .sidebar {
-  padding: 20px 6px 14px;
+  padding: 0 6px 14px;
+}
+
+.app.is-collapsed .side-head {
+  padding: 0;
 }
 
 .brand-word,
 .brand-rule,
 .brand-meta,
-.foot-status {
+.foot-version {
   max-height: 64px;
   transition:
     opacity var(--sidebar-motion),
@@ -863,7 +908,7 @@ button.titlebar-btn.close:hover:not(:disabled) {
 }
 
 .app.is-collapsed .brand {
-  padding: 4px 0 12px;
+  padding: 0 0 12px;
   border-bottom-color: transparent;
 }
 
@@ -874,12 +919,23 @@ button.titlebar-btn.close:hover:not(:disabled) {
 .app.is-collapsed .brand-word,
 .app.is-collapsed .brand-rule,
 .app.is-collapsed .brand-meta,
-.app.is-collapsed .foot-status {
+.app.is-collapsed .foot-version {
   opacity: 0;
   max-height: 0;
   margin: 0;
   overflow: hidden;
   pointer-events: none;
+}
+
+/* 只靠透明隐藏不够：字标与版本行仍占宽度，会把折叠钮挤出 56px 侧栏 */
+.app.is-collapsed .brand-word,
+.app.is-collapsed .foot-version {
+  width: 0;
+  padding: 0;
+}
+
+.app.is-collapsed .nav-group-label {
+  display: none;
 }
 
 .app.is-collapsed .nav {
@@ -953,9 +1009,34 @@ button.titlebar-btn.close:hover:not(:disabled) {
   width: 208px;
 }
 
+.app.is-collapsed .foot-settings {
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  border-color: transparent;
+}
+
+.app.is-collapsed .foot-settings-text {
+  display: none;
+}
+
+.app.is-collapsed .skin-switch.compact .skin-trigger {
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  border-color: transparent;
+}
+
+.app.is-collapsed .skin-switch.compact .skin-trigger-name {
+  gap: 0;
+  font-size: 0;
+}
+
 .main {
   display: flex;
   flex-direction: column;
+  grid-column: 2;
+  grid-row: 2;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -2463,11 +2544,56 @@ td:nth-child(6) {
   animation: led 2.4s steps(1, end) infinite;
 }
 
-.foot-status {
+.foot-status,
+.foot-version {
   padding-left: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.foot-settings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--cream);
+  text-align: left;
+  background: transparent;
+  border: var(--bd) solid transparent;
+  border-radius: var(--nav-radius);
+  box-shadow: none;
+  transition:
+    background var(--motion-slow),
+    border-color var(--motion-slow),
+    color var(--motion-slow),
+    padding var(--sidebar-motion);
+}
+
+.foot-settings:hover:not(:disabled) {
+  color: var(--cream);
+  background: var(--nav-hover-bg);
+  border-color: var(--nav-hover-border);
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+
+.foot-settings:active:not(:disabled) {
+  background: var(--nav-active-bg);
+  transform: none;
+  box-shadow: none;
+}
+
+.foot-settings.active {
+  background: var(--nav-active-bg);
+  border-color: var(--nav-accent, var(--pink));
 }
 
 .skin-trigger {
@@ -2508,6 +2634,58 @@ td:nth-child(6) {
 
 .skin-trigger-caret {
   color: var(--cyan-dim);
+}
+
+.skin-switch.compact {
+  width: 100%;
+}
+
+.skin-switch.compact .skin-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  color: var(--cream);
+  text-align: left;
+  background: transparent;
+  border: var(--bd) solid transparent;
+  border-radius: var(--nav-radius);
+  box-shadow: none;
+  transition:
+    background var(--motion-slow),
+    border-color var(--motion-slow),
+    color var(--motion-slow),
+    padding var(--sidebar-motion);
+}
+
+.skin-switch.compact .skin-trigger:hover:not(:disabled) {
+  color: var(--cream);
+  background: var(--nav-hover-bg);
+  border-color: var(--nav-hover-border);
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+
+.skin-switch.compact .skin-trigger:active:not(:disabled) {
+  background: var(--nav-active-bg);
+  transform: none;
+  box-shadow: none;
+}
+
+.skin-switch.compact .skin-trigger-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .skin-menu {
@@ -2586,6 +2764,22 @@ td:nth-child(6) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ---------- 减少动效：偏好写入 html[data-reduce-motion]，压过皮肤的自定义时长 ---------- */
+
+html[data-reduce-motion='1'] {
+  --motion: 0s;
+  --motion-slow: 0s;
+  --motion-plain: 0s;
+  --sidebar-motion: 0s;
+}
+
+html[data-reduce-motion='1'] *,
+html[data-reduce-motion='1'] *::before,
+html[data-reduce-motion='1'] *::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* 皮肤变量与皮肤专属样式见 ./skins/ */

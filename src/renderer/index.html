@@ -10,13 +10,15 @@
     <title>Fiffel</title>
     <script>
       try {
-        var known = ['terminal', 'cosmos', 'frost', 'paper', 'whirl', 'pasture']
+        var known = ['plain', 'terminal', 'cosmos', 'frost', 'paper', 'whirl', 'pasture']
         var stored = localStorage.getItem('fiffel:skin') || localStorage.getItem('toolbox:skin')
         if (known.indexOf(stored) < 0) {
           var legacy = localStorage.getItem('toolbox:theme')
-          stored = legacy === 'light' ? 'paper' : legacy === 'dark' ? 'terminal' : 'whirl'
+          stored = legacy === 'light' ? 'paper' : legacy === 'dark' ? 'terminal' : 'plain'
         }
         document.documentElement.dataset.skin = stored
+        document.documentElement.dataset.reduceMotion =
+          localStorage.getItem('fiffel:reduce-motion') === '1' ? '1' : '0'
       } catch (e) {}
     </script>
     <style>
@@ -47,6 +49,10 @@
       html[data-skin='pasture'],
       html[data-skin='pasture'] body {
         background: #f3ecdc;
+      }
+      html[data-skin='plain'],
+      html[data-skin='plain'] body {
+        background: #f8f8f8;
       }
     </style>
   </head>

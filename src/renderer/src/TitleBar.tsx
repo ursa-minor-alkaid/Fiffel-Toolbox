@@ -1,7 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react'
+
+/** 标题栏与侧栏顶部共用的双击最大化：窗口按钮与折叠按钮不触发 */
+export function toggleMaximize(event: ReactMouseEvent<HTMLElement>): void {
+  if ((event.target as HTMLElement).closest('.titlebar-controls, .sidebar-toggle')) return
+  void window.fiffel.windowAction('maximize')
+}
+
+interface TitleBarProps {
+  title: string
+}
 
 /** 自绘标题栏，替代系统边框，使皮肤可以覆盖整窗 */
-export default function TitleBar(): JSX.Element {
+export default function TitleBar({ title }: TitleBarProps): JSX.Element {
   const [maximized, setMaximized] = useState(false)
 
   useEffect(() => {
@@ -19,14 +29,8 @@ export default function TitleBar(): JSX.Element {
   }, [])
 
   return (
-    <div
-      className="titlebar"
-      onDoubleClick={(event) => {
-        if ((event.target as HTMLElement).closest('.titlebar-controls')) return
-        void window.fiffel.windowAction('maximize')
-      }}
-    >
-      <span className="titlebar-title">Fiffel</span>
+    <div className="titlebar" onDoubleClick={toggleMaximize}>
+      <span className="titlebar-title">{title}</span>
       <div className="titlebar-drag" />
       <div className="titlebar-controls">
         <button

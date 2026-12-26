@@ -1,0 +1,870 @@
+/* --------------------------------------------------------------------------
+   素白 · 中性灰界面
+   参照 ZCode 桌面客户端浅色主题：中性灰底 + 细线分隔 + 系统字体
+   - 层次只靠灰阶与 1px 细线：应用底 #f8f8f8、侧栏 #f0f0f0、面板纯白
+   - 主色纯黑；悬停、选中、表面都是黑色的低透明度叠加，状态色只用于成功 / 警告 / 危险
+   - 圆角 6 / 8px，阴影克制且只给浮层；发光、故障叠字、角标、光标、彩点全部关闭
+   -------------------------------------------------------------------------- */
+[data-skin='plain'] {
+  color-scheme: light;
+
+  /* ---------- 素白专用：墨色阶、细线、交互底、阴影、等宽字体 ---------- */
+  --plain-ink: #0d0d0d;
+  --plain-ink-2: rgba(13, 13, 13, 0.7);
+  --plain-ink-3: rgba(13, 13, 13, 0.4);
+  --plain-line: #0d0d0d1a;
+  --plain-line-hover: #0d0d0d26;
+  --plain-hover: #0d0d0d0d;
+  --plain-press: #0d0d0d1a;
+  --plain-surface: #0d0d0d08;
+  --plain-fill: #f0f0f0;
+  --plain-fill-2: #ececee;
+  --plain-chip: #e6e6e6;
+  --plain-shadow-sm: 0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a;
+  --plain-shadow-md: 0 4px 6px -1px #0000001a, 0 2px 4px -2px #0000001a;
+  --plain-shadow-lg: 0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a;
+  --plain-shadow-panel: 0 4px 20px #00000014;
+  --plain-shadow-input: 0 1px 3px #0000000a, 0 6px 18px #0000000a;
+  --plain-focus-ring: rgba(13, 13, 13, 0.12);
+  --plain-hover-layer: linear-gradient(var(--plain-hover), var(--plain-hover));
+  --plain-press-layer: linear-gradient(var(--plain-press), var(--plain-press));
+  --plain-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', 'Microsoft YaHei UI', 'PingFang SC', monospace;
+
+  /* ---------- 调色板：灰阶分层，强调色一律取墨色 ---------- */
+  --void: #f8f8f8; /* 应用底 */
+  --ink-bg: var(--plain-fill-2);
+  --panel: #ffffff; /* 面板 / 卡片 / 输入 / 弹层 */
+  --panel-2: #ffffff;
+  --panel-3: var(--plain-fill-2);
+  --cyan: #111111; /* 主色 */
+  --cyan-dim: var(--plain-ink-2); /* 次级文字 */
+  --cyan-deep: var(--plain-line); /* 细线 */
+  --pink: #111111; /* 激活与选中用的强调色 */
+  --pink-hot: #111111;
+  --pink-deep: var(--plain-line-hover);
+  --violet: #8c8c8c;
+  --amber: #e07b00; /* 警告 */
+  --cream: var(--plain-ink); /* 主文字 */
+  --muted: var(--plain-ink-2);
+  --red: #e03131; /* 危险 */
+  --green: #1e8a3e; /* 成功 */
+  --screen: var(--plain-fill);
+  --inset: var(--plain-fill-2);
+  --logo-shadow: transparent;
+  --sidebar-bg: var(--plain-fill);
+  --head-bg: #ffffff;
+  --active-bg: var(--plain-hover);
+  --row-alt: transparent;
+  --row-hover: var(--plain-hover);
+  --preview-surface: #ffffff;
+  --signal-strip: none;
+
+  /* ---------- 面层 ---------- */
+  --inset-ring: transparent;
+  --hairline: var(--plain-line);
+  --tag-bg: var(--plain-chip);
+  --tag-border: transparent;
+  --scrim: rgba(13, 13, 13, 0.3);
+  --warn-bg: rgba(224, 123, 0, 0.1);
+  --warn-border: transparent;
+  --warn-ink: #e07b00;
+  --info-bg: #ebf4ff;
+  --info-border: transparent;
+  --info-ink: #2563eb;
+
+  /* ---------- 结构与手法 ---------- */
+  --bd: 1px;
+  --radius: 6px;
+  --radius-lg: 8px;
+  --motion: 0.15s ease;
+  --motion-slow: 0.18s ease;
+  --motion-plain: 0.15s ease;
+  --step-1: ease;
+  --sidebar-motion: 0.18s ease;
+
+  --sidebar-shadow: none;
+  --sidebar-border: var(--plain-line);
+  --panel-shadow: var(--plain-shadow-panel);
+  --pane-accent-shadow: none;
+  --editor-shadow: var(--plain-shadow-input);
+  --overlay-shadow: var(--plain-shadow-lg);
+  --shadow: var(--plain-shadow-md);
+  --shadow-sm: var(--plain-shadow-sm);
+
+  --btn-face: #ffffff;
+  --btn-ink: var(--plain-ink);
+  --btn-edge: var(--plain-line);
+  --btn-light: transparent;
+  --btn-dark: transparent;
+  --btn-bevel: none;
+  --btn-shadow: none;
+  --btn-hover-shadow: none;
+  --btn-press-shadow: none;
+  --btn-hover-lift: none;
+  --btn-press-lift: none;
+  --btn-hover-filter: none;
+  --primary-face: #000000;
+  --primary-ink: #ffffff;
+  --primary-edge: #000000;
+  --field-bg: #ffffff;
+  --field-bg-2: #ffffff;
+  --placeholder: var(--plain-ink-3);
+
+  --nav-accent: transparent;
+  --nav-active-bg: var(--plain-hover);
+  --nav-hover-bg: var(--plain-hover);
+  --nav-hover-border: transparent;
+  --nav-active-bar: none;
+  --list-active-bar: none;
+  --nav-radius: 6px;
+  --tile-radius: 4px;
+
+  --rule-bg: var(--plain-line);
+  --rule-height: 1px;
+  --plate-rule-bg: var(--plain-line);
+  --plate-rule-height: 1px;
+
+  --focus-outline: 2px solid var(--plain-focus-ring);
+  --focus-ring: var(--plain-focus-ring);
+
+  /* 自绘标题栏 */
+  --titlebar-h: 40px;
+  --titlebar-bg: #ffffff;
+  --titlebar-ink: var(--plain-ink);
+  --titlebar-border: var(--plain-line);
+  --titlebar-hover: var(--plain-hover);
+  --titlebar-close-bg: rgba(224, 49, 49, 0.1);
+  --titlebar-close-ink: #e03131;
+  --titlebar-glyph-weight: 1px;
+  --titlebar-glyph-radius: 2px;
+
+  /* 手法开关：装饰手段全部关闭 */
+  --brand-glitch: none;
+  --caret-block: none;
+  --list-dot: none;
+  --dot-radius: 50%;
+  --corner-mark: none;
+
+  /* 滚动条：8px 细条，滑块取细线色，轨道透明，全圆 */
+  --scroll-size: 8px;
+  --scroll-track: transparent;
+  --scroll-border: transparent;
+  --scroll-thumb: var(--plain-line);
+  --scroll-thumb-border: transparent;
+  --scroll-thumb-hover: var(--plain-line-hover);
+  --scroll-thumb-hover-border: transparent;
+  --scroll-radius: 999px;
+
+  /* ---------- 排版：系统无衬线，基准 14px / 1.5 ---------- */
+  --font-ui: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-heading: var(--font-ui);
+  --ui-size: 14px;
+  --ui-leading: 1.5;
+  --font-smoothing: antialiased;
+  --text-render: optimizeLegibility;
+  --label-tracking: normal;
+  --heading-tracking: normal;
+  --heading-weight: 600;
+  --heading-size: 18px;
+  --logo-size: 15px;
+  --logo-tracking: normal;
+  --th-tracking: normal;
+  --th-transform: none;
+
+  /* ---------- 装饰：无环境层、无扫描线、无发光 ---------- */
+  --ambient: none;
+  --overlay: none;
+  --logo-text-shadow: none;
+  --title-text-shadow: none;
+  --glow-pink: none;
+  --pink-glow-soft: transparent;
+  --glow-green: none;
+  --green-glow-text: none;
+  --selection-ink: var(--plain-ink);
+  --frame-bg: #ffffff;
+  --frame-border: var(--plain-line);
+  --skeleton-stripe: repeating-linear-gradient(
+    90deg,
+    rgba(13, 13, 13, 0.08) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+/* ---------- 全局：选中与焦点 ---------- */
+
+/* 文字选中用中性灰底，不做纯黑反白 */
+[data-skin='plain'] ::selection {
+  background: rgba(13, 13, 13, 0.14);
+  color: var(--plain-ink);
+}
+
+/* 键盘焦点：2px 淡墨实线环，不用虚线轮廓 */
+[data-skin='plain'] :focus-visible {
+  outline: 2px solid var(--plain-focus-ring);
+  outline-offset: 2px;
+}
+
+/* 输入框的焦点环由自身的 box-shadow 给出，去掉重复的外圈 */
+[data-skin='plain'] input:focus-visible,
+[data-skin='plain'] select:focus-visible,
+[data-skin='plain'] textarea:focus-visible {
+  outline: none;
+}
+
+/* ---------- 按钮：白底细线，悬停叠 5% 黑，主按钮黑底白字 ---------- */
+
+/* 基础按钮悬停不改底色，这里只叠一层半透明渐变：白底按钮得到悬停底，透明底的控件同样生效 */
+[data-skin='plain'] button:hover:not(:disabled) {
+  background-image: var(--plain-hover-layer);
+}
+
+[data-skin='plain'] button:active:not(:disabled) {
+  background-image: var(--plain-press-layer);
+}
+
+/* 描边随悬停加深；自带透明描边的平铺控件不在此列 */
+[data-skin='plain'] button:where(:not(.ghost, .primary, .nav-item, .foot-settings, .sidebar-toggle)):hover:not(:disabled) {
+  border-color: var(--plain-line-hover);
+}
+
+/* 主按钮：纯黑底，悬停与按下只提亮一档 */
+[data-skin='plain'] button.primary:hover:not(:disabled) {
+  background-image: linear-gradient(#ffffff26, #ffffff26);
+}
+
+[data-skin='plain'] button.primary:active:not(:disabled) {
+  background-image: linear-gradient(#ffffff1a, #ffffff1a);
+}
+
+/* 幽灵按钮：悬停只有 5% 黑底，不浮现描边 */
+[data-skin='plain'] button.ghost:hover:not(:disabled) {
+  color: var(--plain-ink);
+  background-color: transparent;
+  border-color: transparent;
+}
+
+/* 幽灵按钮的开启态用成功淡底，不带描边 */
+[data-skin='plain'] button.ghost.is-on {
+  border-color: transparent;
+  background: #eaf7ee;
+}
+
+/* 小号按钮：24px 高 */
+[data-skin='plain'] button.small {
+  padding: 5px 10px;
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+/* ---------- 输入框：聚焦只把描边加深到 15%，外加 2px 淡墨焦点环 ---------- */
+[data-skin='plain'] input:hover,
+[data-skin='plain'] select:hover,
+[data-skin='plain'] textarea:hover {
+  border-color: var(--plain-line-hover);
+}
+
+[data-skin='plain'] input:focus,
+[data-skin='plain'] select:focus,
+[data-skin='plain'] textarea:focus {
+  border-color: var(--plain-line-hover);
+  box-shadow: 0 0 0 2px var(--plain-focus-ring);
+}
+
+/* ---------- 中和带终端感的结构规则 ---------- */
+
+/* 等宽工具类：系统等宽字体 */
+[data-skin='plain'] .mono {
+  font-family: var(--plain-font-mono);
+  font-size: 12px;
+}
+
+/* 页首：编号与版本做成浅灰小标签，不用大写宽字距与琥珀色 */
+[data-skin='plain'] .plate-kicker,
+[data-skin='plain'] .plate-version {
+  padding: 2px 8px;
+  border-color: transparent;
+  background: var(--plain-fill);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--plain-ink-2);
+}
+
+/* 版本标签前的彩点在素白里是多余的装饰，直接去掉 */
+[data-skin='plain'] .plate-version::before {
+  display: none;
+}
+
+[data-skin='plain'] .plate p {
+  font-size: 13px;
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] .plate-rule {
+  animation: none;
+}
+
+/* 页面切换只做淡入，不做横向滑入 */
+[data-skin='plain'] .page {
+  animation: fadeIn 0.18s ease both;
+}
+
+[data-skin='plain'] .storage-label {
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--plain-ink-2);
+}
+
+[data-skin='plain'] .status {
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] .status > span:first-child {
+  color: var(--plain-ink);
+}
+
+/* 标签：浅灰药丸，不用描边与宽字距 */
+[data-skin='plain'] .tag {
+  padding: 2px 8px;
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] .tag--muted {
+  border-color: transparent;
+  background: var(--plain-chip);
+}
+
+/* 提示条：淡色底 + 正文墨色，四边透明描边，只在左边留 1px 状态色细线 */
+[data-skin='plain'] .banner {
+  border-left-width: 1px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--plain-ink);
+}
+
+[data-skin='plain'] .banner.info {
+  border-left-width: 1px;
+  color: var(--plain-ink);
+}
+
+/* 空状态：细线圆环，不闪烁 */
+[data-skin='plain'] .empty {
+  font-size: 13px;
+  letter-spacing: normal;
+  line-height: 1.6;
+}
+
+[data-skin='plain'] .empty-mark {
+  border-color: var(--plain-line-hover);
+  border-radius: 50%;
+  box-shadow: none;
+  animation: none;
+}
+
+/* 表格：只靠细线分隔，表头与各列不再按位置着色 */
+[data-skin='plain'] .table-wrap {
+  border-color: var(--plain-line);
+  box-shadow: none; /* 阴影只留给浮层 */
+}
+
+[data-skin='plain'] th {
+  background: var(--head-bg);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--plain-ink-2);
+}
+
+[data-skin='plain'] th:nth-child(4),
+[data-skin='plain'] th:nth-child(5),
+[data-skin='plain'] th:nth-child(6) {
+  color: var(--plain-ink-2);
+}
+
+[data-skin='plain'] th:hover {
+  background: var(--plain-fill);
+  color: var(--plain-ink);
+}
+
+/* 斑马纹底色透明时会压住偶数行的悬停底，这里补回 */
+[data-skin='plain'] tbody tr:hover {
+  background: var(--row-hover);
+}
+
+[data-skin='plain'] td {
+  font-size: 13px;
+}
+
+[data-skin='plain'] td:nth-child(4),
+[data-skin='plain'] td:nth-child(5),
+[data-skin='plain'] td:nth-child(6) {
+  color: var(--cream);
+}
+
+[data-skin='plain'] tbody tr.selected td:first-child {
+  box-shadow: none;
+}
+
+/* 预览区：细线框，分隔线改实线 */
+[data-skin='plain'] .preview {
+  border-color: var(--plain-line);
+}
+
+[data-skin='plain'] .preview-head::before {
+  font-size: 11px;
+  letter-spacing: normal;
+  color: var(--plain-ink-3);
+}
+
+[data-skin='plain'] .preview-head .mono,
+[data-skin='plain'] .preview-row > span:nth-child(2) {
+  color: var(--cream);
+}
+
+[data-skin='plain'] .preview-row {
+  font-size: 13px;
+  border-bottom-style: solid;
+}
+
+[data-skin='plain'] .preview-row:hover {
+  background: var(--row-hover);
+}
+
+/* 面板与列表：白底细线，不靠彩色竖条、行尾彩点与发光 */
+[data-skin='plain'] .list-pane,
+[data-skin='plain'] .editor,
+[data-skin='plain'] .webapp-pane,
+[data-skin='plain'] .app-rail-sheet {
+  border-color: var(--plain-line);
+}
+
+[data-skin='plain'] .list-item {
+  padding-right: 10px;
+}
+
+[data-skin='plain'] .list-item-title {
+  font-size: 13px;
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] .list-item.active .list-item-title {
+  color: var(--plain-ink);
+  font-weight: 500;
+}
+
+[data-skin='plain'] .list-item-sub {
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] .field label {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+[data-skin='plain'] .field:focus-within label {
+  color: var(--plain-ink);
+}
+
+/* 已登记抽屉：描边取细线，计数做成浅灰药丸 */
+[data-skin='plain'] button.app-rail-trigger {
+  border-color: var(--plain-line);
+}
+
+[data-skin='plain'] .app-rail-label {
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] .app-rail-count,
+[data-skin='plain'] .app-group-count {
+  padding: 1px 8px;
+  font-size: 11px;
+  letter-spacing: normal;
+  border-color: transparent;
+  border-radius: 999px;
+}
+
+[data-skin='plain'] .app-group.is-sorting {
+  outline-style: solid;
+}
+
+[data-skin='plain'] .app-group.is-drop-target {
+  box-shadow: inset 0 0 0 1px var(--plain-line-hover);
+}
+
+[data-skin='plain'] .app-group-head {
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] .app-rail-divider {
+  font-size: 11px;
+  letter-spacing: normal;
+  color: var(--plain-ink-3);
+}
+
+[data-skin='plain'] button.assign-option.is-current {
+  border-color: var(--plain-line-hover);
+  background: var(--plain-hover);
+}
+
+/* 虚线分隔一律改实线 */
+[data-skin='plain'] .preview-head,
+[data-skin='plain'] .modal-title {
+  border-bottom-style: solid;
+}
+
+[data-skin='plain'] .app-group-body,
+[data-skin='plain'] .app-rail-divider::after {
+  border-top-style: solid;
+}
+
+[data-skin='plain'] .data-row,
+[data-skin='plain'] .log-entry {
+  font-size: 12px;
+  border-bottom-style: solid;
+}
+
+/* 网页面板：小字放大到 11-12px，控制台计数做成药丸 */
+[data-skin='plain'] .webapp-head .mono {
+  font-size: 12px;
+}
+
+[data-skin='plain'] .console-count {
+  padding: 1px 8px;
+  font-size: 11px;
+  letter-spacing: normal;
+  border-radius: 999px;
+}
+
+[data-skin='plain'] .log-level {
+  font-size: 11px;
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] button.webapp-restore {
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+/* 浮层：白底、细线、克制的阴影 */
+[data-skin='plain'] .context-menu {
+  border-color: var(--plain-line);
+  border-radius: 8px;
+}
+
+/* 菜单项悬停用 #f0f0f0，不浮现描边 */
+[data-skin='plain'] .context-menu button:hover:not(:disabled) {
+  color: var(--plain-ink);
+  background-color: var(--plain-fill);
+  background-image: none;
+  border-color: transparent;
+}
+
+[data-skin='plain'] .modal {
+  border-color: var(--plain-line);
+  border-radius: 12px;
+  box-shadow: var(--plain-shadow-lg);
+}
+
+[data-skin='plain'] .modal-title {
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--cream);
+}
+
+/* ---------- 插件界面：面板本身不透明，只需把 emoji 面板的描边换成细线 ---------- */
+[data-skin='plain'] .prompt-emoji-panel {
+  border-color: var(--plain-line);
+}
+
+/* ---- 外壳与设置页适配 ---- */
+
+/* 侧栏顶部 40px 拖拽行：高度与右侧标题栏同取 --titlebar-h，本身不带底色，透出侧栏的 #f0f0f0 */
+[data-skin='plain'] .side-head .brand-word {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 字标随行：细线 #0d0d0d1a，副标 11px / 正常字距 / 40% 黑 */
+[data-skin='plain'] .brand-meta {
+  font-size: 11px;
+  letter-spacing: normal;
+  text-transform: lowercase;
+  color: var(--plain-ink-3);
+}
+
+/* 折叠钮：28px 方形按钮，圆角 6px，悬停 5% 黑底 */
+[data-skin='plain'] .sidebar-toggle {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--plain-ink);
+  border-color: transparent;
+}
+
+[data-skin='plain'] .sidebar-toggle:hover:not(:disabled) {
+  color: var(--plain-ink);
+  background-color: transparent;
+  border-color: transparent;
+}
+
+/* 折叠到 56px 时字标宽度归零，只留居中的折叠钮 */
+[data-skin='plain'] .app.is-collapsed .brand-row {
+  gap: 0;
+}
+
+[data-skin='plain'] .app.is-collapsed .brand-word {
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* 分组标签：12px / 500 / 40% 黑 / 正常字距 */
+[data-skin='plain'] .nav-group-label {
+  padding: 8px 8px 4px;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: var(--plain-ink-3);
+}
+
+[data-skin='plain'] .nav {
+  gap: 2px;
+}
+
+/* 导航条目：32px、圆角 6px；悬停与激活同为 5% 黑底，激活再加主色文字与 500 字重，没有竖条 */
+[data-skin='plain'] .nav-item {
+  color: var(--plain-ink);
+}
+
+[data-skin='plain'] .nav-item::before {
+  display: none;
+}
+
+[data-skin='plain'] .nav-item:hover:not(:disabled),
+[data-skin='plain'] .nav-item.active,
+[data-skin='plain'] .nav-item.active:hover:not(:disabled) {
+  color: var(--plain-ink);
+  background-color: var(--plain-hover);
+  background-image: none;
+  border-color: transparent;
+}
+
+[data-skin='plain'] .nav-item.active .nav-label {
+  font-weight: 500;
+}
+
+/* 四个色调统一取主色，图标格不再按插件换色 */
+[data-skin='plain'] .nav-item[data-tone='0'],
+[data-skin='plain'] .nav-item[data-tone='1'],
+[data-skin='plain'] .nav-item[data-tone='2'],
+[data-skin='plain'] .nav-item[data-tone='3'] {
+  --nav-tone: var(--plain-ink);
+}
+
+[data-skin='plain'] .nav-label {
+  font-size: 13px;
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] .nav-desc {
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] .nav-empty {
+  font-size: 12px;
+}
+
+/* 图标格：22px、圆角 4px、3% 黑底、图标取主色；悬停不位移，激活不反色 */
+[data-skin='plain'] .nav-tile,
+[data-skin='plain'] .nav-item.active .nav-tile {
+  color: var(--plain-ink);
+  background: var(--plain-surface);
+}
+
+[data-skin='plain'] .nav-item:hover .nav-tile {
+  transform: none;
+}
+
+/* 抓取把手：40% 黑的点阵，悬停时保持极淡 */
+[data-skin='plain'] .nav-grip {
+  background-image: radial-gradient(circle, var(--plain-ink-3) 1px, transparent 1.2px);
+}
+
+[data-skin='plain'] .nav-item:hover .nav-grip {
+  opacity: 0.4;
+}
+
+/* 栏尾：顶部细线随 --cyan-deep；状态灯已关闭，版本文字不再为它预留 14px 缩进 */
+[data-skin='plain'] .sidebar-foot {
+  font-size: 11px;
+  letter-spacing: normal;
+  color: var(--plain-ink-3);
+}
+
+[data-skin='plain'] .foot-version {
+  padding-left: 8px;
+  font-size: 11px;
+  letter-spacing: normal;
+  color: var(--plain-ink-3);
+}
+
+/* 设按钮与导航条目同一规格；折叠态由基础样式居中齿轮并隐藏文字 */
+[data-skin='plain'] .foot-settings {
+  font-size: 13px;
+  letter-spacing: normal;
+}
+
+[data-skin='plain'] .foot-settings:hover:not(:disabled),
+[data-skin='plain'] .foot-settings.active,
+[data-skin='plain'] .foot-settings.active:hover:not(:disabled) {
+  color: var(--plain-ink);
+  background-color: var(--plain-hover);
+  background-image: none;
+  border-color: transparent;
+}
+
+[data-skin='plain'] .foot-settings.active .foot-settings-text {
+  font-weight: 500;
+}
+
+/* 标题栏：白底、底部 1px 细线随 --titlebar-border；标题 13px / 500 / 正常字距 */
+[data-skin='plain'] .titlebar-title {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: var(--plain-ink);
+  opacity: 1;
+}
+
+/* 窗口按钮悬停底由 --titlebar-hover 给出，关窗按钮悬停为 10% 红，不再叠全局的 5% 黑 */
+[data-skin='plain'] button.titlebar-btn:hover:not(:disabled) {
+  background-image: none;
+}
+
+/* 设置页：开关保持全圆 */
+[data-skin='plain'] .settings {
+  --switch-radius: 999px;
+}
+
+/* 左栏与主侧栏同为导航层，取同级的 #f0f0f0；右边框沿用基础样式的 --hairline 细线 */
+[data-skin='plain'] .settings .settings-nav {
+  background: var(--plain-fill);
+}
+
+/* 分类条目与导航条目同规格，没有竖条 */
+[data-skin='plain'] .settings .settings-nav-item {
+  color: var(--plain-ink);
+}
+
+[data-skin='plain'] .settings .settings-nav-item::before {
+  display: none;
+}
+
+[data-skin='plain'] .settings .settings-nav-item:hover:not(:disabled):not(.active),
+[data-skin='plain'] .settings .settings-nav-item.active,
+[data-skin='plain'] .settings .settings-nav-item.active:hover:not(:disabled) {
+  color: var(--plain-ink);
+  background-color: var(--plain-hover);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin='plain'] .settings .settings-nav-item.active > span {
+  font-weight: 500;
+}
+
+/* 分组分隔线与其他细线同色 */
+[data-skin='plain'] .settings .set-divider {
+  background: var(--plain-line);
+}
+
+/* 路径与许可证用系统等宽字体；许可证块取 #f0f0f0 底，不带描边 */
+[data-skin='plain'] .settings .set-path,
+[data-skin='plain'] .settings .set-license-text {
+  font-family: var(--plain-font-mono);
+}
+
+[data-skin='plain'] .settings .set-license-text {
+  background: var(--plain-fill);
+  border-color: transparent;
+}
+
+/* 开关：关为 #e6e6e6 底 + 1px 细线，开为纯黑底（取 --primary-*）；滑块白色带极轻阴影 */
+[data-skin='plain'] .settings .switch-track {
+  background: var(--plain-chip);
+  border-color: var(--plain-line);
+}
+
+[data-skin='plain'] .settings .switch-thumb {
+  left: 1px;
+  background: #ffffff;
+  box-shadow: var(--plain-shadow-sm);
+}
+
+/* 分段选择器：tab 观感——#f0f0f0 容器、圆角 6px、无边框，激活项白底细线浮起 */
+[data-skin='plain'] .settings .segmented {
+  background: var(--plain-fill);
+  border: 0;
+  border-radius: 6px;
+}
+
+[data-skin='plain'] .settings .segmented-item {
+  border-radius: 4px;
+}
+
+[data-skin='plain'] .settings .segmented-item:hover:not(:disabled):not(.active) {
+  background-color: var(--plain-hover);
+  background-image: none;
+}
+
+[data-skin='plain'] .settings .segmented-item.active,
+[data-skin='plain'] .settings .segmented-item.active:hover:not(:disabled) {
+  color: var(--plain-ink);
+  background: #ffffff;
+  border: 1px solid var(--plain-line);
+  box-shadow: var(--plain-shadow-sm);
+  font-weight: 500;
+}
+
+/* 皮肤卡片：悬停只加深缩略图描边，激活用 1px 墨线 + 2px 淡墨外环 */
+[data-skin='plain'] .settings .skin-card:hover:not(:disabled) {
+  background-image: none;
+}
+
+[data-skin='plain'] .settings .skin-card:hover:not(:disabled):not(.active) .skin-card-thumb {
+  border-color: var(--plain-line-hover);
+}
+
+[data-skin='plain'] .settings .skin-card.active .skin-card-thumb {
+  border-color: var(--plain-ink);
+  box-shadow: 0 0 0 2px var(--plain-line);
+}
+
+[data-skin='plain'] .settings .skin-card.active .skin-card-name {
+  font-weight: 500;
+}
+
+/* 分类标题与页头同规格；皮肤卡片缩略图用 8px 圆角 */
+[data-skin='plain'] .settings .settings-section-head h2 {
+  font-size: 18px;
+}
+
+[data-skin='plain'] .settings .skin-card-thumb {
+  border-radius: 8px;
+}

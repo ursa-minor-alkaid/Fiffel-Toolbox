@@ -489,3 +489,326 @@ html[data-skin='paper'] {
 [data-skin='paper'] .prompt-emoji-trigger:hover:not(:disabled) {
   border-color: rgba(58, 52, 44, 0.62) !important;
 }
+
+/* ---- 外壳与设置页适配 ---- */
+
+/* 纸本下开关、分段、皮肤色块一律方角；设置页内不带任何毛玻璃 */
+[data-skin='paper'] .settings {
+  --switch-radius: 0px;
+}
+
+[data-skin='paper'] .settings,
+[data-skin='paper'] .settings * {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 侧栏顶部 40px 拖拽行：字标用中宋，与右侧书眉标题同处一条水平线 */
+[data-skin='paper'] .side-head {
+  padding: 0 6px;
+}
+
+[data-skin='paper'] .side-head .brand-word {
+  line-height: 1;
+}
+
+/* 折叠到 56px 时只留居中的折叠钮 */
+[data-skin='paper'] .app.is-collapsed .brand-row {
+  gap: 0;
+}
+
+[data-skin='paper'] .app.is-collapsed .brand-word {
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+[data-skin='paper'] .nav-group-label {
+  padding: 8px 8px 4px;
+  font-family: var(--font-heading);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  color: var(--paper-ink-3);
+}
+
+/* 栏尾：书口发丝线、设按钮与导航同款朱丝栏、换肤入口用纸色提亮 */
+[data-skin='paper'] .sidebar-foot {
+  border-top-color: var(--paper-line);
+}
+
+[data-skin='paper'] .foot-settings:hover:not(:disabled) {
+  background: var(--row-hover);
+  border-color: var(--paper-line);
+  box-shadow: none;
+  filter: none;
+}
+
+[data-skin='paper'] .foot-settings.active,
+[data-skin='paper'] .foot-settings.active:hover:not(:disabled) {
+  background:
+    linear-gradient(var(--pink), var(--pink)) left center / 2px 22px no-repeat,
+    var(--paper-lift);
+  border-color: transparent;
+  box-shadow: none;
+  filter: none;
+}
+
+[data-skin='paper'] .foot-settings.active .foot-settings-text {
+  color: var(--paper-ink-1);
+}
+
+[data-skin='paper'] .foot-version {
+  padding-left: 14px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+[data-skin='paper'] .skin-switch.compact .skin-trigger {
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--paper-ink-2);
+  box-shadow: none;
+}
+
+[data-skin='paper'] .skin-switch.compact .skin-trigger:hover:not(:disabled) {
+  color: var(--paper-ink-1);
+  background: var(--paper-lift);
+  border-color: var(--paper-line-strong);
+  box-shadow: none;
+  filter: none;
+}
+
+/* 设置页左栏：纸色压暗一档，发丝线收边 */
+[data-skin='paper'] .settings-nav {
+  background: var(--panel-2);
+  border-right-color: var(--paper-line);
+}
+
+[data-skin='paper'] .settings .settings-nav-item {
+  border-radius: 0;
+  letter-spacing: 0.04em;
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .settings-nav-item:hover:not(:disabled):not(.active) {
+  background: var(--row-hover);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .settings-nav-item::before {
+  display: none;
+}
+
+[data-skin='paper'] .settings .settings-nav-item.active {
+  background:
+    linear-gradient(var(--pink), var(--pink)) left center / 2px 22px no-repeat,
+    var(--paper-lift);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .settings-nav-item.active::before {
+  display: none;
+}
+
+/* 设置页正文：章节标题用文武线，分组只靠纸色与墨线分层 */
+[data-skin='paper'] .settings-section-head h2 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--paper-ink-1);
+}
+
+[data-skin='paper'] .settings-section-head::after {
+  height: 5px;
+  background: linear-gradient(
+    to bottom,
+    var(--paper-ink-2) 0 2px,
+    transparent 2px 4px,
+    var(--paper-line-strong) 4px 5px
+  );
+}
+
+[data-skin='paper'] .set-group {
+  border-color: var(--paper-line-strong);
+  border-radius: 0;
+  background: var(--panel);
+  box-shadow: none;
+}
+
+[data-skin='paper'] .set-divider {
+  height: 1px;
+  background: var(--paper-line);
+}
+
+[data-skin='paper'] .set-row-title {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--paper-ink-1);
+}
+
+[data-skin='paper'] .set-row-desc,
+[data-skin='paper'] .set-note,
+[data-skin='paper'] .set-empty,
+[data-skin='paper'] .set-path {
+  color: var(--muted);
+}
+
+/* 开关：关为纸白墨框，开为浓墨底浅纸滑块，无圆角无阴影 */
+[data-skin='paper'] .settings .switch-track {
+  border-color: var(--paper-line-edge);
+  border-radius: 0;
+  background: var(--paper-lift);
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .switch-thumb {
+  border-radius: 0;
+  background: var(--paper-ink-3);
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .switch-input:checked + .switch-track {
+  border-color: var(--paper-ink-2);
+  background: var(--paper-ink-2);
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .switch-input:checked + .switch-track .switch-thumb {
+  background: var(--paper-lift);
+}
+
+[data-skin='paper'] .settings .switch-input:focus-visible + .switch-track {
+  outline: 1.5px solid rgba(181, 70, 58, 0.85);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* 分段：激活项沿用朱丝栏，与导航同一手法 */
+[data-skin='paper'] .settings .segmented {
+  border-color: var(--paper-line-edge);
+  border-radius: 0;
+  background: var(--panel-3);
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .segmented-item {
+  border-radius: 0;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .segmented-item:hover:not(:disabled):not(.active) {
+  background: var(--row-hover);
+  color: var(--paper-ink-1);
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .segmented-item.active {
+  background:
+    linear-gradient(var(--pink), var(--pink)) left center / 2px 16px no-repeat,
+    var(--paper-lift);
+  color: var(--paper-ink-1);
+  box-shadow: none;
+}
+
+/* 皮肤卡片：选中用双墨线框（同 .modal 的内缩双边做法），不用 box-shadow */
+[data-skin='paper'] .settings .skin-card {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .skin-card-thumb {
+  border-color: var(--paper-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .skin-card:hover:not(:disabled):not(.active) .skin-card-thumb {
+  border-color: var(--paper-line-edge);
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .skin-card.active .skin-card-thumb {
+  border-color: var(--paper-ink-2);
+  outline: 1px solid var(--paper-ink-2);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .skin-card-label {
+  padding: 4px 2px 0;
+}
+
+[data-skin='paper'] .settings .skin-card-name {
+  font-family: var(--font-heading);
+  letter-spacing: 0.04em;
+  color: var(--paper-ink-1);
+}
+
+[data-skin='paper'] .settings .skin-card-hint {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+[data-skin='paper'] .settings .skin-card.active .skin-card-name {
+  color: var(--pink-hot);
+}
+
+[data-skin='paper'] .settings .skin-card-check {
+  color: var(--pink);
+}
+
+[data-skin='paper'] .settings .skin-card-line,
+[data-skin='paper'] .settings .skin-card-swatch,
+[data-skin='paper'] .settings .skin-card-dot {
+  border-radius: 0;
+}
+
+/* 设置页里的弹窗、错误条、表格与代码块一律压平 */
+[data-skin='paper'] .settings .modal,
+[data-skin='paper'] .settings .banner,
+[data-skin='paper'] .settings .table-wrap {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-skin='paper'] .settings .banner {
+  border-color: var(--warn-border);
+  border-left-color: var(--warn-ink);
+}
+
+[data-skin='paper'] .settings .set-license-text,
+[data-skin='paper'] .settings .set-tool-icon {
+  border-radius: 0;
+}
+
+/* 折叠态底部只剩设置齿轮：居中、无朱丝栏、无阴影无模糊 */
+[data-skin='paper'] .app.is-collapsed .foot-settings {
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='paper'] .app.is-collapsed .foot-settings:hover:not(:disabled),
+[data-skin='paper'] .app.is-collapsed .foot-settings.active,
+[data-skin='paper'] .app.is-collapsed .foot-settings.active:hover:not(:disabled) {
+  background: var(--paper-lift);
+  border-color: transparent;
+  box-shadow: none;
+  filter: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

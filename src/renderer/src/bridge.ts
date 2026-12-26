@@ -1,4 +1,10 @@
-import type { PluginManifest } from '../../shared/types'
+import type {
+  AppInfo,
+  AppSettings,
+  LoginItemState,
+  PluginManifest,
+  StorageEntry
+} from '../../shared/types'
 
 declare global {
   interface Window {
@@ -9,6 +15,14 @@ declare global {
       setWindowBg(color: string): Promise<void>
       windowState(): Promise<{ maximized: boolean; fullscreen: boolean }>
       onWindowState(listener: (state: { maximized: boolean }) => void): () => void
+      getAppSettings(): Promise<AppSettings>
+      updateAppSettings(patch: Partial<AppSettings>): Promise<AppSettings>
+      getLoginItem(): Promise<LoginItemState>
+      setLoginItem(openAtLogin: boolean): Promise<LoginItemState>
+      restartApp(): Promise<void>
+      openUserDataDir(): Promise<void>
+      storageUsage(): Promise<StorageEntry[]>
+      appInfo(): Promise<AppInfo>
       platform: NodeJS.Platform
       getPathForFile(file: File): string
     }

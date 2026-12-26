@@ -145,7 +145,7 @@
 }
 
 [data-skin='whirl'] .sidebar {
-  padding: 18px 14px 12px;
+  padding: 0 14px 12px;
   background: var(--sidebar-bg);
   box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.6), var(--sidebar-shadow);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -154,7 +154,7 @@
 
 [data-skin='whirl'] .brand {
   border: 0;
-  box-shadow: 0 12px 24px -22px rgba(27, 27, 25, 0.5);
+  box-shadow: none;
 }
 
 [data-skin='whirl'] .brand-word {
@@ -177,11 +177,11 @@
 
 [data-skin='whirl'] .nav {
   gap: 6px;
-  margin-top: 20px;
+  margin-top: 8px;
 }
 
 [data-skin='whirl'] .nav-item {
-  padding: 10px 9px;
+  padding: 5px 9px;
   border: 0;
   border-radius: 12px;
   --tile-radius: 10px;
@@ -546,12 +546,9 @@
   outline-offset: 2px;
 }
 
+/* 状态灯在浅色玻璃上是个孤立的黑点，与「设置」行没有语义关联，隐藏 */
 [data-skin='whirl'] .sidebar-foot::before {
-  width: 5px;
-  height: 5px;
-  background: #1b1b19;
-  box-shadow: none;
-  animation: whirlPulse 2.8s ease-in-out infinite;
+  display: none;
 }
 
 @keyframes whirlPulse {
@@ -649,4 +646,358 @@
 /* 撤销条原为 54% 透明底会透出下方账目，改为叠近白后的不透明等效色 */
 [data-skin='whirl'] .ledger-undo {
   background: #f0f0ec;
+}
+
+/* ---- 外壳与设置页适配 ---- */
+
+/* 侧栏顶部 40px 拖拽行：字标与右侧书眉标题同处一条水平线，折叠后只留折叠钮 */
+[data-skin='whirl'] .side-head {
+  padding: 0 6px;
+}
+
+[data-skin='whirl'] .side-head .brand-word {
+  line-height: 1;
+}
+
+[data-skin='whirl'] .sidebar-toggle {
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 9px;
+  color: #1b1b19;
+  background: var(--glass-2);
+  box-shadow: var(--glass-inner);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+}
+
+[data-skin='whirl'] .sidebar-toggle:hover:not(:disabled) {
+  color: #1b1b19;
+  background: var(--glass-3);
+  box-shadow: var(--glass-inner-strong);
+  transform: none;
+  filter: none;
+}
+
+[data-skin='whirl'] .sidebar-toggle:active:not(:disabled) {
+  background: rgba(236, 236, 231, 0.58);
+  box-shadow: var(--glass-inner-press);
+  transform: none;
+}
+
+[data-skin='whirl'] .app.is-collapsed .brand-row {
+  gap: 0;
+}
+
+[data-skin='whirl'] .app.is-collapsed .brand-word {
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+[data-skin='whirl'] .nav-group-label {
+  padding: 8px 9px 4px;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  color: #70706a;
+}
+
+/* 栏尾：设按钮、换肤入口与导航条目同一套毛玻璃内描边 */
+[data-skin='whirl'] .foot-settings {
+  padding: 0 9px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--cream);
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='whirl'] .foot-settings:hover:not(:disabled) {
+  color: var(--cream);
+  background: var(--glass-3);
+  box-shadow: var(--glass-inner);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+  transform: none;
+  filter: none;
+}
+
+[data-skin='whirl'] .foot-settings.active,
+[data-skin='whirl'] .foot-settings.active:hover:not(:disabled) {
+  color: var(--cream);
+  background: var(--glass-3);
+  box-shadow: var(--glass-inner-strong);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+  transform: none;
+  filter: none;
+}
+
+[data-skin='whirl'] .foot-settings.active .foot-settings-text {
+  font-weight: 600;
+}
+
+[data-skin='whirl'] .foot-version {
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: #81817b;
+}
+
+[data-skin='whirl'] .skin-switch.compact .skin-trigger {
+  min-height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--cream);
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='whirl'] .skin-switch.compact .skin-trigger:hover:not(:disabled) {
+  color: var(--cream);
+  background: var(--glass-3);
+  box-shadow: var(--glass-inner);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+  transform: none;
+  filter: none;
+}
+
+[data-skin='whirl'] .skin-switch.compact .skin-trigger:active:not(:disabled) {
+  background: rgba(236, 236, 231, 0.58);
+  box-shadow: var(--glass-inner-press);
+  transform: none;
+}
+
+/* 设置页要压在字符背景之上；左栏用浅玻璃，竖向分隔走内描边 */
+[data-skin='whirl'] .settings {
+  position: relative;
+  z-index: 1;
+}
+
+[data-skin='whirl'] .settings-nav {
+  background: var(--glass-2);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+}
+
+@container (min-width: 720px) {
+  [data-skin='whirl'] .settings .settings-nav {
+    box-shadow: inset -1px 0 0 var(--glass-line);
+  }
+}
+
+[data-skin='whirl'] .settings .settings-nav-item {
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--cream);
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='whirl'] .settings .settings-nav-item:hover:not(:disabled):not(.active) {
+  background: var(--glass-3);
+  box-shadow: var(--glass-inner);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+  transform: none;
+  filter: none;
+}
+
+[data-skin='whirl'] .settings .settings-nav-item.active,
+[data-skin='whirl'] .settings .settings-nav-item.active:hover:not(:disabled) {
+  background: var(--glass-3);
+  box-shadow: var(--glass-inner-strong), 0 2px 5px -3px rgba(27, 27, 25, 0.05);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+  transform: none;
+  filter: none;
+}
+
+[data-skin='whirl'] .settings .settings-nav-item.active::before {
+  display: none;
+}
+
+/* 设置页正文：分组与控件统一毛玻璃与内描边 */
+[data-skin='whirl'] .settings .settings-section-head h2 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--cream);
+}
+
+[data-skin='whirl'] .settings .settings-section-head::after {
+  height: 1px;
+  background: linear-gradient(90deg, #1b1b19 0 36px, #d4d4ce 36px 100%);
+}
+
+[data-skin='whirl'] .settings .set-group {
+  border: 0;
+  border-radius: 12px;
+  background: var(--glass-2);
+  box-shadow: var(--glass-inner), var(--glass-shadow-sm);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+}
+
+[data-skin='whirl'] .settings .set-divider {
+  height: 1px;
+  background: linear-gradient(90deg, rgba(27, 27, 25, 0.24) 0 28px, rgba(27, 27, 25, 0.08) 28px 100%);
+}
+
+[data-skin='whirl'] .settings .switch-track {
+  border: 0;
+  background: var(--glass-2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 0 0 1px rgba(27, 27, 25, 0.12),
+    inset 0 -1px 0 rgba(27, 27, 25, 0.06);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+}
+
+[data-skin='whirl'] .settings .switch-thumb {
+  background: #1b1b19;
+  box-shadow: 0 1px 2px rgba(27, 27, 25, 0.18);
+}
+
+[data-skin='whirl'] .settings .switch-input:checked + .switch-track {
+  background: var(--primary-face);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(27, 27, 25, 0.4);
+}
+
+[data-skin='whirl'] .settings .switch-input:checked + .switch-track .switch-thumb {
+  background: var(--primary-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+[data-skin='whirl'] .settings .segmented {
+  border: 0;
+  background: var(--glass-2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+}
+
+[data-skin='whirl'] .settings .segmented-item {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='whirl'] .settings .segmented-item:hover:not(:disabled):not(.active) {
+  background: var(--glass-2);
+  box-shadow: var(--glass-inner);
+  transform: none;
+  filter: none;
+}
+
+[data-skin='whirl'] .settings .segmented-item.active,
+[data-skin='whirl'] .settings .segmented-item.active:hover:not(:disabled) {
+  background: var(--glass-4);
+  color: var(--cream);
+  box-shadow: var(--glass-inner), 0 1px 2px rgba(27, 27, 25, 0.07);
+  transform: none;
+  filter: none;
+}
+
+[data-skin='whirl'] .settings .skin-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='whirl'] .settings .skin-card-thumb {
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--glass-line), var(--glass-shadow-sm);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='whirl'] .settings .skin-card:hover:not(:disabled):not(.active) .skin-card-thumb {
+  box-shadow: inset 0 0 0 1px rgba(27, 27, 25, 0.28), var(--glass-shadow-sm);
+}
+
+[data-skin='whirl'] .settings .skin-card.active .skin-card-thumb {
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(27, 27, 25, 0.62), 0 6px 18px rgba(27, 27, 25, 0.1);
+}
+
+[data-skin='whirl'] .settings .skin-card-label {
+  padding: 4px 2px 0;
+}
+
+[data-skin='whirl'] .settings .skin-card-name {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+[data-skin='whirl'] .settings .skin-card-hint {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: #81817b;
+}
+
+[data-skin='whirl'] .settings .skin-card.active .skin-card-name {
+  color: #1b1b19;
+}
+
+[data-skin='whirl'] .settings .skin-card-check {
+  color: #1b1b19;
+}
+
+[data-skin='whirl'] .settings .set-tool-icon {
+  border: 0;
+  border-radius: 8px;
+  background: var(--glass-2);
+  box-shadow: var(--glass-inner);
+}
+
+/* 设置页内的弹窗、表格沿用旋白全局玻璃规则，这里仅确认无硬边框 */
+[data-skin='whirl'] .settings .modal,
+[data-skin='whirl'] .settings .table-wrap {
+  border: 0;
+}
+
+/* 折叠态底部只剩设置齿轮：居中的 32px 玻璃小块，仍用内描边不用硬边框 */
+[data-skin='whirl'] .app.is-collapsed .foot-settings {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+  border: 0;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-skin='whirl'] .app.is-collapsed .foot-settings:hover:not(:disabled),
+[data-skin='whirl'] .app.is-collapsed .foot-settings.active,
+[data-skin='whirl'] .app.is-collapsed .foot-settings.active:hover:not(:disabled) {
+  background: var(--glass-3);
+  box-shadow: var(--glass-inner-strong);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+  transform: none;
+  filter: none;
 }

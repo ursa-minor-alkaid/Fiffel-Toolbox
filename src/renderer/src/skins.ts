@@ -1,4 +1,4 @@
-export type SkinId = 'terminal' | 'cosmos' | 'frost' | 'paper' | 'whirl' | 'pasture'
+export type SkinId = 'plain' | 'terminal' | 'cosmos' | 'frost' | 'paper' | 'whirl' | 'pasture'
 
 export interface Skin {
   id: SkinId
@@ -13,6 +13,12 @@ export const LEGACY_SKIN_KEY = 'toolbox:skin'
 export const LEGACY_THEME_KEY = 'toolbox:theme'
 
 export const SKINS: Skin[] = [
+  {
+    id: 'plain',
+    name: '素白',
+    hint: '中性灰 · 细线分隔 · 系统字体',
+    swatch: ['#f8f8f8', '#8c8c8c', '#111111']
+  },
   {
     id: 'terminal',
     name: '终端绿',
@@ -51,7 +57,7 @@ export const SKINS: Skin[] = [
   }
 ]
 
-export const DEFAULT_SKIN: SkinId = 'whirl'
+export const DEFAULT_SKIN: SkinId = 'plain'
 
 export function isSkinId(value: unknown): value is SkinId {
   return SKINS.some((skin) => skin.id === value)
@@ -76,6 +82,7 @@ export function readStoredSkin(): SkinId {
 
 /** 各皮肤对应的窗口底色，用于无边框窗口的背景同步 */
 const WINDOW_BG: Record<SkinId, string> = {
+  plain: '#f8f8f8',
   terminal: '#030805',
   cosmos: '#06070c',
   frost: '#d8e8f6',

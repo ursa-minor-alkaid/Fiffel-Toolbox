@@ -1,0 +1,75 @@
+/**
+ * 界面层偏好：和皮肤、侧栏状态一样存 localStorage。
+ * 读写失败（隐私模式、配额）时静默用默认值，不打断界面。
+ */
+
+/** 启动时侧栏的初始状态：记住上次，或固定展开 / 收起 */
+export type SidebarLaunch = 'remember' | 'expanded' | 'collapsed'
+
+export const REDUCE_MOTION_KEY = 'fiffel:reduce-motion'
+export const SIDEBAR_LAUNCH_KEY = 'fiffel:sidebar-launch'
+export const HIDDEN_PLUGINS_KEY = 'fiffel:hidden-plugins'
+
+const SIDEBAR_LAUNCH_VALUES: SidebarLaunch[] = ['remember', 'expanded', 'collapsed']
+
+function readRaw(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function writeRaw(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* 隐私模式下忽略持久化失败 */
+  }
+}
+
+export function readReduceMotion(): boolean {
+  return readRaw(REDUCE_MOTION_KEY) === '1'
+}
+
+/** 写入偏好并同步到 html 属性，样式与 JS 动画都读这个属性 */
+export function setReduceMotion(enabled: boolean): void {
+  writeRaw(REDUCE_MOTION_KEY, enabled ? '1' : '0')
+  document.documentElement.dataset.reduceMotion = enabled ? '1' : '0'
+}
+
+/** JS 驱动的动画（条目滑动、ASCII 动效）是否应停用：用户开关或系统减少动效 */
+export function prefersReducedMotion(): boolean {
+  if (document.documentElement.dataset.reduceMotion === '1') return true
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
+}
+
+export function readSidebarLaunch(): SidebarLaunch {
+  const stored = readRaw(SIDEBAR_LAUNCH_KEY)
+  return SIDEBAR_LAUNCH_VALUES.includes(stored as SidebarLaunch)
+    ? (stored as SidebarLaunch)
+    : 'remember'
+}
+
+export function writeSidebarLaunch(value: SidebarLaunch): void {
+  writeRaw(SIDEBAR_LAUNCH_KEY, value)
+}
+
+export function readHiddenPlugins(): string[] {
+  const raw = readRaw(HIDDEN_PLUGINS_KEY)
+  if (!raw) return []
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function writeHiddenPlugins(ids: string[]): void {
+  writeRaw(HIDDEN_PLUGINS_KEY, JSON.stringify(ids))
+}

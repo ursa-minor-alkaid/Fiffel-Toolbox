@@ -1,0 +1,181 @@
+import { app } from 'electron'
+import { promises as fs } from 'node:fs'
+import type { Dirent, Stats } from 'node:fs'
+import type { FileHandle } from 'node:fs/promises'
+import path from 'node:path'
+import { JsonStore } from './store'
+import type { AppInfo, AppSettings, CloseAction, LoginItemState, StorageEntry } from '../shared/types'
+
+/** 默认设置必须与历史行为一致：关闭按钮收进托盘 */
+export const DEFAULT_APP_SETTINGS: AppSettings = { closeAction: 'tray' }
+
+const NS = 'app.settings'
+const LICENSE_MAX_BYTES = 64 * 1024
+const STORAGE_DIRS = ['data', 'webapp-data'] as const
+
+const store = new JsonStore()
+
+/** 模块级缓存：窗口关闭处理等主进程逻辑可以同步读取 */
+let cached: AppSettings = { ...DEFAULT_APP_SETTINGS }
+
+/** 加载失败记录：非空表示设置文件不可读或损坏，禁止写入，也不向渲染层返回默认值 */
+let loadError: string | null = null
+
+/** 只接受非数组的纯对象，避免数组 / null / 类实例混入 */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
+function isCloseAction(value: unknown): value is CloseAction {
+  return value === 'tray' || value === 'quit'
+}
+
+/** 清洗落盘内容：非对象整体回退默认，非法取值回退默认，未知字段丢弃 */
+function normalizeSettings(value: unknown): AppSettings {
+  if (!isRecord(value)) return { ...DEFAULT_APP_SETTINGS }
+  return {
+    closeAction: isCloseAction(value.closeAction)
+      ? value.closeAction
+      : DEFAULT_APP_SETTINGS.closeAction
+  }
+}
+
+/**
+ * 读取应用设置并写入缓存。
+ * 读取失败或内容损坏时原样向上抛错，绝不回退写回，避免覆盖仍可恢复的文件。
+ */
+export async function loadAppSettings(): Promise<AppSettings> {
+  try {
+    const raw = await store.read<unknown>(NS, { ...DEFAULT_APP_SETTINGS })
+    cached = normalizeSettings(raw)
+    loadError = null
+    return { ...cached }
+  } catch (err) {
+    loadError = err instanceof Error ? err.message : String(err)
+    throw err
+  }
+}
+
+export function getAppSettings(): AppSettings {
+  return { ...cached }
+}
+
+/** 渲染层读取设置前调用：加载失败时抛错给页面，不能把默认值当成真实设置 */
+export function requireAppSettings(): AppSettings {
+  if (loadError !== null) {
+    throw new Error(`应用设置文件不可读或已损坏（${loadError}）`)
+  }
+  return { ...cached }
+}
+
+/** 只接受白名单键，非法取值直接报错；写入成功后更新缓存 */
+export async function updateAppSettings(patch: unknown): Promise<AppSettings> {
+  if (loadError !== null) {
+    throw new Error('应用设置文件不可读或已损坏，已停止写入以避免覆盖数据')
+  }
+  if (!isRecord(patch)) throw new Error('设置更新参数必须是对象')
+  const next: AppSettings = { ...cached }
+  if (Object.hasOwn(patch, 'closeAction')) {
+    if (!isCloseAction(patch.closeAction)) throw new Error('关闭行为只能是 tray 或 quit')
+    next.closeAction = patch.closeAction
+  }
+  await store.write(NS, next)
+  cached = next
+  return { ...cached }
+}
+
+export function readLoginItem(): LoginItemState {
+  return { openAtLogin: app.getLoginItemSettings().openAtLogin }
+}
+
+export function writeLoginItem(openAtLogin: boolean): LoginItemState {
+  app.setLoginItemSettings({ openAtLogin })
+  return readLoginItem()
+}
+
+/** 递归统计文件或目录占用；读取失败返回 null 由调用方跳过 */
+async function pathSize(target: string): Promise<number | null> {
+  let stat: Stats
+  try {
+    stat = await fs.lstat(target)
+  } catch {
+    return null
+  }
+  if (stat.isFile()) return stat.size
+  if (!stat.isDirectory()) return null
+
+  let names: string[]
+  try {
+    names = await fs.readdir(target)
+  } catch {
+    return null
+  }
+  let total = 0
+  for (const name of names) {
+    const size = await pathSize(path.join(target, name))
+    if (size !== null) total += size
+  }
+  return total
+}
+
+/** 只读统计 data 与 webapp-data 两个目录下每个直接子项的占用，按字节数降序 */
+export async function measureStorageUsage(): Promise<StorageEntry[]> {
+  const root = app.getPath('userData')
+  const entries: StorageEntry[] = []
+
+  for (const dir of STORAGE_DIRS) {
+    const dirPath = path.join(root, dir)
+    let children: Dirent[]
+    try {
+      children = await fs.readdir(dirPath, { withFileTypes: true })
+    } catch {
+      // 目录不存在或无法读取，跳过
+      continue
+    }
+    for (const child of children) {
+      const bytes = await pathSize(path.join(dirPath, child.name))
+      if (bytes === null) continue
+      entries.push({ name: `${dir}/${child.name}`, bytes })
+    }
+  }
+
+  entries.sort((a, b) => b.bytes - a.bytes)
+  return entries
+}
+
+/** 读取应用根目录 LICENSE，上限 64KB，失败返回空字符串 */
+async function readLicense(): Promise<string> {
+  const file = path.join(app.getAppPath(), 'LICENSE')
+  let handle: FileHandle | null = null
+  try {
+    handle = await fs.open(file, 'r')
+    const buffer = Buffer.alloc(LICENSE_MAX_BYTES)
+    const { bytesRead } = await handle.read(buffer, 0, LICENSE_MAX_BYTES, 0)
+    return buffer.subarray(0, bytesRead).toString('utf-8')
+  } catch {
+    return ''
+  } finally {
+    if (handle) {
+      try {
+        await handle.close()
+      } catch {
+        /* 关闭失败忽略 */
+      }
+    }
+  }
+}
+
+export async function readAppInfo(): Promise<AppInfo> {
+  return {
+    name: app.getName(),
+    version: app.getVersion(),
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    node: process.versions.node,
+    platform: process.platform,
+    dataPath: app.getPath('userData'),
+    license: await readLicense()
+  }
+}

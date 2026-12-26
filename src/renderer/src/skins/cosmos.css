@@ -248,20 +248,29 @@
 }
 
 [data-skin='cosmos'] .titlebar-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding-left: 18px;
+  overflow: hidden;
   font-size: 8.5px;
+  line-height: 1.4;
   letter-spacing: 0.24em;
   text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #9c9583;
   opacity: 1;
 }
 
 [data-skin='cosmos'] .titlebar-title::before {
   content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
   width: 10px;
   height: 10px;
+  margin-top: -5px;
   border: 1px dashed var(--cyan);
   border-radius: 50%;
   box-shadow: inset 0 0 4px rgba(230, 160, 155, 0.45);
@@ -365,14 +374,14 @@
 /* 导航项只留左侧指示线，条目本身保持暗底 */
 [data-skin='cosmos'] .nav {
   gap: 2px;
-  margin-top: 16px;
+  margin-top: 2px;
 }
 
 [data-skin='cosmos'] .nav-item {
   border: 0;
   border-left: 2px solid transparent;
   border-radius: 1px;
-  padding: 10px 10px;
+  padding: 0 10px;
 }
 
 [data-skin='cosmos'] .nav-item::before {
@@ -401,8 +410,8 @@
 }
 
 [data-skin='cosmos'] .nav-tile {
-  width: 33px;
-  height: 33px;
+  width: 22px;
+  height: 22px;
   border: 1px solid rgba(236, 228, 210, 0.14);
   border-radius: 0;
   background: rgba(236, 228, 210, 0.02);
@@ -422,7 +431,7 @@
 }
 
 [data-skin='cosmos'] .nav-label {
-  font-size: 13px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   color: #c9c1af;
 }
@@ -758,14 +767,14 @@
 }
 
 /* ---------- 按钮与输入 ---------- */
-[data-skin='cosmos'] button:not(.ghost):not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.webapp-restore) {
+[data-skin='cosmos'] button:not(.ghost):not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.webapp-restore):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch) {
   border-width: 1px;
   border-radius: 1px;
   letter-spacing: 0.08em;
 }
 
 /* 排除主按钮与记账插件自带悬停/选中态按钮，避免通用悬停盖掉其配色 */
-[data-skin='cosmos'] button:not(.ghost):not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.webapp-restore):not(.primary):not(.ledger-danger):not(.ledger-row-del):not(.ledger-tab):not(.ledger-seg-btn):not(.ledger-chip):not(.ledger-toggle):hover:not(:disabled) {
+[data-skin='cosmos'] button:not(.ghost):not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.webapp-restore):not(.primary):not(.ledger-danger):not(.ledger-row-del):not(.ledger-tab):not(.ledger-seg-btn):not(.ledger-chip):not(.ledger-toggle):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):hover:not(:disabled) {
   color: var(--pink-hot);
   border-color: rgba(230, 160, 155, 0.45);
   background: rgba(236, 228, 210, 0.05);
@@ -1173,4 +1182,282 @@
     opacity: 1;
     transform: scale(1.08);
   }
+}
+
+/* ---- 外壳与设置页适配 ---- */
+
+/* 40px 拖拽行：字标收小，与主区标题同一水平线；折叠态只留居中折叠钮 */
+[data-skin='cosmos'] .side-head .brand-row {
+  align-items: center;
+}
+
+[data-skin='cosmos'] .side-head .brand-word {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-bottom: 2px;
+  overflow: hidden;
+  font-size: 21px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+[data-skin='cosmos'] .side-head .sidebar-toggle {
+  height: 22px;
+  padding: 0 6px;
+  line-height: 1;
+}
+
+[data-skin='cosmos'] .app.is-collapsed .brand-word {
+  width: 0;
+}
+
+/* 窄标题栏：轨道线内收，星环收进变短的品牌条 */
+[data-skin='cosmos'] .titlebar::after {
+  right: 12px;
+  left: 12px;
+}
+
+[data-skin='cosmos'] .brand::after {
+  top: -112px;
+  right: -52px;
+  opacity: 0.8;
+}
+
+/* 侧栏分组标签做成带引线的仪表刻度 */
+[data-skin='cosmos'] .nav-group-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 2px;
+  font-size: 8.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+[data-skin='cosmos'] .nav-group-label::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(236, 228, 210, 0.22), transparent);
+}
+
+[data-skin='cosmos'] .sidebar-foot {
+  color: var(--muted);
+}
+
+[data-skin='cosmos'] .foot-version {
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  color: #7a7467;
+}
+
+/* 底部皮肤入口与设置入口沿用导航项的左侧指示线与暗底 */
+[data-skin='cosmos'] .skin-switch.compact .skin-trigger {
+  min-height: 32px;
+  padding: 0 9px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(236, 228, 210, 0.12);
+  border-radius: 1px;
+}
+
+[data-skin='cosmos'] .skin-switch.compact .skin-trigger:hover:not(:disabled) {
+  color: var(--cyan);
+  background: rgba(0, 0, 0, 0.26);
+  border-color: rgba(230, 160, 155, 0.4);
+}
+
+[data-skin='cosmos'] .foot-settings {
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 1px;
+  color: #c9c1af;
+}
+
+[data-skin='cosmos'] .foot-settings:hover:not(:disabled) {
+  color: var(--cream);
+  background: rgba(236, 228, 210, 0.035);
+  border-left-color: rgba(236, 228, 210, 0.22);
+}
+
+[data-skin='cosmos'] .foot-settings.active {
+  color: var(--cream);
+  background: linear-gradient(
+    90deg,
+    rgba(230, 160, 155, 0.13),
+    rgba(236, 228, 210, 0.02) 62%,
+    transparent
+  );
+  border-left-color: var(--cyan);
+  box-shadow: none;
+}
+
+/* 设置页：玻璃卡片、发丝分隔、选中发光 */
+[data-skin='cosmos'] .settings {
+  --switch-radius: 1px;
+}
+
+[data-skin='cosmos'] .settings .settings-nav {
+  background: linear-gradient(180deg, rgba(14, 16, 26, 0.82), rgba(8, 9, 15, 0.58));
+  border-right: 1px solid rgba(236, 228, 210, 0.12);
+}
+
+[data-skin='cosmos'] .settings .settings-nav-item {
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 1px;
+  color: #c9c1af;
+}
+
+[data-skin='cosmos'] .settings .settings-nav-item::before {
+  display: none;
+}
+
+[data-skin='cosmos'] .settings .settings-nav-item:hover:not(:disabled):not(.active) {
+  color: var(--cream);
+  background: rgba(236, 228, 210, 0.035);
+  border-color: transparent;
+  border-left-color: rgba(236, 228, 210, 0.22);
+}
+
+[data-skin='cosmos'] .settings .settings-nav-item.active {
+  color: var(--cream);
+  background: linear-gradient(
+    90deg,
+    rgba(230, 160, 155, 0.13),
+    rgba(236, 228, 210, 0.02) 62%,
+    transparent
+  );
+  border-color: transparent;
+  border-left-color: var(--cyan);
+  box-shadow: none;
+}
+
+[data-skin='cosmos'] .settings .settings-section-head h2 {
+  color: var(--cream);
+  font-weight: 500;
+  text-shadow: none;
+}
+
+[data-skin='cosmos'] .settings .settings-section-head::after {
+  background: var(--plate-rule-bg);
+  box-shadow: 0 0 8px rgba(230, 160, 155, 0.35);
+  opacity: 0.8;
+}
+
+[data-skin='cosmos'] .settings .set-group {
+  border: 1px solid rgba(236, 228, 210, 0.12);
+  border-radius: 1px;
+  background: linear-gradient(180deg, rgba(15, 18, 29, 0.88), rgba(9, 11, 18, 0.9));
+  box-shadow: inset 0 1px 0 rgba(236, 228, 210, 0.06);
+}
+
+[data-skin='cosmos'] .settings .set-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(230, 160, 155, 0.45),
+    rgba(236, 228, 210, 0.16) 34%,
+    transparent 76%
+  );
+}
+
+[data-skin='cosmos'] .settings .switch-track {
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(236, 228, 210, 0.16);
+  border-radius: 1px;
+}
+
+[data-skin='cosmos'] .settings .switch-thumb {
+  background: var(--muted);
+  border-radius: 1px;
+}
+
+[data-skin='cosmos'] .settings .switch-input:checked + .switch-track {
+  background: rgba(230, 160, 155, 0.14);
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 10px rgba(230, 160, 155, 0.14);
+}
+
+[data-skin='cosmos'] .settings .switch-input:checked + .switch-track .switch-thumb {
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgba(230, 160, 155, 0.6);
+}
+
+[data-skin='cosmos'] .settings .segmented {
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(236, 228, 210, 0.12);
+  border-radius: 1px;
+}
+
+[data-skin='cosmos'] .settings .segmented-item {
+  border-radius: 1px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+[data-skin='cosmos'] .settings .segmented-item:hover:not(:disabled):not(.active) {
+  background: rgba(236, 228, 210, 0.05);
+  color: var(--cream);
+}
+
+[data-skin='cosmos'] .settings .segmented-item.active {
+  background: linear-gradient(
+    90deg,
+    rgba(230, 160, 155, 0.13),
+    rgba(236, 228, 210, 0.02) 62%,
+    transparent
+  );
+  color: var(--pink-hot);
+  box-shadow: inset 0 0 0 1px rgba(230, 160, 155, 0.4);
+}
+
+[data-skin='cosmos'] .settings .skin-card-thumb {
+  border-radius: 1px;
+}
+
+[data-skin='cosmos'] .settings .skin-card:hover:not(:disabled) .skin-card-thumb {
+  border-color: rgba(230, 160, 155, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(230, 160, 155, 0.18),
+    0 0 18px rgba(230, 160, 155, 0.18);
+}
+
+[data-skin='cosmos'] .settings .skin-card.active .skin-card-thumb {
+  border-color: var(--cyan);
+  box-shadow:
+    0 0 0 2px rgba(230, 160, 155, 0.18),
+    0 0 16px rgba(230, 160, 155, 0.35);
+}
+
+[data-skin='cosmos'] .settings .skin-card-label {
+  padding: 4px 2px 0;
+}
+
+[data-skin='cosmos'] .settings .skin-card-name {
+  color: var(--cream);
+  letter-spacing: 0.02em;
+}
+
+[data-skin='cosmos'] .settings .skin-card.active .skin-card-name {
+  color: var(--pink-hot);
+}
+
+[data-skin='cosmos'] .settings .skin-card-hint {
+  font-size: 11px;
+  color: #7a7467;
+}
+
+[data-skin='cosmos'] .settings .skin-card-swatch {
+  border-radius: 0;
+}
+
+[data-skin='cosmos'] .settings .skin-card.active .skin-card-check {
+  color: var(--cyan);
 }

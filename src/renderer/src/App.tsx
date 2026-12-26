@@ -10,11 +10,22 @@ import {
   type ReactNode
 } from 'react'
 import { flushSync } from 'react-dom'
+import { Settings } from 'lucide-react'
 import { api } from './bridge'
 import { pluginIcon } from './icons'
-import SkinPicker from './SkinPicker'
+import { applySkin, readStoredSkin, type SkinId } from './skins'
 import WhirlAscii from './skins/WhirlAscii'
-import TitleBar from './TitleBar'
+import TitleBar, { toggleMaximize } from './TitleBar'
+import SettingsPage from './settings/SettingsPage'
+import { DEFAULT_SECTION, type SectionId, SETTINGS_SECTIONS } from './settings/categories'
+import {
+  prefersReducedMotion,
+  readHiddenPlugins,
+  readReduceMotion,
+  readSidebarLaunch,
+  setReduceMotion,
+  writeHiddenPlugins
+} from './prefs'
 import type { PluginManifest } from '../../shared/types'
 
 /** 约定：plugins/<id>/view.tsx 默认导出工具页面组件 */
@@ -117,9 +128,19 @@ export default function App(): JSX.Element {
   const [allPlugins, setAllPlugins] = useState<PluginManifest[]>([])
   const [loadError, setLoadError] = useState('')
   const [order, setOrder] = useState<string[]>(readOrder)
+  const [hidden, setHidden] = useState<string[]>(readHiddenPlugins)
   const [active, setActive] = useState('')
-  const [collapsed, setCollapsed] = useState(readCollapsed)
   const [dragId, setDragId] = useState('')
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    const launch = readSidebarLaunch()
+    if (launch === 'expanded') return false
+    if (launch === 'collapsed') return true
+    return readCollapsed()
+  })
+  const [skin, setSkin] = useState<SkinId>(readStoredSkin)
+  const [inSettings, setInSettings] = useState(false)
+  const [section, setSection] = useState<SectionId>(DEFAULT_SECTION)
+  const [version, setVersion] = useState('')
   const navRef = useRef<HTMLElement | null>(null)
   const dragRef = useRef<{
     id: string
@@ -130,6 +151,12 @@ export default function App(): JSX.Element {
   } | null>(null)
 
   const suppressClick = useRef(false)
+
+  const plugins = useMemo(() => applyOrder(allPlugins, order), [allPlugins, order])
+  const visiblePlugins = useMemo(
+    () => plugins.filter((plugin) => !hidden.includes(plugin.id)),
+    [plugins, hidden]
+  )
 
   useEffect(() => {
     let alive = true
@@ -158,14 +185,52 @@ export default function App(): JSX.Element {
     }
   }, [collapsed])
 
-  const plugins = useMemo(() => applyOrder(allPlugins, order), [allPlugins, order])
+  useEffect(() => {
+    writeHiddenPlugins(hidden)
+  }, [hidden])
+
+  useEffect(() => {
+    applySkin(skin)
+  }, [skin])
+
+  useEffect(() => {
+    setReduceMotion(readReduceMotion())
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    void window.fiffel
+      .appInfo()
+      .then((info) => {
+        if (alive) setVersion(info.version)
+      })
+      .catch(() => {
+        /* 版本读取失败时保留占位符 */
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  // 隐藏状态变化或插件加载完成后，保证 active 始终落在可见插件上
+  useEffect(() => {
+    if (!allPlugins.length) return
+    if (visiblePlugins.some((plugin) => plugin.id === active)) return
+    setActive(visiblePlugins[0]?.id ?? '')
+  }, [active, allPlugins.length, visiblePlugins])
 
   const activeIndex = Math.max(
     0,
-    plugins.findIndex((plugin) => plugin.id === active)
+    visiblePlugins.findIndex((plugin) => plugin.id === active)
   )
-  const activePlugin = plugins[activeIndex]
-  const ActiveView = active ? resolveView(active) : undefined
+  const activePlugin = visiblePlugins[activeIndex]
+  const ActiveView = activePlugin ? resolveView(activePlugin.id) : undefined
+
+  const sectionLabel =
+    SETTINGS_SECTIONS.find((item: { id: SectionId; label: string }) => item.id === section)
+      ?.label ?? ''
+  const currentTitle = inSettings ? `设置 · ${sectionLabel}` : (activePlugin?.name ?? 'Fiffel')
+  const title = collapsed ? `Fiffel · ${currentTitle}` : currentTitle
 
   const commitOrder = (next: string[]): void => {
     setOrder(next)
@@ -176,11 +241,20 @@ export default function App(): JSX.Element {
     }
   }
 
+  const resetOrder = (): void => {
+    setOrder([])
+    try {
+      localStorage.removeItem(ORDER_KEY)
+    } catch {
+      /* 隐私模式下忽略持久化失败 */
+    }
+  }
+
   /** 顺序变化后让受影响的条目滑到新位置，和提示词列表保持同一手感 */
   const flipNavItems = (first: Map<string, number>): void => {
     const nav = navRef.current
     if (!nav) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = prefersReducedMotion()
     for (const node of nav.querySelectorAll<HTMLElement>('.nav-item[data-id]')) {
       const id = node.dataset.id ?? ''
       const prev = first.get(id)
@@ -235,8 +309,14 @@ export default function App(): JSX.Element {
       first.set(node.dataset.id ?? '', node.getBoundingClientRect().top)
     }
 
+    // 隐藏插件不在可见列表里，按原相对顺序追加到末尾，避免被挤出持久化顺序
+    const visibleIds = new Set(without)
+    const tail = plugins
+      .map((plugin) => plugin.id)
+      .filter((id) => !visibleIds.has(id))
+
     // 同步提交后再量位置，保证滑动起点就是用户当前看到的位置
-    flushSync(() => commitOrder(without))
+    flushSync(() => commitOrder([...without, ...tail]))
     flipNavItems(first)
   }
 
@@ -310,10 +390,9 @@ export default function App(): JSX.Element {
 
   return (
     <div className="shell">
-      <TitleBar />
       <div className={`app${collapsed ? ' is-collapsed' : ''}`}>
         <aside className="sidebar">
-          <div className="brand">
+          <div className="side-head" onDoubleClick={toggleMaximize}>
             <div className="brand-row">
               <div className="brand-word" data-text="Fiffel">
                 Fiffel
@@ -328,16 +407,19 @@ export default function App(): JSX.Element {
                 {collapsed ? '»' : '«'}
               </button>
             </div>
+          </div>
+          <div className="brand">
             <div className="brand-rule" />
             <div className="brand-meta">FIFFEL / LOCAL</div>
           </div>
 
+          <div className="nav-group-label">工具</div>
           <nav
             className={`nav${dragId ? ' is-sorting' : ''}`}
             aria-label="插件列表"
             ref={navRef}
           >
-            {plugins.map((plugin, index) => {
+            {visiblePlugins.map((plugin, index) => {
               const Icon = pluginIcon(plugin.icon)
               return (
                 <button
@@ -347,7 +429,7 @@ export default function App(): JSX.Element {
                   data-tone={toneOf(plugin.id)}
                   className={[
                     'nav-item',
-                    plugin.id === active ? 'active' : '',
+                    plugin.id === active && !inSettings ? 'active' : '',
                     plugin.id === dragId ? 'is-dragging' : ''
                   ]
                     .filter(Boolean)
@@ -366,13 +448,14 @@ export default function App(): JSX.Element {
                   onPointerDown={(event) => beginDrag(event, plugin.id)}
                   onClick={() => {
                     if (suppressClick.current) return
+                    setInSettings(false)
                     setActive(plugin.id)
                   }}
                   title={collapsed ? plugin.name : (plugin.description ?? plugin.name)}
                 >
                   <span className="nav-tile" aria-hidden="true">
                     {Icon ? (
-                      <Icon size={17} strokeWidth={1.7} />
+                      <Icon size={15} strokeWidth={1.7} />
                     ) : (
                       plugin.name.slice(0, 1)
                     )}
@@ -385,7 +468,7 @@ export default function App(): JSX.Element {
                 </button>
               )
             })}
-            {!plugins.length && (
+            {!visiblePlugins.length && (
               <p className="nav-empty">
                 {loadError ? `插件加载失败：${loadError}` : '未发现插件'}
               </p>
@@ -393,10 +476,21 @@ export default function App(): JSX.Element {
           </nav>
 
           <div className="sidebar-foot">
-            <span className="foot-status">本地存储 · 无云同步</span>
-            <SkinPicker />
+            <button
+              type="button"
+              className={`foot-settings${inSettings ? ' active' : ''}`}
+              onClick={() => setInSettings(true)}
+              title="设置"
+              aria-current={inSettings ? 'page' : undefined}
+            >
+              <Settings size={16} strokeWidth={1.7} aria-hidden="true" />
+              <span className="foot-settings-text">设置</span>
+            </button>
+            <span className="foot-version">v{version || '—'} · 本地存储 · 无云同步</span>
           </div>
         </aside>
+
+        <TitleBar title={title} />
 
         <main className="main">
           <WhirlAscii />
@@ -407,32 +501,47 @@ export default function App(): JSX.Element {
             <i />
             <i />
           </div>
-          <header className="plate">
-            <div className="plate-row">
-              <span className="plate-kicker">
-                Section {pad(activeIndex + 1)} / {pad(plugins.length)}
-              </span>
-              {activePlugin?.version && (
-                <span className="plate-version">v{activePlugin.version}</span>
-              )}
-            </div>
-            <h1>{activePlugin?.name ?? 'Fiffel'}</h1>
-            <p>{activePlugin?.description ?? '在 plugins 目录新增工具即可扩展'}</p>
-            <span className="plate-rule" />
-          </header>
-
-          <div className="page" key={active || 'empty'}>
-            <PluginBoundary>
-              {ActiveView ? (
-                <ActiveView />
-              ) : (
-                <div className="empty">
-                  <span className="empty-mark" aria-hidden="true" />
-                  <span>在 plugins 目录新增工具即可扩展</span>
+          {inSettings ? (
+            <SettingsPage
+              section={section}
+              onSectionChange={setSection}
+              skin={skin}
+              onSkinChange={setSkin}
+              plugins={plugins}
+              hidden={hidden}
+              onHiddenChange={setHidden}
+              onResetOrder={resetOrder}
+            />
+          ) : (
+            <>
+              <header className="plate">
+                <div className="plate-row">
+                  <span className="plate-kicker">
+                    Section {pad(activeIndex + 1)} / {pad(visiblePlugins.length)}
+                  </span>
+                  {activePlugin?.version && (
+                    <span className="plate-version">v{activePlugin.version}</span>
+                  )}
                 </div>
-              )}
-            </PluginBoundary>
-          </div>
+                <h1>{activePlugin?.name ?? 'Fiffel'}</h1>
+                <p>{activePlugin?.description ?? '在 plugins 目录新增工具即可扩展'}</p>
+                <span className="plate-rule" />
+              </header>
+
+              <div className="page" key={active || 'empty'}>
+                <PluginBoundary>
+                  {ActiveView ? (
+                    <ActiveView />
+                  ) : (
+                    <div className="empty">
+                      <span className="empty-mark" aria-hidden="true" />
+                      <span>在 plugins 目录新增工具即可扩展</span>
+                    </div>
+                  )}
+                </PluginBoundary>
+              </div>
+            </>
+          )}
         </main>
       </div>
     </div>

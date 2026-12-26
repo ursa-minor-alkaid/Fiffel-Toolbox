@@ -9,9 +9,19 @@ import {
   isTrustedRendererUrl,
   isTrustedRendererEvent
 } from './plugin-host'
+import {
+  loadAppSettings,
+  getAppSettings,
+  requireAppSettings,
+  updateAppSettings,
+  readLoginItem,
+  writeLoginItem,
+  measureStorageUsage,
+  readAppInfo
+} from './app-settings'
 import type { PluginMainModule } from '../shared/types'
 
-const WINDOW_BG = '#f1f1ee'
+const WINDOW_BG = '#f8f8f8'
 const APP_NAME = 'Fiffel'
 const ICON_FILE = 'fiffel.ico'
 const TRAY_ICON_FILE = 'icon.png'
@@ -161,9 +171,13 @@ function createWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => win.show())
 
-  // 关闭按钮只收进托盘，退出走托盘菜单
+  // 关闭按钮默认收进托盘，用户设为直接退出时走正常退出流程
   win.on('close', (event) => {
     if (quitting) return
+    if (getAppSettings().closeAction === 'quit') {
+      quitApp()
+      return
+    }
     event.preventDefault()
     win.hide()
   })
@@ -289,6 +303,64 @@ function attachWindowControls(): void {
   })
 }
 
+/** 无参数通道：多传参数一律拒绝 */
+function assertNoArgs(args: unknown[], channel: string): void {
+  if (args.length > 0) throw new Error(`${channel} 不接受参数`)
+}
+
+/** 应用级设置与系统集成通道 */
+function attachAppIpc(): void {
+  ipcMain.handle('fiffel:get-app-settings', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    assertNoArgs(args, 'fiffel:get-app-settings')
+    return requireAppSettings()
+  })
+
+  ipcMain.handle('fiffel:update-app-settings', (event, patch: unknown) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    requireAppSettings()
+    return updateAppSettings(patch)
+  })
+
+  ipcMain.handle('fiffel:get-login-item', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    assertNoArgs(args, 'fiffel:get-login-item')
+    return readLoginItem()
+  })
+
+  ipcMain.handle('fiffel:set-login-item', (event, openAtLogin: unknown) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (typeof openAtLogin !== 'boolean') throw new Error('开机自启参数必须是布尔值')
+    return writeLoginItem(openAtLogin)
+  })
+
+  ipcMain.handle('fiffel:restart-app', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    assertNoArgs(args, 'fiffel:restart-app')
+    restartApp()
+  })
+
+  ipcMain.handle('fiffel:open-user-data', async (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    assertNoArgs(args, 'fiffel:open-user-data')
+    // 不接受路径参数，只打开应用自己的用户数据目录
+    const message = await shell.openPath(app.getPath('userData'))
+    if (message) throw new Error(`打开用户数据目录失败: ${message}`)
+  })
+
+  ipcMain.handle('fiffel:storage-usage', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    assertNoArgs(args, 'fiffel:storage-usage')
+    return measureStorageUsage()
+  })
+
+  ipcMain.handle('fiffel:app-info', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    assertNoArgs(args, 'fiffel:app-info')
+    return readAppInfo()
+  })
+}
+
 // 快捷方式可能被重复点击，只保留一个实例并聚焦已有窗口
 const hasLock = app.requestSingleInstanceLock()
 
@@ -304,9 +376,16 @@ if (!hasLock) {
 
   app.whenReady().then(async () => {
     await migration
+    // 设置必须在建窗前加载：关闭行为需要在渲染层参与前就生效
+    try {
+      await loadAppSettings()
+    } catch (err) {
+      console.error('加载应用设置失败，使用默认设置', err)
+    }
     attachProtocols()
     attachIpc()
     attachWindowControls()
+    attachAppIpc()
     createWindow()
     createTray()
 

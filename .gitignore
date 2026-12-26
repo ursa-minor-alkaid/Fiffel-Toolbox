@@ -7,3 +7,5 @@ local/
 .tmp/
 .trae-html-share-packages/
 .workbuddy/
+scripts/build-exe.mjs
+.zcode/

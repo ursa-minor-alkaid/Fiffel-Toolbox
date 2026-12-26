@@ -1,5 +1,11 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { PluginManifest } from '../shared/types'
+import type {
+  AppInfo,
+  AppSettings,
+  LoginItemState,
+  PluginManifest,
+  StorageEntry
+} from '../shared/types'
 
 contextBridge.exposeInMainWorld('fiffel', {
   listPlugins: (): Promise<PluginManifest[]> => ipcRenderer.invoke('fiffel:list-plugins'),
@@ -15,6 +21,16 @@ contextBridge.exposeInMainWorld('fiffel', {
     ipcRenderer.on('fiffel:window-state-changed', handler)
     return () => ipcRenderer.removeListener('fiffel:window-state-changed', handler)
   },
+  getAppSettings: (): Promise<AppSettings> => ipcRenderer.invoke('fiffel:get-app-settings'),
+  updateAppSettings: (patch: Partial<AppSettings>): Promise<AppSettings> =>
+    ipcRenderer.invoke('fiffel:update-app-settings', patch),
+  getLoginItem: (): Promise<LoginItemState> => ipcRenderer.invoke('fiffel:get-login-item'),
+  setLoginItem: (openAtLogin: boolean): Promise<LoginItemState> =>
+    ipcRenderer.invoke('fiffel:set-login-item', openAtLogin),
+  restartApp: (): Promise<void> => ipcRenderer.invoke('fiffel:restart-app'),
+  openUserDataDir: (): Promise<void> => ipcRenderer.invoke('fiffel:open-user-data'),
+  storageUsage: (): Promise<StorageEntry[]> => ipcRenderer.invoke('fiffel:storage-usage'),
+  appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('fiffel:app-info'),
   platform: process.platform,
   getPathForFile: (file: File): string => webUtils.getPathForFile(file)
 })

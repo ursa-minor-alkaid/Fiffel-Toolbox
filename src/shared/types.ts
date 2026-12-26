@@ -62,3 +62,34 @@ export interface PluginMainModule {
   /** scheme 需同时出现在 manifest.protocols 中 */
   protocolHandlers?: Record<string, ProtocolHandler>
 }
+
+/** 点关闭按钮时的行为：收进托盘或直接退出 */
+export type CloseAction = 'tray' | 'quit'
+
+/** 应用级设置，由主进程持久化：关闭窗口等行为要在渲染层参与之前就生效 */
+export interface AppSettings {
+  closeAction: CloseAction
+}
+
+export interface LoginItemState {
+  openAtLogin: boolean
+}
+
+/** 存储占用按一个文件或一个子目录汇总 */
+export interface StorageEntry {
+  /** 相对用户数据目录的展示名，如 data/ledger.ledger.txns.json */
+  name: string
+  bytes: number
+}
+
+export interface AppInfo {
+  name: string
+  version: string
+  electron: string
+  chrome: string
+  node: string
+  platform: string
+  dataPath: string
+  /** 应用根目录 LICENSE 全文，读取失败为空字符串 */
+  license: string
+}

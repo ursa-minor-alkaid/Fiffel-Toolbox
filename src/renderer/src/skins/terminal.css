@@ -147,7 +147,7 @@
 }
 
 /* 终端绿：按钮一律方角窄排，悬停反白；危险按钮排除在外，用 :where 冻结特异性避免压过下方导航项规则 */
-[data-skin='terminal'] button:not(.ghost):not(.webapp-restore):not(:where(.ledger-danger, .ledger-row-del)):hover:not(:disabled) {
+[data-skin='terminal'] button:not(.ghost):not(.webapp-restore):not(:where(.ledger-danger, .ledger-row-del)):not(.foot-settings):not(.skin-trigger):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):hover:not(:disabled) {
   background: var(--cyan);
   color: #04120a;
 }
@@ -216,4 +216,229 @@
 
 [data-skin='terminal'] .titlebar {
   border-bottom-width: 1px;
+}
+
+/* ---- 外壳与设置页适配 ---- */
+
+/* 外壳：40px 顶行内收紧字标与折叠钮，折叠态只留居中折叠钮 */
+[data-skin='terminal'] .side-head .brand-row {
+  align-items: center;
+}
+
+[data-skin='terminal'] .side-head .brand-word {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+[data-skin='terminal'] .side-head .sidebar-toggle {
+  min-height: 22px;
+  padding: 0 7px;
+  line-height: 1;
+}
+
+[data-skin='terminal'] .app.is-collapsed .brand-word {
+  width: 0;
+}
+
+/* 标题栏：变窄后仍保留省略号，不压到窗口按钮 */
+[data-skin='terminal'] .titlebar-title {
+  min-width: 0;
+  overflow: hidden;
+  letter-spacing: 0.16em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 侧栏分组标签与底部区：等宽小字，不把 32px 单行条目顶高 */
+[data-skin='terminal'] .nav-group-label {
+  padding: 6px 10px 2px;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.18em;
+  color: var(--cyan-dim);
+}
+
+[data-skin='terminal'] .sidebar-foot {
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  color: var(--cyan-dim);
+}
+
+[data-skin='terminal'] .foot-version {
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+
+[data-skin='terminal'] .skin-switch.compact .skin-trigger {
+  border-color: transparent;
+  border-radius: 0;
+  color: var(--cream);
+}
+
+[data-skin='terminal'] .skin-switch.compact .skin-trigger:hover:not(:disabled) {
+  color: var(--cyan);
+  background: var(--nav-hover-bg);
+  border-color: transparent;
+}
+
+[data-skin='terminal'] .foot-settings {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-skin='terminal'] .foot-settings:hover:not(:disabled) {
+  color: var(--cream);
+  background: var(--nav-hover-bg);
+  border-color: transparent;
+}
+
+[data-skin='terminal'] .foot-settings.active {
+  color: var(--cyan);
+  background: var(--nav-active-bg);
+  border-color: var(--cyan);
+  box-shadow: var(--nav-active-bar);
+}
+
+/* 设置页：方形卡片、单色磷光、分段选中反白 */
+[data-skin='terminal'] .settings {
+  --switch-radius: 0px;
+}
+
+[data-skin='terminal'] .settings .settings-nav {
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--cyan-deep);
+}
+
+[data-skin='terminal'] .settings .settings-nav-item {
+  border-radius: 0;
+  color: var(--cream);
+}
+
+[data-skin='terminal'] .settings .settings-nav-item:hover:not(:disabled):not(.active) {
+  color: var(--cream);
+  background: var(--nav-hover-bg);
+  border-color: transparent;
+}
+
+[data-skin='terminal'] .settings .settings-nav-item.active {
+  color: var(--cyan);
+  background: var(--nav-active-bg);
+  border-color: var(--cyan);
+  box-shadow: var(--nav-active-bar);
+}
+
+[data-skin='terminal'] .settings .settings-section-head h2 {
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+}
+
+[data-skin='terminal'] .settings .settings-section-head::after {
+  height: 1px;
+  background: linear-gradient(90deg, var(--cyan) 0 30%, var(--cyan-deep) 30% 100%);
+}
+
+[data-skin='terminal'] .settings .set-group {
+  background: var(--panel);
+  border: 1px solid var(--cyan-deep);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-skin='terminal'] .settings .set-divider {
+  height: 1px;
+  background: linear-gradient(90deg, var(--cyan-dim) 0 30%, transparent 30% 100%);
+}
+
+[data-skin='terminal'] .settings .switch-track {
+  background: var(--inset);
+  border: 1px solid var(--cyan-deep);
+  border-radius: 0;
+}
+
+[data-skin='terminal'] .settings .switch-thumb {
+  background: var(--cyan-dim);
+  border-radius: 0;
+}
+
+[data-skin='terminal'] .settings .switch-input:checked + .switch-track {
+  background: var(--active-bg);
+  border-color: var(--cyan);
+}
+
+[data-skin='terminal'] .settings .switch-input:checked + .switch-track .switch-thumb {
+  background: var(--cyan);
+  box-shadow: none;
+}
+
+[data-skin='terminal'] .settings .segmented {
+  background: var(--inset);
+  border: 1px solid var(--cyan-deep);
+  border-radius: 0;
+}
+
+[data-skin='terminal'] .settings .segmented-item {
+  border-radius: 0;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+[data-skin='terminal'] .settings .segmented-item:hover:not(:disabled):not(.active) {
+  background: var(--nav-hover-bg);
+  color: var(--cream);
+}
+
+[data-skin='terminal'] .settings .segmented-item.active {
+  background: var(--cyan);
+  color: var(--primary-ink);
+  box-shadow: none;
+}
+
+[data-skin='terminal'] .settings .skin-card-thumb {
+  border-radius: 0;
+}
+
+[data-skin='terminal'] .settings .skin-card:hover:not(:disabled) .skin-card-thumb {
+  border-color: var(--cyan);
+}
+
+[data-skin='terminal'] .settings .skin-card.active .skin-card-thumb {
+  border-color: var(--cyan);
+  outline: 1px solid var(--cyan);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+[data-skin='terminal'] .settings .skin-card-label {
+  padding: 4px 2px 0;
+  letter-spacing: 0.04em;
+}
+
+[data-skin='terminal'] .settings .skin-card-name {
+  color: var(--cream);
+}
+
+[data-skin='terminal'] .settings .skin-card.active .skin-card-name,
+[data-skin='terminal'] .settings .skin-card.active .skin-card-check {
+  color: var(--cyan);
+}
+
+[data-skin='terminal'] .settings .skin-card-swatch {
+  border-radius: 0;
+}
+
+[data-skin='terminal'] .settings .modal {
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--cyan-deep);
+}
+
+[data-skin='terminal'] .settings .banner,
+[data-skin='terminal'] .settings .table-wrap {
+  border-radius: 0;
 }
