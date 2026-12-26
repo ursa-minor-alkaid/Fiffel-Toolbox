@@ -146,10 +146,24 @@
     radial-gradient(ellipse 110% 80% at 50% 50%, transparent 38%, rgba(0, 0, 0, 0.62) 100%);
 }
 
-/* 终端绿：按钮一律方角窄排，悬停反白 */
-[data-skin='terminal'] button:not(.ghost):not(.webapp-restore):hover:not(:disabled) {
+/* 终端绿：按钮一律方角窄排，悬停反白；危险按钮排除在外，用 :where 冻结特异性避免压过下方导航项规则 */
+[data-skin='terminal'] button:not(.ghost):not(.webapp-restore):not(:where(.ledger-danger, .ledger-row-del)):hover:not(:disabled) {
   background: var(--cyan);
   color: #04120a;
+}
+
+/* 终端绿：反白底上，菜单与触发器的固定亮色子元素改为深墨，避免亮底亮字 */
+[data-skin='terminal'] .skin-menu-item:hover:not(:disabled) .skin-menu-name,
+[data-skin='terminal'] .skin-menu-item:hover:not(:disabled) .skin-menu-hint,
+[data-skin='terminal'] .skin-trigger:hover:not(:disabled) .skin-trigger-caret {
+  color: var(--primary-ink);
+}
+
+/* 终端绿：侧栏竖条反白时角标同步改深墨，去掉亮色底边 */
+[data-skin='terminal'] .app-rail-trigger:hover:not(:disabled) .app-rail-count {
+  color: var(--primary-ink);
+  background: transparent;
+  border-color: var(--primary-ink);
 }
 
 /* 终端绿：导航项只在图标块上反白，条目本身保持暗底 */

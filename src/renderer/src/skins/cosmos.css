@@ -379,7 +379,7 @@
   display: none;
 }
 
-[data-skin='cosmos'] .nav-item:hover:not(:disabled) {
+[data-skin='cosmos'] .nav-item:hover:not(:disabled):not(.active) {
   background: rgba(236, 228, 210, 0.035);
   border-left-color: rgba(236, 228, 210, 0.22);
 }
@@ -491,10 +491,16 @@
   border-radius: 0;
 }
 
-[data-skin='cosmos'] .skin-menu-item:hover:not(:disabled) {
+[data-skin='cosmos'] .skin-menu-item:hover:not(:disabled):not(.active) {
   background: rgba(236, 228, 210, 0.05);
   border-color: rgba(236, 228, 210, 0.14);
   color: var(--cream);
+}
+
+/* 基础 hover 规则特异性高于 .active，选中项悬停时仍需保留选中底色与描边 */
+[data-skin='cosmos'] .skin-menu-item.active:hover:not(:disabled) {
+  background: var(--nav-active-bg);
+  border-color: var(--cyan);
 }
 
 [data-skin='cosmos'] .skin-menu-name {
@@ -758,7 +764,8 @@
   letter-spacing: 0.08em;
 }
 
-[data-skin='cosmos'] button:not(.ghost):not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.webapp-restore):hover:not(:disabled) {
+/* 排除主按钮与记账插件自带悬停/选中态按钮，避免通用悬停盖掉其配色 */
+[data-skin='cosmos'] button:not(.ghost):not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.webapp-restore):not(.primary):not(.ledger-danger):not(.ledger-row-del):not(.ledger-tab):not(.ledger-seg-btn):not(.ledger-chip):not(.ledger-toggle):hover:not(:disabled) {
   color: var(--pink-hot);
   border-color: rgba(230, 160, 155, 0.45);
   background: rgba(236, 228, 210, 0.05);
@@ -782,12 +789,13 @@
     0 8px 26px -8px rgba(230, 160, 155, 0.7);
 }
 
-[data-skin='cosmos'] button.ghost {
+/* 排除当前选中项，避免通用 ghost 青色盖掉分派弹窗的粉色高亮 */
+[data-skin='cosmos'] button.ghost:not(.is-current) {
   border-radius: 1px;
   color: var(--cyan);
 }
 
-[data-skin='cosmos'] button.ghost:hover:not(:disabled) {
+[data-skin='cosmos'] button.ghost:hover:not(:disabled):not(.is-on) {
   color: var(--pink-hot);
   background: rgba(230, 160, 155, 0.06);
   border-color: rgba(230, 160, 155, 0.4);
@@ -839,7 +847,7 @@
 }
 
 [data-skin='cosmos'] th:hover {
-  background: rgba(236, 228, 210, 0.03);
+  background: linear-gradient(180deg, #171b29, #121521);
   color: #c9c1af;
 }
 
@@ -940,6 +948,10 @@
   border-bottom: 1px dashed rgba(236, 228, 210, 0.08);
   font-family: var(--font-ui);
   font-size: 11px;
+}
+
+[data-skin='cosmos'] .preview-row:last-of-type {
+  border-bottom: none;
 }
 
 [data-skin='cosmos'] .preview-row:hover {
@@ -1065,6 +1077,13 @@
 [data-skin='cosmos'] .data-panel,
 [data-skin='cosmos'] .console-panel {
   background: rgba(6, 8, 14, 0.72);
+}
+
+/* 拖动浮层与拖动中的账户卡用实色，避免半透明底色透出下方文字出现重影 */
+[data-skin='cosmos'] .app-drag-ghost,
+[data-skin='cosmos'] .app-group-drag-ghost,
+[data-skin='cosmos'] .ledger-account-card.is-dragging {
+  background: #0c0e17;
 }
 
 /* ---------- 滚动条 ---------- */

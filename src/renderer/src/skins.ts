@@ -35,7 +35,7 @@ export const SKINS: Skin[] = [
     id: 'paper',
     name: '纸本',
     hint: '印刷读物 · 衬线字 · 墨线分隔',
-    swatch: ['#f4efe3', '#2f4858', '#a33f3f']
+    swatch: ['#f5f1e7', '#33525f', '#b5463a']
   },
   {
     id: 'whirl',
@@ -47,7 +47,7 @@ export const SKINS: Skin[] = [
     id: 'pasture',
     name: '牧场',
     hint: '像素牧场 · 草甸青 · 暮色粉 · 插画背景',
-    swatch: ['#fbf6e6', '#2c5450', '#7fae4f']
+    swatch: ['#f3ecdc', '#2f6f7e', '#c97c8c']
   }
 ]
 
@@ -79,9 +79,9 @@ const WINDOW_BG: Record<SkinId, string> = {
   terminal: '#030805',
   cosmos: '#06070c',
   frost: '#d8e8f6',
-  paper: '#f4efe3',
+  paper: '#f5f1e7',
   whirl: '#f1f1ee',
-  pasture: '#efe7d3'
+  pasture: '#f3ecdc'
 }
 
 export function applySkin(id: SkinId): void {

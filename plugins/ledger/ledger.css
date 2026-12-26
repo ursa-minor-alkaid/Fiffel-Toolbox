@@ -55,6 +55,8 @@
   background: var(--info-bg);
   color: var(--info-ink);
   font-size: 11.5px;
+  /* 提示里会拼接完整文件路径，长串无空格时也要能折行 */
+  overflow-wrap: anywhere;
 }
 
 .ledger-flash.is-error {
@@ -763,14 +765,23 @@
 }
 
 .ledger-account-head b {
+  min-width: 0;
   font-size: 13px;
   font-weight: 500;
+  /* 超长账户名可任意折行，避免把右侧按钮挤出卡片 */
+  overflow-wrap: anywhere;
 }
 
 .ledger-account-type {
+  /* 类型标签与按钮不参与收缩，名称过长时只折行名称 */
+  flex: none;
   font-size: 9.5px;
   letter-spacing: 0.08em;
   color: var(--muted);
+}
+
+.ledger-account-head button {
+  flex: none;
 }
 
 .ledger-mini {
@@ -830,11 +841,16 @@
 }
 
 .ledger-flows-head b {
+  min-width: 0;
   font-size: 13px;
   font-weight: 500;
+  /* 超长账户名可任意折行，避免撑破固定宽度的弹窗 */
+  overflow-wrap: anywhere;
 }
 
 .ledger-flows-head .dim {
+  /* 笔数标签不参与收缩，只让名称折行 */
+  flex: none;
   margin-left: auto;
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
@@ -907,6 +923,8 @@
   gap: 8px;
   margin-top: auto;
   padding: 6px 2px 2px;
+  /* 吸底条补不透明页面底色（与 .shell 的 --void 一致），避免下方卡片从按钮间隙透出 */
+  background: var(--void);
 }
 
 .ledger-account-export button {

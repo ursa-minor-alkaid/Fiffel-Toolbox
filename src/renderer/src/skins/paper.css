@@ -211,8 +211,10 @@ html[data-skin='paper'] {
   color: #221d17;
 }
 
-/* 所有外框与内阴影一律清零，边界只交给暖墨线 */
-[data-skin='paper'] .preview {
+/* 所有外框与内阴影一律清零，边界只交给暖墨线；透明光晕变量仍会留下模糊阴影 */
+[data-skin='paper'] .preview,
+[data-skin='paper'] .empty-mark,
+[data-skin='paper'] .ledger-chip-drop {
   box-shadow: none;
 }
 
@@ -236,6 +238,16 @@ html[data-skin='paper'] {
 [data-skin='paper'] .context-menu,
 [data-skin='paper'] .skin-menu {
   border-color: var(--paper-line-edge);
+}
+
+/* 换肤菜单当前皮肤：用重墨线与淡朱砂底标出选中项 */
+[data-skin='paper'] .skin-menu-item.active {
+  border-color: var(--paper-line-strong);
+  background: rgba(181, 70, 58, 0.08);
+}
+
+[data-skin='paper'] .skin-menu-item.active .skin-menu-name {
+  color: var(--pink-hot);
 }
 
 /* 弹窗加一道内缩细线，像古籍版框的「双边」，不借阴影也能立在最上层 */
@@ -416,6 +428,7 @@ html[data-skin='paper'] {
   height: 7px;
   margin-left: 2px;
   background: var(--pink);
+  animation: none; /* 静态小朱印，取消基础规则的光标 blink */
 }
 
 [data-skin='paper'] .sidebar-toggle {
@@ -454,4 +467,25 @@ html[data-skin='paper'] {
   font-family: var(--font-heading);
   font-size: 11px;
   letter-spacing: 0.32em;
+}
+
+/* ---------- 插件：纸本压平与暖墨发丝线 ---------- */
+/* 记账标签删除徽标与落点指示条压平 */
+[data-skin='paper'] .ledger-chip-x,
+[data-skin='paper'] .ledger-chip-drop {
+  border-radius: 0;
+}
+
+/* 表情格子被插件固定为 4px 圆角，纸本一律压平 */
+[data-skin='paper'] .prompt-emoji-cell {
+  border-radius: 0 !important;
+}
+
+/* 表情触发器边框与同排输入框统一为暖墨线 */
+[data-skin='paper'] .prompt-emoji-trigger {
+  border-color: var(--paper-line-edge) !important;
+}
+
+[data-skin='paper'] .prompt-emoji-trigger:hover:not(:disabled) {
+  border-color: rgba(58, 52, 44, 0.62) !important;
 }

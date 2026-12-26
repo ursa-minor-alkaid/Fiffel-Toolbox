@@ -74,7 +74,8 @@
   --field-bg-2: rgba(255, 255, 255, 0.3);
   --placeholder: #a1a19a;
   --nav-accent: transparent;
-  --nav-active-bg: rgba(255, 255, 255, 0.64);
+  /* 白底叠白底几乎看不见选中，改用中性浅墨底保证表格行、列表项与图标格可见 */
+  --nav-active-bg: rgba(27, 27, 25, 0.07);
   --nav-hover-bg: rgba(255, 255, 255, 0.3);
   --nav-hover-border: transparent;
   --nav-active-bar: 0 5px 18px rgba(27, 27, 25, 0.08);
@@ -420,6 +421,17 @@
   backdrop-filter: var(--glass-blur-sm);
 }
 
+/* 基础 th:hover 同权重被后加载的皮肤规则压掉，补回可排序表头悬停反馈 */
+[data-skin='whirl'] th:hover {
+  background: var(--glass-3);
+  color: var(--cream);
+}
+
+/* --nav-accent 透明时选中行左侧竖条消失，改用中性墨色 */
+[data-skin='whirl'] tbody tr.selected td:first-child {
+  box-shadow: inset 3px 0 0 rgba(27, 27, 25, 0.55);
+}
+
 [data-skin='whirl'] input,
 [data-skin='whirl'] select,
 [data-skin='whirl'] textarea {
@@ -442,7 +454,7 @@
 [data-skin='whirl'] textarea:focus {
   border: 0;
   background: rgba(255, 255, 255, 0.72);
-  box-shadow: inset 0 0 0 1px rgba(27, 27, 25, 0.24), 0 10px 26px rgba(27, 27, 25, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(27, 27, 25, 0.48), 0 10px 26px rgba(27, 27, 25, 0.1);
 }
 
 /* 面板与浮层：面积越大模糊越深，保证玻璃质感与层次区分 */
@@ -459,6 +471,18 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), var(--glass-shadow-lg);
   -webkit-backdrop-filter: var(--glass-blur-lg);
   backdrop-filter: var(--glass-blur-lg);
+}
+
+/* 分组抽屉与拖动副本原本只有半透明面板底，补玻璃/不透明底避免透出下层文字 */
+[data-skin='whirl'] .app-rail-sheet {
+  background: var(--glass-4);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+[data-skin='whirl'] .app-drag-ghost,
+[data-skin='whirl'] .app-group-drag-ghost {
+  background: #f6f6f3;
 }
 
 [data-skin='whirl'] .context-menu,
@@ -503,6 +527,11 @@
   backdrop-filter: var(--glass-blur-sm);
 }
 
+/* --bd 为 0 时空状态装饰框不可见，单独恢复 1px 细线 */
+[data-skin='whirl'] .empty-mark {
+  border-width: 1px;
+}
+
 [data-skin='whirl'] .list-item {
   padding-right: 10px;
 }
@@ -513,7 +542,7 @@
 [data-skin='whirl'] select:focus-visible,
 [data-skin='whirl'] textarea:focus-visible,
 [data-skin='whirl'] .nav-item:focus-visible {
-  outline: 1px solid rgba(27, 27, 25, 0.36);
+  outline: 1px solid rgba(27, 27, 25, 0.72);
   outline-offset: 2px;
 }
 
@@ -583,6 +612,41 @@
   border-color: #3d3d3a;
 }
 
+/* 上面的 1px 边框会把最小化图标多出顶边，压回单根细横线 */
+[data-skin='whirl'] .titlebar-glyph.minimize {
+  border-width: 0 0 1px;
+}
+
 [data-skin='whirl'] button.titlebar-btn.close:hover:not(:disabled) .titlebar-glyph {
   border-color: currentColor;
+}
+
+/* ---------- 插件界面 ---------- */
+
+/* emoji 面板补齐旋白玻璃材质，避免 44% 透明无边框让下方表单透出 */
+[data-skin='whirl'] .prompt-emoji-panel {
+  border: 0;
+  background: var(--glass-4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), var(--glass-shadow-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  backdrop-filter: var(--glass-blur-lg);
+}
+
+/* 插件以 !important 压掉了全局玻璃，按同表单输入框取值用 !important 压回 */
+[data-skin='whirl'] .prompt-emoji-trigger {
+  background: var(--glass-2) !important;
+  box-shadow: inset 0 0 0 1px rgba(27, 27, 25, 0.14), var(--glass-shadow-sm) !important;
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+}
+
+[data-skin='whirl'] .prompt-emoji-trigger:hover:not(:disabled),
+[data-skin='whirl'] .prompt-emoji-trigger:active:not(:disabled) {
+  background: var(--glass-3) !important;
+  box-shadow: inset 0 0 0 1px rgba(27, 27, 25, 0.2), var(--glass-shadow-sm) !important;
+}
+
+/* 撤销条原为 54% 透明底会透出下方账目，改为叠近白后的不透明等效色 */
+[data-skin='whirl'] .ledger-undo {
+  background: #f0f0ec;
 }

@@ -21,7 +21,7 @@
   --cream: #0c1f30;
   --muted: #7d98b0;
   --red: #dd3a2f;
-  --green: #54c7f0;
+  --green: #0e7ea6;
   --screen: #eaf3fb;
   --inset: #c3dbf2;
   --logo-shadow: transparent;
@@ -77,7 +77,7 @@
   --primary-edge: #1467d8;
   --field-bg: rgba(255, 255, 255, 0.62);
   --field-bg-2: rgba(255, 255, 255, 0.5);
-  --placeholder: #9db4c8;
+  --placeholder: #6f8ba3;
 
   --nav-accent: #1467d8;
   --nav-active-bg: rgba(20, 103, 216, 0.1);
@@ -201,8 +201,8 @@
   border-radius: 0;
 }
 
-/* 冰霜：按钮直角硬边，悬停填充钴蓝 */
-[data-skin='frost'] button:not(.ghost):not(.webapp-restore):hover:not(:disabled) {
+/* 冰霜：按钮直角硬边，悬停填充钴蓝；排除自带悬停态的组件，避免压掉其悬停反馈与可读性 */
+[data-skin='frost'] button:not(.ghost):not(.webapp-restore):not(.primary):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.titlebar-btn):not(.app-rail-trigger):not(.ledger-danger):not(.ledger-row-del):hover:not(:disabled) {
   background: #1467d8;
   border-color: #1467d8;
   color: #ffffff;
@@ -219,16 +219,20 @@
   border-color: rgba(20, 103, 216, 0.24);
 }
 
-/* 冰霜：表头做成细线标签条 */
+/* 冰霜：表头做成细线标签条；吸顶表头用叠加面板底色后的不透明等效色，避免滚动时透出叠字 */
 [data-skin='frost'] th {
-  background: rgba(255, 255, 255, 0.5);
+  background: #fafcfe;
   border-bottom: 1px solid rgba(15, 42, 66, 0.2);
   color: #7d98b0;
 }
 
 [data-skin='frost'] th:hover {
   color: #1467d8;
-  background: rgba(255, 255, 255, 0.78);
+  background: #fdfefe;
+}
+
+[data-skin='frost'] .list-pane-head {
+  background: #fbfdfe;
 }
 
 /* 冰霜：导航项使用直角与玻璃底，竖条由基类 tone 提供 */
@@ -271,6 +275,11 @@
   padding-right: 10px;
 }
 
+/* 冰霜：右侧内边距收窄到 10px，圆点外移留出约 4px 间隙 */
+[data-skin='frost'] .list-item::after {
+  right: 2px;
+}
+
 [data-skin='frost'] .titlebar {
   border-bottom-width: 1px;
   -webkit-backdrop-filter: blur(14px) saturate(1.12);
@@ -285,4 +294,9 @@
 [data-skin='frost'] .titlebar-glyph.close,
 [data-skin='frost'] .titlebar-glyph.minimize {
   border-color: #1467d8;
+}
+
+/* 冰霜：记账撤销条用面板底上的不透明等效色，避免下方账目透出重影 */
+[data-skin='frost'] .ledger-undo {
+  background: #dae9f7;
 }
