@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-label="Fiffel 总览：应用外壳、五个插件与七套皮肤">
+  <defs>
+    <style>
+      .title { font: 700 24px "Segoe UI", "Microsoft YaHei", sans-serif; fill: #111; }
+      .sub { font: 400 13px "Segoe UI", "Microsoft YaHei", sans-serif; fill: #6b6b6b; }
+      .h { font: 600 14px "Segoe UI", "Microsoft YaHei", sans-serif; fill: #111; }
+      .item { font: 400 13px "Segoe UI", "Microsoft YaHei", sans-serif; fill: #333; }
+      .desc { font: 400 11px "Segoe UI", "Microsoft YaHei", sans-serif; fill: #777; }
+      .mono { font: 500 12px "Cascadia Code", Consolas, monospace; fill: #555; }
+      .foot { font: 400 12px "Segoe UI", "Microsoft YaHei", sans-serif; fill: #6b6b6b; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="960" height="440" rx="0" fill="#f8f8f8"/>
+  <rect x="0.5" y="0.5" width="959" height="439" fill="none" stroke="#e2e2e2"/>
+
+  <text x="48" y="52" class="title">Fiffel 桌面工具箱</text>
+  <text x="48" y="72" class="sub">本地优先 · 插件化外壳 · 七套皮肤 · 无云同步</text>
+
+  <!-- Shell -->
+  <rect x="48" y="96" width="250" height="286" fill="#ffffff" stroke="#dcdcdc"/>
+  <text x="64" y="122" class="h">应用外壳</text>
+  <line x1="64" y1="132" x2="282" y2="132" stroke="#ececec"/>
+  <text x="64" y="156" class="item">无边框窗口 · 自绘标题栏</text>
+  <text x="64" y="184" class="item">托盘 · 单实例 · 开机自启</text>
+  <text x="64" y="212" class="item">托盘显示 / 重启 / 退出</text>
+  <text x="64" y="240" class="item">页面式设置（4 类）</text>
+  <text x="64" y="268" class="item">本地 JSON 存储 · 原子写入</text>
+  <text x="64" y="296" class="item">safeStorage 密钥加密</text>
+  <text x="64" y="324" class="item">插件宿主动态发现</text>
+  <text x="64" y="352" class="desc">PluginContext · ErrorBoundary 隔离</text>
+
+  <!-- Plugins -->
+  <rect x="322" y="96" width="330" height="286" fill="#ffffff" stroke="#dcdcdc"/>
+  <text x="338" y="122" class="h">五个插件</text>
+  <line x1="338" y1="132" x2="636" y2="132" stroke="#ececec"/>
+
+  <rect x="338" y="142" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
+  <text x="350" y="158" class="item">记账</text>
+  <text x="446" y="158" class="mono">ledger</text>
+  <text x="350" y="174" class="desc">四币种账本 · 大额账本 · 多格式导出</text>
+
+  <rect x="338" y="186" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
+  <text x="350" y="202" class="item">提示词</text>
+  <text x="446" y="202" class="mono">prompt-vault</text>
+  <text x="350" y="218" class="desc">提示词仓库 · 搜索 · 拖拽排序 · 种子提示词</text>
+
+  <rect x="338" y="230" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
+  <text x="350" y="246" class="item">API 配置</text>
+  <text x="446" y="246" class="mono">api-vault</text>
+  <text x="350" y="262" class="desc">API 信息与密钥保险箱 · 系统加密 · 导出</text>
+
+  <rect x="338" y="274" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
+  <text x="350" y="290" class="item">Inbox 管理</text>
+  <text x="446" y="290" class="mono">inbox-manager</text>
+  <text x="350" y="306" class="desc">inbox 文件夹搜索 · Everything 优先 · 降级扫描</text>
+
+  <rect x="338" y="318" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
+  <text x="350" y="334" class="item">HTML Hub</text>
+  <text x="446" y="334" class="mono">webapp</text>
+  <text x="350" y="350" class="desc">本地 HTML 面板 · tbx:// 协议 · 存储注入</text>
+
+  <!-- Skins -->
+  <rect x="676" y="96" width="236" height="286" fill="#ffffff" stroke="#dcdcdc"/>
+  <text x="692" y="122" class="h">七套皮肤</text>
+  <line x1="692" y1="132" x2="896" y2="132" stroke="#ececec"/>
+
+  <rect x="692" y="146" width="16" height="16" fill="#f8f8f8" stroke="#8c8c8c"/>
+  <text x="718" y="159" class="item">素白</text><text x="786" y="159" class="mono">plain · 默认</text>
+
+  <rect x="692" y="178" width="16" height="16" fill="#030805" stroke="#7dffb0"/>
+  <text x="718" y="191" class="item">终端绿</text><text x="790" y="191" class="mono">terminal</text>
+
+  <rect x="692" y="210" width="16" height="16" fill="#06070c" stroke="#e6a09b"/>
+  <text x="718" y="223" class="item">深空</text><text x="778" y="223" class="mono">cosmos</text>
+
+  <rect x="692" y="242" width="16" height="16" fill="#d8e8f6" stroke="#1467d8"/>
+  <text x="718" y="255" class="item">冰霜</text><text x="778" y="255" class="mono">frost</text>
+
+  <rect x="692" y="274" width="16" height="16" fill="#f5f1e7" stroke="#33525f"/>
+  <text x="718" y="287" class="item">纸本</text><text x="778" y="287" class="mono">paper</text>
+
+  <rect x="692" y="306" width="16" height="16" fill="#f1f1ee" stroke="#1b1b19"/>
+  <text x="718" y="319" class="item">旋白</text><text x="778" y="319" class="mono">whirl</text>
+
+  <rect x="692" y="338" width="16" height="16" fill="#f3ecdc" stroke="#2f6f7e"/>
+  <text x="718" y="351" class="item">牧场</text><text x="790" y="351" class="mono">pasture</text>
+
+  <line x1="48" y1="406" x2="912" y2="406" stroke="#e2e2e2"/>
+  <text x="48" y="426" class="foot">所有数据保存在本机 %APPDATA%/Fiffel · 无云同步 · Electron 33 · React 18 · TypeScript</text>
+</svg>
