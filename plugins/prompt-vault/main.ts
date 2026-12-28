@@ -32,6 +32,11 @@ interface LegacyVault {
 
 const STORE_KEY = 'prompts'
 
+/** 全局导入导出的提示词载荷，只包含提示词本身 */
+interface PortablePromptData {
+  prompts: PromptEntry[]
+}
+
 /** 随程序分发的 Cherry Studio 提示词种子，首次启动时合并一次 */
 interface SeedFile {
   version?: number
@@ -145,7 +150,12 @@ const mod: PluginMainModule = {
     name: '提示词',
     icon: 'file-text',
     description: '集中保存提示词，支持搜索、拖动排序、复制与导出',
-    version: '0.5.1'
+    version: '0.3.0',
+    portability: {
+      export: 'portableExport',
+      import: 'portableImport',
+      description: '导出与恢复全部提示词'
+    }
   },
 
   handlers: {
@@ -231,6 +241,72 @@ const mod: PluginMainModule = {
         { name: 'Markdown', extensions: ['md'] }
       ])
       return { savedTo: saved, promptCount: prompts.length }
+    },
+
+    /** 全局数据导出：返回全部提示词的纯数据副本，保留原顺序 */
+    async portableExport(_args, ctx): Promise<PortablePromptData> {
+      const prompts = await readPrompts(ctx)
+      return { prompts: prompts.map((prompt) => ({ ...prompt, tags: [...prompt.tags] })) }
+    },
+
+    /** 全局导入：整库覆盖提示词，保留本机初始化标记，不重新合并种子提示词 */
+    async portableImport(args, ctx): Promise<PortablePromptData> {
+      const payload = (args ?? {}) as { prompts?: unknown }
+      if (
+        !payload ||
+        typeof payload !== 'object' ||
+        Array.isArray(payload) ||
+        !Array.isArray(payload.prompts)
+      ) {
+        throw new Error('导入数据格式不正确：缺少 prompts 数组')
+      }
+      const seen = new Set<string>()
+      const prompts: PromptEntry[] = []
+      for (const item of payload.prompts) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+          throw new Error('导入数据格式不正确：提示词条目不是对象')
+        }
+        const entry = item as Record<string, unknown>
+        if (typeof entry.id !== 'string' || !entry.id.trim()) {
+          throw new Error('导入数据格式不正确：提示词缺少 id')
+        }
+        if (seen.has(entry.id)) {
+          throw new Error(`导入数据格式不正确：提示词 id 重复（${entry.id}）`)
+        }
+        if (
+          typeof entry.title !== 'string' ||
+          typeof entry.emoji !== 'string' ||
+          !Array.isArray(entry.tags) ||
+          typeof entry.updatedDate !== 'string' ||
+          typeof entry.version !== 'string' ||
+          typeof entry.content !== 'string' ||
+          typeof entry.updatedAt !== 'number' ||
+          !Number.isFinite(entry.updatedAt)
+        ) {
+          throw new Error('导入数据格式不正确：提示词字段缺失或类型错误')
+        }
+        seen.add(entry.id)
+        prompts.push(
+          normalize({
+            id: entry.id,
+            title: entry.title as string,
+            emoji: entry.emoji as string,
+            tags: entry.tags as unknown[],
+            updatedDate: entry.updatedDate as string,
+            version: entry.version as string,
+            content: entry.content as string,
+            updatedAt: entry.updatedAt as number
+          })
+        )
+      }
+      const stored = await ctx.storage.get<StoredPromptState>(STORE_KEY, { prompts: [] })
+      // 种子版本取本机记录与当前程序版本的较大值，避免导入后再次合并种子提示词
+      const seedVersion = Math.max(
+        typeof stored.seedVersion === 'number' ? stored.seedVersion : 0,
+        SEED_VERSION
+      )
+      await ctx.storage.set(STORE_KEY, { prompts, legacyImported: true, seedVersion })
+      return { prompts }
     }
   }
 }

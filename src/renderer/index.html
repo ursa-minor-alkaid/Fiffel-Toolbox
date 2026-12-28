@@ -19,6 +19,9 @@
         document.documentElement.dataset.skin = stored
         document.documentElement.dataset.reduceMotion =
           localStorage.getItem('fiffel:reduce-motion') === '1' ? '1' : '0'
+        var density = localStorage.getItem('fiffel:density')
+        document.documentElement.dataset.density =
+          density === 'compact' || density === 'loose' ? density : 'normal'
       } catch (e) {}
     </script>
     <style>

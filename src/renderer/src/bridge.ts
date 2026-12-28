@@ -1,6 +1,9 @@
 import type {
   AppInfo,
   AppSettings,
+  DataExportResult,
+  DataImportPreview,
+  DataImportResult,
   LoginItemState,
   PluginManifest,
   StorageEntry
@@ -23,6 +26,9 @@ declare global {
       openUserDataDir(): Promise<void>
       storageUsage(): Promise<StorageEntry[]>
       appInfo(): Promise<AppInfo>
+      exportData(pluginIds: string[]): Promise<DataExportResult | null>
+      previewDataImport(): Promise<DataImportPreview | null>
+      applyDataImport(filePath: string, pluginIds: string[]): Promise<DataImportResult>
       platform: NodeJS.Platform
       getPathForFile(file: File): string
     }

@@ -176,12 +176,12 @@
 }
 
 [data-skin='whirl'] .nav {
-  gap: 6px;
+  gap: max(0px, calc(6px + var(--density-nav-gap-delta)));
   margin-top: 8px;
 }
 
 [data-skin='whirl'] .nav-item {
-  padding: 5px 9px;
+  padding: max(1px, calc(5px + var(--density-nav-pad-delta))) 9px;
   border: 0;
   border-radius: 12px;
   --tile-radius: 10px;

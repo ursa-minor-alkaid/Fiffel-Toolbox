@@ -28,6 +28,21 @@ interface LegacyVault {
 
 const STORE_KEY = 'apis'
 
+/** 全局导入导出的 API 配置载荷，不含密钥密文与明文 */
+interface PortableApiEntry {
+  id: string
+  name: string
+  provider: string
+  baseUrl: string
+  models: string[]
+  note: string
+  updatedAt: number
+}
+
+interface PortableApiData {
+  apis: PortableApiEntry[]
+}
+
 const now = (): number => Date.now()
 
 const newId = (prefix: string): string =>
@@ -77,6 +92,19 @@ async function writeApis(ctx: PluginContext, apis: ApiEntry[]): Promise<void> {
   await ctx.storage.set(STORE_KEY, { apis, legacyImported: true })
 }
 
+/** 导出与导入回传都用同一套纯配置字段，不含密钥 */
+function toPortableApi(api: ApiEntry): PortableApiEntry {
+  return {
+    id: api.id,
+    name: api.name,
+    provider: api.provider,
+    baseUrl: api.baseUrl,
+    models: [...api.models],
+    note: api.note,
+    updatedAt: api.updatedAt
+  }
+}
+
 function maskKey(secret: string): string {
   if (!secret) return ''
   // 短密钥全遮蔽：9 位密钥遮罩后仍暴露 8 位，等同于泄露明文
@@ -122,7 +150,12 @@ const mod: PluginMainModule = {
     name: 'API 配置',
     icon: 'key-round',
     description: '保存 API 配置与密钥，支持一键导出',
-    version: '0.2.0'
+    version: '0.2.0',
+    portability: {
+      export: 'portableExport',
+      import: 'portableImport',
+      description: '导出与恢复 API 配置，密钥不随数据迁移'
+    }
   },
 
   handlers: {
@@ -239,6 +272,67 @@ const mod: PluginMainModule = {
         { name: 'Markdown', extensions: ['md'] }
       ])
       return { savedTo: saved, apiCount: apis.length, decryptFailed }
+    },
+
+    /** 全局数据导出：只输出配置字段，密钥属于本机绑定内容不导出 */
+    async portableExport(_args, ctx): Promise<PortableApiData> {
+      const apis = await readApis(ctx)
+      return { apis: apis.map(toPortableApi) }
+    },
+
+    /** 全局导入：整库覆盖 API 配置，密钥一律清空，保留本机旧库迁移标记 */
+    async portableImport(args, ctx): Promise<PortableApiData> {
+      const payload = (args ?? {}) as { apis?: unknown }
+      if (
+        !payload ||
+        typeof payload !== 'object' ||
+        Array.isArray(payload) ||
+        !Array.isArray(payload.apis)
+      ) {
+        throw new Error('导入数据格式不正确：缺少 apis 数组')
+      }
+      const seen = new Set<string>()
+      const apis: ApiEntry[] = []
+      for (const item of payload.apis) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+          throw new Error('导入数据格式不正确：API 条目不是对象')
+        }
+        const entry = item as Record<string, unknown>
+        if (typeof entry.id !== 'string' || !entry.id.trim()) {
+          throw new Error('导入数据格式不正确：API 配置缺少 id')
+        }
+        if (seen.has(entry.id)) {
+          throw new Error(`导入数据格式不正确：API 配置 id 重复（${entry.id}）`)
+        }
+        if (
+          typeof entry.name !== 'string' ||
+          typeof entry.provider !== 'string' ||
+          typeof entry.baseUrl !== 'string' ||
+          typeof entry.note !== 'string' ||
+          !Array.isArray(entry.models) ||
+          entry.models.some((value) => typeof value !== 'string') ||
+          typeof entry.updatedAt !== 'number' ||
+          !Number.isFinite(entry.updatedAt)
+        ) {
+          throw new Error('导入数据格式不正确：API 配置字段缺失或类型错误')
+        }
+        seen.add(entry.id)
+        apis.push({
+          id: entry.id,
+          name: entry.name as string,
+          provider: entry.provider as string,
+          baseUrl: entry.baseUrl as string,
+          models: [...(entry.models as string[])],
+          // 密钥属于本机绑定内容，导入时一律置空，读取与解密逻辑按无密钥处理
+          keyCipher: '',
+          note: entry.note as string,
+          updatedAt: entry.updatedAt as number
+        })
+      }
+      const stored = await ctx.storage.get<StoredApiState>(STORE_KEY, { apis: [] })
+      // 保留本机已完成的旧库迁移标记；首次使用也视为已初始化，避免导入后再从旧合并仓库迁移
+      await ctx.storage.set(STORE_KEY, { apis, legacyImported: stored.legacyImported ?? true })
+      return { apis: apis.map(toPortableApi) }
     }
   }
 }

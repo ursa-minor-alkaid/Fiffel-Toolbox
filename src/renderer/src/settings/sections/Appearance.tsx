@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import {
+  readDensity,
   readReduceMotion,
   readSidebarLaunch,
+  setDensity,
   setReduceMotion,
   writeSidebarLaunch,
+  type Density,
   type SidebarLaunch
 } from '../../prefs'
 import { SKINS, type SkinId } from '../../skins'
@@ -19,6 +22,12 @@ const SIDEBAR_LAUNCH_OPTIONS: SegmentedOption<SidebarLaunch>[] = [
   { value: 'remember', label: '记住上次' },
   { value: 'expanded', label: '总是展开' },
   { value: 'collapsed', label: '总是收起' }
+]
+
+const DENSITY_OPTIONS: SegmentedOption<Density>[] = [
+  { value: 'compact', label: '紧凑' },
+  { value: 'normal', label: '普通' },
+  { value: 'loose', label: '宽松' }
 ]
 
 /** 根据缩略图底色亮度选线条墨色，保证每种皮肤下都可见 */
@@ -47,6 +56,7 @@ export default function Appearance({
 }: AppearanceSectionProps): JSX.Element {
   const [reduceMotion, setReduceMotionState] = useState<boolean>(readReduceMotion)
   const [sidebarLaunch, setSidebarLaunchState] = useState<SidebarLaunch>(readSidebarLaunch)
+  const [density, setDensityState] = useState<Density>(readDensity)
 
   const changeReduceMotion = (enabled: boolean): void => {
     setReduceMotion(enabled)
@@ -56,6 +66,11 @@ export default function Appearance({
   const changeSidebarLaunch = (value: SidebarLaunch): void => {
     writeSidebarLaunch(value)
     setSidebarLaunchState(value)
+  }
+
+  const changeDensity = (value: Density): void => {
+    setDensity(value)
+    setDensityState(value)
   }
 
   return (
@@ -154,6 +169,21 @@ export default function Appearance({
               options={SIDEBAR_LAUNCH_OPTIONS}
               onChange={changeSidebarLaunch}
               ariaLabel="侧边栏启动状态"
+            />
+          </span>
+        </div>
+        <span className="set-divider" aria-hidden="true" />
+        <div className="set-row">
+          <span className="set-row-text">
+            <span className="set-row-title">紧凑程度</span>
+            <span className="set-row-desc">调整设置页行间距与侧边栏插件按钮间距，默认普通</span>
+          </span>
+          <span className="set-row-control">
+            <Segmented
+              value={density}
+              options={DENSITY_OPTIONS}
+              onChange={changeDensity}
+              ariaLabel="紧凑程度"
             />
           </span>
         </div>

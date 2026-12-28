@@ -12,11 +12,46 @@ interface InboxRow {
   pinned: boolean
 }
 
+interface ExcludedRow {
+  path: string
+  drive: string
+  name: string
+  reason: string
+}
+
 interface SearchResult {
   rows: InboxRow[]
   source: 'everything' | 'fallback'
   message: string
   esPath: string
+  esError?: 'ipc' | 'missing' | 'other' | 'timeout'
+  esCode?: number
+  canStartEverything?: boolean
+  excluded?: ExcludedRow[]
+  excludeEnabled?: boolean
+}
+
+interface ExportResult {
+  ok: boolean
+  path: string | null
+  count: number
+  message: string
+}
+
+interface DiagnoseResult {
+  ok: boolean
+  esPath: string
+  version: string
+  message: string
+  code?: number
+  kind?: 'ipc' | 'other' | 'timeout'
+  canStartEverything?: boolean
+}
+
+interface StartEverythingResult {
+  ok: boolean
+  path?: string
+  message: string
 }
 
 interface Entry {
@@ -46,11 +81,23 @@ export default function InboxView(): JSX.Element {
   const [showSettings, setShowSettings] = useState(false)
   const [esPath, setEsPath] = useState('')
   const [roots, setRoots] = useState('')
+  const [exportDir, setExportDir] = useState('')
+  const [excludeEnabled, setExcludeEnabled] = useState(true)
+  const [excluded, setExcluded] = useState<ExcludedRow[]>([])
+  const [excludedRuleOn, setExcludedRuleOn] = useState(false)
+  const [showExcluded, setShowExcluded] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [diag, setDiag] = useState('')
   const [esPathUsed, setEsPathUsed] = useState('')
   const [noteTarget, setNoteTarget] = useState<InboxRow | null>(null)
   const [noteDraft, setNoteDraft] = useState('')
   const [menu, setMenu] = useState<{ path: string; x: number; y: number } | null>(null)
+  const [esError, setEsError] = useState<'ipc' | 'missing' | 'other' | 'timeout' | ''>('')
+  const [canStartEverything, setCanStartEverything] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const [waitSeconds, setWaitSeconds] = useState(0)
+  const pollTimer = useRef<number | null>(null)
+  const probing = useRef(false)
   const statQueue = useRef<Set<string>>(new Set())
 
   const runSearch = useCallback(async () => {
@@ -64,6 +111,10 @@ export default function InboxView(): JSX.Element {
       setSource(result.source)
       setMessage(result.message)
       setEsPathUsed(result.esPath ?? '')
+      setEsError(result.esError ?? '')
+      setCanStartEverything(Boolean(result.canStartEverything))
+      setExcluded(result.excluded ?? [])
+      setExcludedRuleOn(Boolean(result.excludeEnabled))
       void fillStats(result.rows)
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err))
@@ -72,6 +123,11 @@ export default function InboxView(): JSX.Element {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exact, invoke])
+
+  const runSearchRef = useRef(runSearch)
+  useEffect(() => {
+    runSearchRef.current = runSearch
+  }, [runSearch])
 
   const fillStats = useCallback(
     async (list: InboxRow[]) => {
@@ -101,12 +157,18 @@ export default function InboxView(): JSX.Element {
 
   const loadSettings = useCallback(async (): Promise<void> => {
     try {
-      const settings = await invoke<{ exactMatch: boolean; esPath: string; extraRoots: string[] }>(
-        'getSettings'
-      )
+      const settings = await invoke<{
+        exactMatch: boolean
+        esPath: string
+        extraRoots: string[]
+        exportDir: string
+        excludeEnabled: boolean
+      }>('getSettings')
       setExact(settings.exactMatch)
       setEsPath(settings.esPath)
       setRoots(settings.extraRoots.join('\n'))
+      setExportDir(settings.exportDir ?? '')
+      setExcludeEnabled(settings.excludeEnabled !== false)
       setLoadError('')
     } catch (err) {
       setLoadError(errorText(err))
@@ -182,29 +244,148 @@ export default function InboxView(): JSX.Element {
 
   const runDiagnose = async (): Promise<void> => {
     try {
-      const result = await invoke<{ ok: boolean; esPath: string; message: string }>('diagnose')
+      const result = await invoke<DiagnoseResult>('diagnose')
       setDiag(`${result.ok ? '✓' : '✗'} ${result.message}${result.esPath ? `（${result.esPath}）` : ''}`)
       if (result.esPath) setEsPath(result.esPath)
+      setCanStartEverything(Boolean(result.canStartEverything))
+      if (result.ok) {
+        setEsError('')
+        if (esError) void runSearchRef.current()
+      } else if (result.kind === 'ipc') {
+        setEsError('ipc')
+      }
     } catch (err) {
       setDiag(`✗ ${errorText(err)}`)
     }
   }
 
-  const saveSettings = async (): Promise<void> => {
+  const stopPolling = useCallback((): void => {
+    if (pollTimer.current !== null) {
+      window.clearInterval(pollTimer.current)
+      pollTimer.current = null
+    }
+  }, [])
+
+  useEffect(() => stopPolling, [stopPolling])
+
+  const checkEverythingReady = async (): Promise<void> => {
+    if (probing.current) return
+    probing.current = true
+    try {
+      const result = await invoke<DiagnoseResult>('diagnose')
+      if (!result.ok) return
+      stopPolling()
+      setStarting(false)
+      setWaitSeconds(0)
+      setEsError('')
+      setDiag(`${result.message}${result.esPath ? `（${result.esPath}）` : ''}`)
+      if (result.esPath) setEsPath(result.esPath)
+      void runSearchRef.current()
+    } catch {
+      /* 轮询单次失败继续等待 */
+    } finally {
+      probing.current = false
+    }
+  }
+
+  const startEverything = async (): Promise<void> => {
+    setStarting(true)
+    setWaitSeconds(0)
+    try {
+      const result = await invoke<StartEverythingResult>('startEverything')
+      if (!result.ok) {
+        setStarting(false)
+        setMessage(result.message)
+        return
+      }
+      setMessage('已启动 Everything 客户端，等待索引就绪…')
+      let elapsed = 0
+      stopPolling()
+      pollTimer.current = window.setInterval(() => {
+        elapsed += 5
+        setWaitSeconds(elapsed)
+        if (elapsed >= 180) {
+          stopPolling()
+          setStarting(false)
+          setMessage('Everything 客户端已启动但索引仍未就绪，请稍后点「刷新」重试。')
+          return
+        }
+        void checkEverythingReady()
+      }, 5000)
+    } catch (err) {
+      setStarting(false)
+      setMessage(errorText(err))
+    }
+  }
+
+  const persistSettings = async (
+    patch: {
+      esPath?: string
+      exactMatch?: boolean
+      extraRoots?: string[]
+      exportDir?: string
+      excludeEnabled?: boolean
+    } = {}
+  ): Promise<boolean> => {
     try {
       await invoke('setSettings', {
-        esPath,
-        exactMatch: exact,
-        extraRoots: roots
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter(Boolean)
+        esPath: patch.esPath ?? esPath,
+        exactMatch: patch.exactMatch ?? exact,
+        extraRoots:
+          patch.extraRoots ??
+          roots
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean),
+        exportDir: (patch.exportDir ?? exportDir).trim(),
+        excludeEnabled: patch.excludeEnabled ?? excludeEnabled
       })
-      setShowSettings(false)
-      void runSearch()
+      return true
+    } catch (err) {
+      setMessage(errorText(err))
+      return false
+    }
+  }
+
+  const browseExportDir = async (): Promise<void> => {
+    try {
+      const dir = await invoke<string | null>('pickExportDir')
+      if (dir) {
+        setExportDir(dir)
+        await persistSettings({ exportDir: dir })
+      }
     } catch (err) {
       setMessage(errorText(err))
     }
+  }
+
+  const toggleExclude = async (next: boolean): Promise<void> => {
+    setExcludeEnabled(next)
+    if (await persistSettings({ excludeEnabled: next })) void runSearch()
+  }
+
+  const exportVisible = async (): Promise<void> => {
+    const paths = visible.map((row) => row.path)
+    setExporting(true)
+    try {
+      const result = await invoke<ExportResult>('exportMarkdown', { paths })
+      if (result.ok) {
+        const filtered = filter.trim() ? '（当前为关键字过滤后的结果）' : ''
+        setMessage(`已导出 ${result.count} 条 → ${result.path ?? ''}${filtered}`)
+      } else {
+        setMessage(result.message)
+      }
+    } catch (err) {
+      setMessage(errorText(err))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const saveSettings = async (): Promise<void> => {
+    if (!(await persistSettings())) return
+    setShowSettings(false)
+    void runSearch()
   }
 
   const header = (key: SortKey, label: string): JSX.Element => (
@@ -223,6 +404,7 @@ export default function InboxView(): JSX.Element {
   )
 
   const selectedRow = rows.find((row) => row.path === selected)
+  const showStart = esError === 'ipc' && canStartEverything
 
   return (
     <>
@@ -245,6 +427,9 @@ export default function InboxView(): JSX.Element {
           style={{ maxWidth: 260 }}
           onChange={(e) => setFilter(e.target.value)}
         />
+        <button className="ghost" onClick={() => void exportVisible()} disabled={exporting}>
+          {exporting ? '导出中…' : '导出列表'}
+        </button>
         <div className="spacer" />
         <button className="ghost" onClick={() => setShowSettings((v) => !v)}>
           设置
@@ -288,7 +473,18 @@ export default function InboxView(): JSX.Element {
         </div>
       )}
 
-      {message && <div className="banner">{message}</div>}
+      {(message || showStart) && (
+        <div className="banner row">
+          {message && <span>{message}</span>}
+          {showStart && (
+            <button className="ghost" onClick={() => void startEverything()} disabled={starting}>
+              {starting
+                ? `等待 Everything 索引就绪（已等待 ${waitSeconds} 秒）…`
+                : '启动 Everything 客户端'}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="content">
         <div className="split">
@@ -344,6 +540,19 @@ export default function InboxView(): JSX.Element {
                 {rows.length ? '过滤后没有匹配项' : '没有找到 inbox 文件夹'}
               </div>
             )}
+            {showExcluded && excludedRuleOn && (
+              <div style={{ padding: '10px 12px', borderTop: '1px solid var(--cyan-deep)' }}>
+                <div className="dim" style={{ marginBottom: 6 }}>
+                  以下项由排除规则隐藏，不参与统计与导出
+                </div>
+                {excluded.map((item) => (
+                  <div className="row" key={item.path} style={{ gap: 10, padding: '2px 0' }}>
+                    <span className="mono">{item.path}</span>
+                    <span className="dim">{item.reason}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="preview">
@@ -394,6 +603,39 @@ export default function InboxView(): JSX.Element {
         </div>
       </div>
 
+      <div className="banner info" style={{ marginTop: 10 }}>
+        <div className="row" style={{ gap: 8 }}>
+          <span className="dim">导出目录</span>
+          <input
+            value={exportDir}
+            style={{ flex: 1 }}
+            onChange={(e) => setExportDir(e.target.value)}
+            onBlur={() => void persistSettings()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void persistSettings()
+              }
+            }}
+            placeholder="未设置"
+          />
+          <button className="ghost small" onClick={() => void browseExportDir()}>
+            浏览…
+          </button>
+          <label className="row" style={{ gap: 6 }}>
+            <input
+              type="checkbox"
+              checked={excludeEnabled}
+              style={{ width: 'auto' }}
+              onChange={(e) => void toggleExclude(e.target.checked)}
+            />
+            <span className="dim">启用排除规则</span>
+            <span className="dim">{excludeEnabled ? '已启用' : '已关闭'}</span>
+          </label>
+        </div>
+        <span className="dim">导出时直接写入该目录，不弹窗。</span>
+      </div>
+
       {menu && (
         <>
           <div className="menu-backdrop" onClick={() => setMenu(null)} onContextMenu={(e) => e.preventDefault()} />
@@ -442,6 +684,17 @@ export default function InboxView(): JSX.Element {
         <span>
           共 {rows.length} 个 · 显示 {visible.length}
         </span>
+        <button
+          className={`ghost small${showExcluded ? ' is-on' : ''}`}
+          disabled={!excludedRuleOn || !excluded.length}
+          onClick={() => setShowExcluded((v) => !v)}
+        >
+          {!excludedRuleOn
+            ? '排除规则已关闭'
+            : excluded.length
+              ? `已排除 ${excluded.length} 项`
+              : '无排除项'}
+        </button>
         <span className={source === 'everything' ? 'dot-ok' : 'dot-warn'}>
           {source === 'everything' ? '索引来源：Everything' : '索引来源：目录遍历（降级）'}
         </span>

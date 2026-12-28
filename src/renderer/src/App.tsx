@@ -20,9 +20,11 @@ import SettingsPage from './settings/SettingsPage'
 import { DEFAULT_SECTION, type SectionId, SETTINGS_SECTIONS } from './settings/categories'
 import {
   prefersReducedMotion,
+  readDensity,
   readHiddenPlugins,
   readReduceMotion,
   readSidebarLaunch,
+  setDensity,
   setReduceMotion,
   writeHiddenPlugins
 } from './prefs'
@@ -195,6 +197,7 @@ export default function App(): JSX.Element {
 
   useEffect(() => {
     setReduceMotion(readReduceMotion())
+    setDensity(readDensity())
   }, [])
 
   useEffect(() => {

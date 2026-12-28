@@ -26,6 +26,27 @@ export interface StorageOp {
   value?: string
 }
 
+/** 全局导入导出的应用登记：不含本机文件路径与缺失状态 */
+interface PortableApp {
+  id: string
+  name: string
+  addedAt: number
+  groupId: string
+}
+
+interface PortableGroup {
+  id: string
+  name: string
+  collapsed: boolean
+}
+
+/** 全局导入导出的 HTML Hub 数据，应用注入的 localStorage 单独放在 appData */
+interface PortableWebappData {
+  apps: PortableApp[]
+  groups: PortableGroup[]
+  appData: Record<string, Record<string, string>>
+}
+
 const APP_NAMESPACE = 'apps'
 const GROUP_NAMESPACE = 'groups'
 
@@ -524,7 +545,7 @@ const mod: PluginMainModule = {
     name: 'HTML Hub',
     icon: 'app-window',
     description: '为没有后端的 HTML 页面提供本地存储与运行面板',
-    version: '0.2.0',
+    version: '0.4.0',
     protocols: [
       {
         scheme: 'tbx',
@@ -534,7 +555,12 @@ const mod: PluginMainModule = {
         corsEnabled: true,
         stream: true
       }
-    ]
+    ],
+    portability: {
+      export: 'portableExport',
+      import: 'portableImport',
+      description: '导出与恢复应用列表、分组与应用存储数据，不含本机文件路径'
+    }
   },
 
   protocolHandlers: {
@@ -846,6 +872,158 @@ const mod: PluginMainModule = {
     /** 恢复默认存储数据目录 */
     async resetStorage(_args, ctx): Promise<StorageInfo> {
       return switchStorageDir(ctx, defaultStorageDir(ctx))
+    },
+
+    /** 全局数据导出：只导出应用登记、分组与注入数据，不含文件路径与本机存储目录 */
+    async portableExport(_args, ctx): Promise<PortableWebappData> {
+      const apps = await readApps(ctx)
+      const groups = await storedGroups(ctx)
+      const appData: Record<string, Record<string, string>> = {}
+      for (const app of apps) {
+        appData[app.id] = await readAppData(ctx, app)
+      }
+      return {
+        apps: apps.map((app) => ({
+          id: app.id,
+          name: app.name,
+          addedAt: app.addedAt,
+          groupId: app.groupId ?? ''
+        })),
+        groups: groups.map((group) => ({
+          id: group.id,
+          name: group.name,
+          collapsed: group.collapsed
+        })),
+        appData
+      }
+    },
+
+    /**
+     * 全局导入：整库覆盖应用登记、分组与注入数据。
+     * 导出载荷不含本机路径：同 id 沿用本机现有 file/dir，新 id 置空并按缺失文件显示，需用户在本机重新指定文件。
+     */
+    async portableImport(args, ctx): Promise<{ appCount: number; groupCount: number }> {
+      // 导入前先读取本机当前登记，建立 id -> 本机路径 映射；读取失败按无本机应用处理
+      const localPaths = new Map<string, { file: string; dir: string }>()
+      try {
+        for (const app of await storedApps(ctx)) {
+          localPaths.set(app.id, {
+            file: typeof app.file === 'string' ? app.file : '',
+            dir: typeof app.dir === 'string' ? app.dir : ''
+          })
+        }
+      } catch {
+        /* 本机登记损坏时不影响导入，全部按新 id 处理 */
+      }
+      const payload = (args ?? {}) as { apps?: unknown; groups?: unknown; appData?: unknown }
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        throw new Error('导入数据格式不正确：载荷不是对象')
+      }
+      if (!Array.isArray(payload.apps)) throw new Error('导入数据格式不正确：缺少 apps 数组')
+      if (!Array.isArray(payload.groups)) throw new Error('导入数据格式不正确：缺少 groups 数组')
+      if (
+        payload.appData !== undefined &&
+        (!payload.appData || typeof payload.appData !== 'object' || Array.isArray(payload.appData))
+      ) {
+        throw new Error('导入数据格式不正确：appData 不是键值对象')
+      }
+      const dataMap = (payload.appData ?? {}) as Record<string, unknown>
+
+      const appIds = new Set<string>()
+      const apps: Omit<WebApp, 'missing'>[] = []
+      for (const item of payload.apps) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+          throw new Error('导入数据格式不正确：应用条目不是对象')
+        }
+        const record = item as Record<string, unknown>
+        const id = record.id
+        const name = record.name
+        const addedAt = record.addedAt
+        const groupId = record.groupId
+        if (
+          typeof id !== 'string' ||
+          !id ||
+          /[\\/:*?"<>|]/.test(id) ||
+          id === '.' ||
+          id === '..'
+        ) {
+          throw new Error('导入数据格式不正确：应用标识不合法')
+        }
+        if (appIds.has(id)) throw new Error(`导入数据格式不正确：应用 id 重复（${id}）`)
+        if (typeof name !== 'string') throw new Error('导入数据格式不正确：应用缺少名称')
+        if (typeof addedAt !== 'number' || !Number.isFinite(addedAt)) {
+          throw new Error('导入数据格式不正确：应用缺少添加时间')
+        }
+        if (groupId !== undefined && typeof groupId !== 'string') {
+          throw new Error('导入数据格式不正确：应用分组字段不正确')
+        }
+        appIds.add(id)
+        // 同 id 沿用本机路径，新 id 置空，由 readApps 的 fs.access 判为缺失文件
+        const local = localPaths.get(id)
+        apps.push({
+          id,
+          name,
+          file: local ? local.file : '',
+          dir: local ? local.dir : '',
+          addedAt,
+          groupId: typeof groupId === 'string' ? groupId : ''
+        })
+      }
+
+      const groupIds = new Set<string>()
+      const groups: AppGroup[] = []
+      for (const item of payload.groups) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+          throw new Error('导入数据格式不正确：分组条目不是对象')
+        }
+        const record = item as Record<string, unknown>
+        const id = record.id
+        const name = record.name
+        const collapsed = record.collapsed
+        if (typeof id !== 'string' || !id) throw new Error('导入数据格式不正确：分组缺少 id')
+        if (groupIds.has(id)) throw new Error(`导入数据格式不正确：分组 id 重复（${id}）`)
+        if (typeof name !== 'string') throw new Error('导入数据格式不正确：分组缺少名称')
+        if (collapsed !== undefined && typeof collapsed !== 'boolean') {
+          throw new Error('导入数据格式不正确：分组折叠状态不正确')
+        }
+        groupIds.add(id)
+        groups.push({ id, name, collapsed: collapsed === true })
+      }
+
+      const appData: Record<string, Record<string, string>> = {}
+      for (const app of apps) {
+        const raw = dataMap[app.id]
+        if (raw === undefined) {
+          // 载荷里没有该应用的注入数据时按空处理
+          appData[app.id] = {}
+          continue
+        }
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          throw new Error('导入数据格式不正确：应用数据不是键值对象')
+        }
+        const entries: Record<string, string> = {}
+        for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+          if (typeof value !== 'string') {
+            throw new Error('导入数据格式不正确：应用数据值不是字符串')
+          }
+          entries[key] = value
+        }
+        appData[app.id] = entries
+      }
+
+      // 全部校验通过后再写盘；数据目录取本机当前配置，绝不从载荷读取路径
+      const dir = await resolveStorageDir(ctx)
+      for (const app of apps) {
+        await serialize(app.id, async () => {
+          // 本机多出来的旧应用数据文件保留，不在这里删除
+          await writeDataFile(dir, app, appData[app.id] ?? {})
+          // 清掉旧版存在插件键值里的注入数据，避免文件缺失时回退到旧值
+          await ctx.storage.set(dataKey(app.id), {})
+        })
+      }
+      await ctx.storage.set(APP_NAMESPACE, apps)
+      await ctx.storage.set(GROUP_NAMESPACE, groups)
+      return { appCount: apps.length, groupCount: groups.length }
     }
   }
 }

@@ -23,7 +23,7 @@
   <text x="64" y="156" class="item">无边框窗口 · 自绘标题栏</text>
   <text x="64" y="184" class="item">托盘 · 单实例 · 开机自启</text>
   <text x="64" y="212" class="item">托盘显示 / 重启 / 退出</text>
-  <text x="64" y="240" class="item">页面式设置（4 类）</text>
+  <text x="64" y="240" class="item">页面式设置（5 类）</text>
   <text x="64" y="268" class="item">本地 JSON 存储 · 原子写入</text>
   <text x="64" y="296" class="item">safeStorage 密钥加密</text>
   <text x="64" y="324" class="item">插件宿主动态发现</text>
@@ -52,7 +52,7 @@
   <rect x="338" y="274" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
   <text x="350" y="290" class="item">Inbox 管理</text>
   <text x="446" y="290" class="mono">inbox-manager</text>
-  <text x="350" y="306" class="desc">inbox 文件夹搜索 · Everything 优先 · 降级扫描</text>
+  <text x="350" y="306" class="desc">inbox 搜索 · Everything 优先 · 导出 · 排除规则</text>
 
   <rect x="338" y="318" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
   <text x="350" y="334" class="item">HTML Hub</text>

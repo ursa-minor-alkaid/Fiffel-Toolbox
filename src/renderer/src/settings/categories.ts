@@ -1,5 +1,5 @@
 /** 设置页分类：顺序即左侧导航顺序 */
-export type SectionId = 'appearance' | 'general' | 'tools' | 'about'
+export type SectionId = 'appearance' | 'general' | 'tools' | 'data' | 'about'
 
 export interface SettingsSection {
   id: SectionId
@@ -11,7 +11,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     id: 'appearance',
     label: '外观',
-    description: '切换界面皮肤，调整动效与侧边栏启动状态'
+    description: '切换界面皮肤，调整紧凑程度、动效与侧边栏启动状态'
   },
   {
     id: 'general',
@@ -24,9 +24,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     description: '控制侧边栏中工具的显示与排列顺序'
   },
   {
+    id: 'data',
+    label: '数据',
+    description: '查看数据目录与存储占用，导入导出插件数据'
+  },
+  {
     id: 'about',
-    label: '数据与关于',
-    description: '查看应用版本、运行环境与本地存储占用'
+    label: '关于',
+    description: '查看应用版本、运行环境与许可证'
   }
 ]
 

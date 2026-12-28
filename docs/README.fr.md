@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-3fb950">
+  <img alt="version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="7 skins" src="https://img.shields.io/badge/skins-7-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -25,7 +25,7 @@ Philosophie et maintenance (en chinois) : [项目思想](项目思想.md) · [�
 | Comptabilité (`ledger`) | Comptabilité simple en quatre devises (CNY / EUR / USD / GBP) : soldes de comptes, catégories à deux niveaux, étiquettes, récapitulatifs par mois / semaine ISO / intervalle personnalisé, instantanés de taux historiques, registre séparé des grosses dépenses, sauvegarde et restauration complètes, export CSV / Markdown / XLSX | `plugins/ledger/main.ts` |
 | Invites (`prompt-vault`) | Bibliothèque d'invites : titre, emoji, étiquettes, date de mise à jour, version et corps, avec recherche, réordonnancement par glisser-déposer, copie en un clic, export Markdown / JSON, invites intégrées Cherry Studio et migration de l'ancienne version | `plugins/prompt-vault/main.ts` |
 | Configuration d'API (`api-vault`) | Conserve nom, fournisseur, URL de base, liste de modèles et notes ; les clés d'API sont chiffrées via `safeStorage` du système, avec affichage / copie / masquage et export Markdown / JSON | `plugins/api-vault/main.ts` |
-| Gestion d'Inbox (`inbox-manager`) | Recherche tous les dossiers nommés inbox sur la machine, en priorité avec `es.exe` d'Everything et en repli par parcours de répertoires ; filtrage, statistiques de fichiers et d'espace, aperçu, ouverture, épinglage et notes | `plugins/inbox-manager/main.ts` |
+| Gestion d'Inbox (`inbox-manager`) | Recherche tous les dossiers nommés inbox sur la machine, en priorité avec `es.exe` d'Everything et en repli par parcours de répertoires ; filtrage, statistiques de fichiers et d'espace, aperçu, ouverture, épinglage et notes ; export en un clic de la liste courante vers un dossier fixe au format Markdown, et règles d'exclusion intégrées masquant par défaut les chemins système, de dépendances, de cache et temporaires, désactivables sous la liste avec affichage des éléments exclus et du motif | `plugins/inbox-manager/main.ts` |
 | HTML Hub (`webapp`) | Enregistre des fichiers ou dossiers HTML locaux et les sert via le protocole personnalisé `tbx://` avec un shim de persistance `localStorage` injecté ; groupes, réordonnancement, aperçu immersif, rechargement automatique, journaux de console et gestion du stockage | `plugins/webapp/main.ts` |
 
 ### Thèmes
@@ -45,7 +45,7 @@ Philosophie et maintenance (en chinois) : [项目思想](项目思想.md) · [�
 - **Enveloppe** : fenêtre sans cadre, barre de titre personnalisée, instance unique, icône de notification (afficher, redémarrer, quitter), démarrage à la connexion, comportement de fermeture configurable (réduire dans le bac par défaut) et migration unique depuis l'ancien dossier de données `toolbox`.
 - **Hôte de greffons** : le processus principal découvre `plugins/*/main.ts`, le rendu charge `plugins/*/view.tsx` ; les greffons accèdent au stockage JSON par espace de noms, au chiffrement du système, aux commandes externes, aux boîtes de dialogue et à l'ouverture de chemins via `PluginContext` ; chaque vue est isolée par un ErrorBoundary.
 - **Stockage local** : les données des greffons résident dans `data/*.json` du dossier de données utilisateur, avec des écritures sérialisées et atomiques ; les fichiers corrompus sont sauvegardés avant l'arrêt des lectures et écritures ; les clés d'API utilisent `safeStorage` et l'enregistrement est refusé si le chiffrement est indisponible.
-- **Réglages** : les réglages en pages remplacent la zone principale et couvrent Apparence (thème, mouvement réduit, état de la barre latérale au démarrage), Général (démarrage à la connexion, comportement de fermeture, redémarrage), Outils (visibilité des greffons et réinitialisation de l'ordre) et Données et à propos (versions, environnements, espace utilisé, licence).
+- **Réglages** : les réglages en pages remplacent la zone principale et couvrent Apparence (thème, densité, mouvement réduit, état de la barre latérale au démarrage), Général (démarrage à la connexion, comportement de fermeture, redémarrage), Outils (visibilité des greffons et réinitialisation de l'ordre), Données (dossier de données, espace utilisé, et import/export global des données des greffons avec sélection par greffon et sauvegarde automatique avant écrasement) et À propos (versions, environnements, licence).
 
 ## Arborescence
 
@@ -97,8 +97,8 @@ Fiffel/
 - Construction : `npm run build`, sortie dans `out/`
 - Vérification de types : `npm run typecheck`
 - Lancement rapide Windows : double-cliquer sur `launch-fiffel.vbs` ; le script construit d'abord puis démarre sans fenêtre de console.
-- Empaquetage : lancer le script local `node scripts/build-exe.mjs` (ni le script ni sa sortie ne sont versionnés), qui produit `dist/Fiffel/Fiffel.exe` et `dist/Fiffel-0.1.0-win-x64.zip`.
-- Dossier de données : `%APPDATA%/Fiffel` ; son espace utilisé et son ouverture se trouvent dans Réglages > Données et à propos.
+- Empaquetage : lancer le script local `node scripts/build-exe.mjs` (ni le script ni sa sortie ne sont versionnés), qui produit `dist/Fiffel/Fiffel.exe` et `dist/Fiffel-0.2.0-win-x64.zip`.
+- Dossier de données : `%APPDATA%/Fiffel` ; son espace utilisé et son ouverture se trouvent dans Réglages > Données.
 
 ## Dépendances
 

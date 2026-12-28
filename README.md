@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-3fb950">
+  <img alt="version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="7 skins" src="https://img.shields.io/badge/skins-7-f59e0b">
   <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -25,7 +25,7 @@ Project rationale and maintenance notes (Chinese): [项目思想](docs/项目思
 | Ledger (`ledger`) | Four-currency (CNY / EUR / USD / GBP) single-entry bookkeeping: account balances, two-level categories, tags, monthly / ISO-week / custom-range summaries, historical rate snapshots, a separate large-expense ledger, full backup and restore, and CSV / Markdown / XLSX export | `plugins/ledger/main.ts` |
 | Prompts (`prompt-vault`) | A central prompt library: title, emoji, tags, updated date, version and body, with search, drag-to-reorder, one-click copy, Markdown / JSON export, built-in Cherry Studio seed prompts and legacy migration | `plugins/prompt-vault/main.ts` |
 | API Vault (`api-vault`) | Stores API name, provider, base URL, model list and notes; API keys are encrypted with the OS `safeStorage`, with reveal / copy / masking and Markdown / JSON export | `plugins/api-vault/main.ts` |
-| Inbox Manager (`inbox-manager`) | Finds every folder named inbox on the machine, preferring Everything's `es.exe` and falling back to directory scanning; supports filtering, file and size statistics, preview, open, pin and notes | `plugins/inbox-manager/main.ts` |
+| Inbox Manager (`inbox-manager`) | Finds every folder named inbox on the machine, preferring Everything's `es.exe` and falling back to directory scanning; supports filtering, file and size statistics, preview, open, pin and notes; exports the current list in one click to a fixed directory as Markdown, and hides system, dependency, cache and temporary paths via built-in exclusion rules that can be switched off, with excluded items and hit reasons viewable | `plugins/inbox-manager/main.ts` |
 | HTML Hub (`webapp`) | Registers local HTML files or directories and serves them over the custom `tbx://` protocol with an injected `localStorage` persistence shim; supports groups, drag-to-reorder, immersive preview, auto-reload on file changes, console logs and storage management | `plugins/webapp/main.ts` |
 
 ### Skins
@@ -45,7 +45,7 @@ Project rationale and maintenance notes (Chinese): [项目思想](docs/项目思
 - **Shell**: frameless window, custom title bar, single-instance lock, tray (show, restart, quit), launch at login, configurable close action (minimize to tray by default), and a one-time migration from the legacy `toolbox` user-data directory.
 - **Plugin host**: the main process discovers `plugins/*/main.ts`, while the renderer loads `plugins/*/view.tsx`; plugins reach namespaced JSON storage, OS encryption, external commands, file dialogs and path opening through `PluginContext`; each plugin view is isolated by an ErrorBoundary.
 - **Local storage**: plugin data lives in `data/*.json` under the user-data directory with serialized, atomic writes; corrupt files are backed up before reads and writes stop; API keys use the OS `safeStorage` and saving is refused when encryption is unavailable.
-- **Settings**: the page-based settings view replaces the main area and covers Appearance (skin, reduced motion, sidebar launch state), General (launch at login, close action, restart app), Tools (plugin visibility and order reset) and Data & About (versions, runtimes, storage usage, license).
+- **Settings**: the page-based settings view replaces the main area and covers Appearance (skin, density, reduced motion, sidebar launch state), General (launch at login, close action, restart app), Tools (plugin visibility and order reset), Data (data directory, storage usage, and global import/export of plugin data with per-plugin toggles and automatic backup before overwrite) and About (versions, runtimes, license).
 
 ## Layout
 
@@ -97,8 +97,8 @@ Fiffel/
 - Build: `npm run build`, output in `out/`
 - Type check: `npm run typecheck`
 - Windows quick launch: double-click `launch-fiffel.vbs`; it builds first and then starts the app without a console window.
-- Packaging: run the local script `node scripts/build-exe.mjs` (neither the script nor its output is committed), producing `dist/Fiffel/Fiffel.exe` and `dist/Fiffel-0.1.0-win-x64.zip`.
-- User data directory: `%APPDATA%/Fiffel`; inspect usage and open it from Settings under Data & About.
+- Packaging: run the local script `node scripts/build-exe.mjs` (neither the script nor its output is committed), producing `dist/Fiffel/Fiffel.exe` and `dist/Fiffel-0.2.0-win-x64.zip`.
+- User data directory: `%APPDATA%/Fiffel`; inspect usage and open it from Settings under Data.
 
 ## Dependencies
 

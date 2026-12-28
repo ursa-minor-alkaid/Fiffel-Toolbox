@@ -38,7 +38,7 @@
   justify-content: flex-start;
   flex: 0 0 auto;
   gap: 8px;
-  height: 32px;
+  height: max(24px, calc(32px + var(--density-nav-height-delta)));
   margin: 0;
   padding: 0 8px;
   color: var(--cream);
@@ -165,8 +165,8 @@
 /* ---------- 设置分组与行 ---------- */
 
 .settings .set-group {
-  margin: 0 0 16px;
-  padding: 16px 14px;
+  margin: 0 0 max(8px, calc(16px + var(--density-group-delta)));
+  padding: max(8px, calc(16px + var(--density-group-delta))) 14px;
   background: var(--panel-2);
   border: var(--bd) solid var(--hairline);
   border-radius: var(--radius-lg);
@@ -183,7 +183,7 @@
   flex-wrap: wrap;
   gap: 16px;
   min-height: 32px;
-  padding: 8px 2px;
+  padding: max(2px, calc(8px + var(--density-row-delta))) 2px;
 }
 
 .settings .set-row-text {
@@ -235,7 +235,7 @@
 }
 
 .settings .set-note + .set-group {
-  margin-top: 16px;
+  margin-top: max(8px, calc(16px + var(--density-group-delta)));
 }
 
 .settings .set-empty {

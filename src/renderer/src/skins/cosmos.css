@@ -373,7 +373,7 @@
 
 /* 导航项只留左侧指示线，条目本身保持暗底 */
 [data-skin='cosmos'] .nav {
-  gap: 2px;
+  gap: max(0px, calc(2px + var(--density-nav-gap-delta)));
   margin-top: 2px;
 }
 

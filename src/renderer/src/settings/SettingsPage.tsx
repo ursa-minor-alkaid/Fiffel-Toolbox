@@ -1,4 +1,4 @@
-import { Blocks, Info, Palette, SlidersHorizontal } from 'lucide-react'
+import { Blocks, Database, Info, Palette, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { PluginManifest } from '../../../shared/types'
 import type { SkinId } from '../skins'
@@ -6,6 +6,7 @@ import { SETTINGS_SECTIONS, type SectionId } from './categories'
 import Appearance from './sections/Appearance'
 import General from './sections/General'
 import Tools from './sections/Tools'
+import Data from './sections/Data'
 import About from './sections/About'
 
 export interface SettingsPageProps {
@@ -23,6 +24,7 @@ const NAV_ICONS: Record<SectionId, LucideIcon> = {
   appearance: Palette,
   general: SlidersHorizontal,
   tools: Blocks,
+  data: Database,
   about: Info
 }
 
@@ -78,6 +80,7 @@ export default function SettingsPage({
               onResetOrder={onResetOrder}
             />
           )}
+          {current.id === 'data' && <Data plugins={plugins} />}
           {current.id === 'about' && <About />}
         </section>
       </div>

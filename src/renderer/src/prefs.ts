@@ -6,11 +6,17 @@
 /** 启动时侧栏的初始状态：记住上次，或固定展开 / 收起 */
 export type SidebarLaunch = 'remember' | 'expanded' | 'collapsed'
 
+/** 界面紧凑程度：紧凑 / 普通 / 宽松 */
+export type Density = 'compact' | 'normal' | 'loose'
+
 export const REDUCE_MOTION_KEY = 'fiffel:reduce-motion'
 export const SIDEBAR_LAUNCH_KEY = 'fiffel:sidebar-launch'
 export const HIDDEN_PLUGINS_KEY = 'fiffel:hidden-plugins'
+export const DENSITY_KEY = 'fiffel:density'
+export const PORTABLE_PLUGINS_KEY = 'fiffel:portable-plugins'
 
 const SIDEBAR_LAUNCH_VALUES: SidebarLaunch[] = ['remember', 'expanded', 'collapsed']
+const DENSITY_VALUES: Density[] = ['compact', 'normal', 'loose']
 
 function readRaw(key: string): string | null {
   try {
@@ -59,6 +65,17 @@ export function writeSidebarLaunch(value: SidebarLaunch): void {
   writeRaw(SIDEBAR_LAUNCH_KEY, value)
 }
 
+export function readDensity(): Density {
+  const stored = readRaw(DENSITY_KEY)
+  return DENSITY_VALUES.includes(stored as Density) ? (stored as Density) : 'normal'
+}
+
+/** 写入偏好并同步到 html 属性，密度样式读这个属性 */
+export function setDensity(value: Density): void {
+  writeRaw(DENSITY_KEY, value)
+  document.documentElement.dataset.density = value
+}
+
 export function readHiddenPlugins(): string[] {
   const raw = readRaw(HIDDEN_PLUGINS_KEY)
   if (!raw) return []
@@ -72,4 +89,20 @@ export function readHiddenPlugins(): string[] {
 
 export function writeHiddenPlugins(ids: string[]): void {
   writeRaw(HIDDEN_PLUGINS_KEY, JSON.stringify(ids))
+}
+
+/** 读取可导入导出插件的开启列表；返回 null 表示该偏好尚未设置（键不存在或内容无法解析） */
+export function readPortablePlugins(): string[] | null {
+  const raw = readRaw(PORTABLE_PLUGINS_KEY)
+  if (raw === null) return null
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : null
+  } catch {
+    return null
+  }
+}
+
+export function writePortablePlugins(ids: string[]): void {
+  writeRaw(PORTABLE_PLUGINS_KEY, JSON.stringify(ids))
 }

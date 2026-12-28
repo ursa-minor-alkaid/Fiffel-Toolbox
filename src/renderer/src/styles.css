@@ -658,7 +658,7 @@ button.titlebar-btn.close:hover:not(:disabled) {
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: max(0px, calc(8px + var(--density-nav-gap-delta)));
   margin-top: 0;
   padding-right: 2px;
   overflow-x: hidden;
@@ -671,7 +671,7 @@ button.titlebar-btn.close:hover:not(:disabled) {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 32px;
+  min-height: max(24px, calc(32px + var(--density-nav-height-delta)));
   padding: 0 8px;
   color: var(--cream);
   background: transparent;
@@ -940,7 +940,7 @@ button.titlebar-btn.close:hover:not(:disabled) {
 
 .app.is-collapsed .nav {
   align-items: stretch;
-  gap: 6px;
+  gap: max(0px, calc(6px + var(--density-nav-gap-delta)));
   margin-top: 10px;
 }
 
@@ -2780,6 +2780,32 @@ html[data-reduce-motion='1'] *::before,
 html[data-reduce-motion='1'] *::after {
   animation: none !important;
   transition: none !important;
+}
+
+/* ---------- 紧凑程度：偏好写入 html[data-density]，改变设置行距与侧边栏插件按钮间距 ---------- */
+
+:root {
+  --density-nav-gap-delta: 0px;
+  --density-nav-height-delta: 0px;
+  --density-nav-pad-delta: 0px;
+  --density-row-delta: 0px;
+  --density-group-delta: 0px;
+}
+
+html[data-density='compact'] {
+  --density-nav-gap-delta: -4px;
+  --density-nav-height-delta: -4px;
+  --density-nav-pad-delta: -2px;
+  --density-row-delta: -4px;
+  --density-group-delta: -4px;
+}
+
+html[data-density='loose'] {
+  --density-nav-gap-delta: 4px;
+  --density-nav-height-delta: 4px;
+  --density-nav-pad-delta: 2px;
+  --density-row-delta: 4px;
+  --density-group-delta: 4px;
 }
 
 /* 皮肤变量与皮肤专属样式见 ./skins/ */

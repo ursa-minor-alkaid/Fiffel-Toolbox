@@ -657,6 +657,13 @@ interface BackupData {
   exportedAt: string
 }
 
+/** 全局导入导出的整库载荷，不含任何本机路径 */
+interface PortableLedgerData {
+  txns: Txn[]
+  largeTxns: Txn[]
+  meta: Meta
+}
+
 /** 解析整库备份，字段缺失或类型异常时只保留可用数据 */
 function parseBackup(raw: unknown): BackupData {
   if (!isRecord(raw)) throw new Error('文件内容不是 JSON 对象')
@@ -1396,6 +1403,34 @@ const handlers: PluginMainModule['handlers'] = {
     }
     await ledger.replaceAll(backup.txns, backup.largeTxns, backup.meta)
     return { txnCount: backup.txns.length + backup.largeTxns.length, safetyPath }
+  },
+
+  /** 全局数据导出：整库纯数据，结构与整库备份一致，不含任何路径 */
+  async portableExport(_args, ctx): Promise<PortableLedgerData> {
+    const { txns, largeTxns, meta } = await db(ctx).snapshotState()
+    // 返回独立副本，避免主进程序列化前被后续写入改动
+    return JSON.parse(JSON.stringify({ txns, largeTxns, meta })) as PortableLedgerData
+  },
+
+  /** 全局导入：沿用整库恢复的校验、导入前备份与整库替换流程，输入为内存载荷 */
+  async portableImport(args, ctx): Promise<ImportResult> {
+    const raw = args
+    const report = validateBackupIntegrity(raw)
+    if (!report.ok) {
+      throw new Error(`备份校验未通过，已拒绝导入：${report.issues.join('；')}`)
+    }
+    const backup = parseBackup(raw)
+    const ledger = db(ctx)
+    let safetyPath: string | null = null
+    // 当前账本损坏时无法另存整库，改为在替换前把损坏文件改名保留
+    const current = await ledger.snapshotState().catch(() => null)
+    if (current) {
+      safetyPath = await writeBeforeImportBackup(ctx, current.txns, current.largeTxns, current.meta)
+    } else {
+      await renameCorruptDataFiles(ctx)
+    }
+    await ledger.replaceAll(backup.txns, backup.largeTxns, backup.meta)
+    return { txnCount: backup.txns.length + backup.largeTxns.length, safetyPath }
   }
 }
 
@@ -1405,7 +1440,12 @@ const mod: PluginMainModule = {
     name: '记账',
     icon: 'wallet',
     description: '四币种记账，支持按月与按周汇总、账户余额与多格式导出',
-    version: '0.1.0'
+    version: '0.5.0',
+    portability: {
+      export: 'portableExport',
+      import: 'portableImport',
+      description: '导出与恢复整库账本、账户、分类与汇率设置'
+    }
   },
   handlers
 }

@@ -2,6 +2,9 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
   AppInfo,
   AppSettings,
+  DataExportResult,
+  DataImportPreview,
+  DataImportResult,
   LoginItemState,
   PluginManifest,
   StorageEntry
@@ -31,6 +34,12 @@ contextBridge.exposeInMainWorld('fiffel', {
   openUserDataDir: (): Promise<void> => ipcRenderer.invoke('fiffel:open-user-data'),
   storageUsage: (): Promise<StorageEntry[]> => ipcRenderer.invoke('fiffel:storage-usage'),
   appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('fiffel:app-info'),
+  exportData: (pluginIds: string[]): Promise<DataExportResult | null> =>
+    ipcRenderer.invoke('fiffel:data-export', pluginIds),
+  previewDataImport: (): Promise<DataImportPreview | null> =>
+    ipcRenderer.invoke('fiffel:data-import-preview'),
+  applyDataImport: (filePath: string, pluginIds: string[]): Promise<DataImportResult> =>
+    ipcRenderer.invoke('fiffel:data-import-apply', { filePath, pluginIds }),
   platform: process.platform,
   getPathForFile: (file: File): string => webUtils.getPathForFile(file)
 })

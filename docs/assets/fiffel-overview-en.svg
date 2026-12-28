@@ -23,7 +23,7 @@
   <text x="64" y="156" class="item">Frameless window · custom title bar</text>
   <text x="64" y="184" class="item">Tray · single instance · login launch</text>
   <text x="64" y="212" class="item">Tray show / restart / quit</text>
-  <text x="64" y="240" class="item">Page-based settings (4 groups)</text>
+  <text x="64" y="240" class="item">Page-based settings (5 groups)</text>
   <text x="64" y="268" class="item">Local JSON store · atomic writes</text>
   <text x="64" y="296" class="item">safeStorage secret encryption</text>
   <text x="64" y="324" class="item">Dynamic plugin host discovery</text>
@@ -52,7 +52,7 @@
   <rect x="338" y="274" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
   <text x="350" y="290" class="item">Inbox Manager</text>
   <text x="446" y="290" class="mono">inbox-manager</text>
-  <text x="350" y="306" class="desc">Find inbox folders · Everything first · scan fallback</text>
+  <text x="350" y="306" class="desc">Find inbox · Everything first · export · exclude rules</text>
 
   <rect x="338" y="318" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
   <text x="350" y="334" class="item">HTML Hub</text>

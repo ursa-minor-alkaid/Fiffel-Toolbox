@@ -197,3 +197,19 @@ export function attachIpc(): void {
     return handler(args, contextFor(pluginId))
   })
 }
+
+/** 供主进程内部编排调用：校验插件与方法后以该插件的 PluginContext 执行 handler */
+export async function callPluginHandler(
+  pluginId: string,
+  method: string,
+  args: unknown
+): Promise<unknown> {
+  if (typeof pluginId !== 'string' || !pluginId) throw new Error('无效的插件 ID')
+  if (typeof method !== 'string' || !method) throw new Error('无效的方法名')
+  const plugin = registry.get(pluginId)
+  if (!plugin) throw new Error(`插件未加载: ${pluginId}`)
+  if (!Object.hasOwn(plugin.handlers, method)) throw new Error(`插件 ${pluginId} 没有方法 ${method}`)
+  const handler = plugin.handlers[method]
+  if (typeof handler !== 'function') throw new Error(`插件 ${pluginId} 没有方法 ${method}`)
+  return handler(args, contextFor(pluginId))
+}

@@ -19,6 +19,7 @@ import {
   measureStorageUsage,
   readAppInfo
 } from './app-settings'
+import { exportDataBundle, previewDataImport, applyDataImport } from './data-portability'
 import type { PluginMainModule } from '../shared/types'
 
 const WINDOW_BG = '#f8f8f8'
@@ -308,6 +309,11 @@ function assertNoArgs(args: unknown[], channel: string): void {
   if (args.length > 0) throw new Error(`${channel} 不接受参数`)
 }
 
+/** 插件 ID 列表：必须是字符串数组，且每项非空 */
+function isPluginIdList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string' && item.length > 0)
+}
+
 /** 应用级设置与系统集成通道 */
 function attachAppIpc(): void {
   ipcMain.handle('fiffel:get-app-settings', (event, ...args: unknown[]) => {
@@ -358,6 +364,29 @@ function attachAppIpc(): void {
     if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
     assertNoArgs(args, 'fiffel:app-info')
     return readAppInfo()
+  })
+
+  ipcMain.handle('fiffel:data-export', (event, pluginIds: unknown) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isPluginIdList(pluginIds)) throw new Error('插件 ID 列表必须是字符串数组，且元素不能为空')
+    return exportDataBundle(pluginIds)
+  })
+
+  ipcMain.handle('fiffel:data-import-preview', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    assertNoArgs(args, 'fiffel:data-import-preview')
+    return previewDataImport()
+  })
+
+  ipcMain.handle('fiffel:data-import-apply', (event, payload: unknown) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      throw new Error('导入参数必须是对象')
+    }
+    const { filePath, pluginIds } = payload as { filePath?: unknown; pluginIds?: unknown }
+    if (typeof filePath !== 'string' || !filePath) throw new Error('数据包路径必须是非空字符串')
+    if (!isPluginIdList(pluginIds)) throw new Error('插件 ID 列表必须是字符串数组，且元素不能为空')
+    return applyDataImport(filePath, pluginIds)
   })
 }
 
