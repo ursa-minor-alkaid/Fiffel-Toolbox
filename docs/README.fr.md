@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-3fb950">
+  <img alt="version 0.3.1" src="https://img.shields.io/badge/version-0.3.1-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="7 skins" src="https://img.shields.io/badge/skins-7-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -125,7 +125,7 @@ Fiffel/
 - Vérification de types : `npm run typecheck`
 - Modèle de greffon : copier `plugins/_template/` vers `plugins/<nouvel-id>/`, mettre à jour `plugin.json` et l'id du greffon dans `view.tsx` ; les dossiers commençant par `_` sont ignorés par la construction, les contrôles et le chargeur.
 - Lancement rapide Windows : double-cliquer sur `launch-fiffel.vbs` ; le script construit d'abord puis démarre sans fenêtre de console.
-- Empaquetage : lancer le script local `node scripts/build-exe.mjs` (ni le script ni sa sortie ne sont versionnés), qui produit `dist/Fiffel/Fiffel.exe` et `dist/Fiffel-0.3.0-win-x64.zip`.
+- Empaquetage : lancer le script local `node scripts/build-exe.mjs` (ni le script ni sa sortie ne sont versionnés), qui produit `dist/Fiffel-<version>/Fiffel.exe` et `dist/Fiffel-<version>-win-x64.zip`.
 - Dossier de données : `%APPDATA%/Fiffel` ; les données des greffons se trouvent dans `plugin-data/<id>/`, les greffons utilisateur dans `plugins/<id>/`, et leur espace utilisé s'affiche dans Réglages > Données.
 
 ## Dépendances

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1] - 2026-12-29
+
+### Added
+
+- Windows 启动脚本 `start.cmd` 与启动源探测脚本 `scripts/detect-launch.mjs`：按版本匹配与产物新鲜度在打包版、`out/` 与开发模式之间选择启动源。
+- GitHub Actions 发布工作流 `.github/workflows/release.yml`：推送 `v*` 标签或手动触发时校验标签与 `package.json` 版本一致，在 `windows-latest` 上构建并通过 electron-builder 生成 NSIS 安装包，计算 SHA256 后创建或更新 GitHub Release。
+- `package.json` 新增 `build` 字段（electron-builder 配置）：产出 `Fiffel-<version>-win-x64-setup.exe`，附带 `bin/es.exe`。
+
+### Changed
+
+- 三份 README 的打包产物路径改为占位写法，不再写死版本号。
+
 ## [0.3.0] - 2026-12-29
 
 ### Added

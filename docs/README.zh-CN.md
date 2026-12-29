@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-3fb950">
+  <img alt="version 0.3.1" src="https://img.shields.io/badge/version-0.3.1-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="7 skins" src="https://img.shields.io/badge/skins-7-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -125,7 +125,7 @@ Fiffel/
 - 类型检查：`npm run typecheck`
 - 插件模板：把 `plugins/_template/` 复制为 `plugins/<新 id>/`，修改 `plugin.json` 与 `view.tsx` 中的插件 id；下划线开头的目录不构建、不校验、不加载。
 - Windows 快速启动：双击 `launch-fiffel.vbs`，脚本会先执行构建再以无控制台窗口方式启动。
-- 打包 exe：使用本地脚本 `node scripts/build-exe.mjs`（脚本与产物不随仓库分发），生成 `dist/Fiffel/Fiffel.exe` 与 `dist/Fiffel-0.3.0-win-x64.zip`。
+- 打包 exe：使用本地脚本 `node scripts/build-exe.mjs`（脚本与产物不随仓库分发），生成 `dist/Fiffel-<version>/Fiffel.exe` 与 `dist/Fiffel-<version>-win-x64.zip`。
 - 用户数据目录：`%APPDATA%/Fiffel`，插件数据位于 `plugin-data/<id>/`，用户插件放在 `plugins/<id>/`，可在设置页「数据」中查看占用并打开。
 
 ## 依赖

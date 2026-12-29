@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-3fb950">
+  <img alt="version 0.3.1" src="https://img.shields.io/badge/version-0.3.1-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="7 skins" src="https://img.shields.io/badge/skins-7-f59e0b">
   <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -125,7 +125,7 @@ Fiffel/
 - Type check: `npm run typecheck`
 - Plugin template: copy `plugins/_template/` to `plugins/<new-id>/`, update `plugin.json` and the plugin id in `view.tsx`; directories starting with `_` are skipped by the build, checks and loader.
 - Windows quick launch: double-click `launch-fiffel.vbs`; it builds first and then starts the app without a console window.
-- Packaging: run the local script `node scripts/build-exe.mjs` (neither the script nor its output is committed), producing `dist/Fiffel/Fiffel.exe` and `dist/Fiffel-0.3.0-win-x64.zip`.
+- Packaging: run the local script `node scripts/build-exe.mjs` (neither the script nor its output is committed), producing `dist/Fiffel-<version>/Fiffel.exe` and `dist/Fiffel-<version>-win-x64.zip`.
 - User data directory: `%APPDATA%/Fiffel`; plugin data is under `plugin-data/<id>/`, user plugins are placed in `plugins/<id>/`, and usage can be inspected and opened from Settings under Data.
 
 ## Dependencies

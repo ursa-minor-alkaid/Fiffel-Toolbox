@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 版本 0.3.0，五个工具插件已入库：记账、提示词、API 配置、Inbox 管理、HTML Hub。
+- 版本 0.3.1，五个工具插件已入库：记账、提示词、API 配置、Inbox 管理、HTML Hub。
 - 七套皮肤已迁入 `plugins/<id>/`，以 `kind: 'skin'` 作为插件的一种类型；设置页分为外观、常规、工具管理、插件、数据、关于六类，默认皮肤为素白。
 - 框架与插件解耦的阶段 0 至 6 已完成：SDK 发布面、`plugin.json` 唯一声明源、构建期 CSS 作用域化与主题契约、插件数据与密钥边界、插件独立构建与运行时装卸、`utilityProcess` 进程隔离、皮肤作为插件类型。
 - 阶段 7 进行中：`scripts/check-plugins.mjs` 已接入 `npm run check:plugins` 与 `npm run check`，开发指南、接口配置与三份 README 按解耦后的结构同步，总验收按自测清单执行。

@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的标签（形如 v0.3.0，留空时取最新的 v* 标签）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      # 取回全部标签，便于手动触发时解析最新 v* 标签
+      - name: 检出代码（用于解析标签）
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 解析发布标签
+        id: tag
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="$INPUT_TAG"
+          if [ -z "$TAG" ] && [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="$GITHUB_REF_NAME"
+          fi
+          if [ -z "$TAG" ]; then
+            TAG="$(git tag --list 'v*' --sort=-v:refname | head -n 1)"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "::error::未找到 v* 标签，请先创建形如 v0.3.0 的标签后再触发发布"
+            exit 1
+          fi
+          if [[ "$TAG" != v* ]]; then
+            echo "::error::标签必须以 v 开头：$TAG"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      # 手动触发时标签可能不是当前分支的最新提交，按解析出的标签重新检出
+      - name: 检出发布标签
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 校验版本号与标签一致
+        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          TAG_VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$PKG_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::版本不一致：package.json 为 $PKG_VERSION，标签 $TAG 对应 $TAG_VERSION"
+            exit 1
+          fi
+          echo "版本一致：$TAG_VERSION"
+
+      - name: 构建应用产物
+        run: npm run build
+
+      # electron-builder 配置位于 package.json 的 build 字段，不依赖本地打包脚本
+      - name: 打包 Windows x64 安装包
+        run: npx --yes electron-builder@25.1.8 --win nsis --x64 --publish never
+
+      - name: 计算 SHA256
+        shell: pwsh
+        env:
+          TAG_VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          $exe = "dist/Fiffel-$env:TAG_VERSION-win-x64-setup.exe"
+          if (-not (Test-Path $exe)) { Write-Error "未找到安装包：$exe"; exit 1 }
+          $hash = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToLower()
+          $name = Split-Path $exe -Leaf
+          $target = (Resolve-Path $exe).Path + '.sha256'
+          [System.IO.File]::WriteAllText($target, "$hash  $name`n")
+          Write-Host "$hash  $name"
+
+      - name: 创建或更新 GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          TAG_VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          EXE="dist/Fiffel-${TAG_VERSION}-win-x64-setup.exe"
+          SHA="${EXE}.sha256"
+          if [ ! -f "$EXE" ] || [ ! -f "$SHA" ]; then
+            echo "::error::缺少发布产物：$EXE 或 $SHA"
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$EXE" "$SHA" --clobber
+          else
+            gh release create "$TAG" "$EXE" "$SHA" --title "Fiffel ${TAG_VERSION}" --generate-notes
+          fi
