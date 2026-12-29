@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { usePlugin, formatSize, formatTime } from '../../src/renderer/src/utils'
+import { usePlugin, formatSize, formatTime } from '@fiffel/sdk/renderer'
 
 interface InboxRow {
   path: string

@@ -1,4 +1,15 @@
-import type { PluginMainModule, PluginContext } from '../../src/shared/types'
+import {
+  defineHandler,
+  defineManifest,
+  definePlugin,
+  expectArray,
+  expectBoolean,
+  expectNumber,
+  expectObject,
+  expectString
+} from '@fiffel/sdk/main'
+import type { PluginContext, PluginHandler } from '@fiffel/sdk/main'
+import manifestJson from './plugin.json'
 import type {
   InboxRow,
   InboxSettings,
@@ -8,9 +19,9 @@ import type {
   ExcludedRow,
   ExportResult
 } from './types'
-import { promises as fs } from 'node:fs'
-import { spawn } from 'node:child_process'
-import path from 'node:path'
+import { basename, dirname, isAbsolute, joinPath } from '@fiffel/sdk/paths'
+
+const manifest = defineManifest(manifestJson)
 
 const ES_CANDIDATES = [
   'C:\\Program Files\\Everything\\es.exe',
@@ -95,13 +106,13 @@ export function matchExcludeRule(absPath: string): string | null {
 }
 
 /** 设置里的 esPath 只接受真实存在的 es.exe，非法时跳过并回退自动探测 */
-async function isTrustedEsPath(candidate: unknown): Promise<boolean> {
+async function isTrustedEsPath(ctx: PluginContext, candidate: unknown): Promise<boolean> {
   if (typeof candidate !== 'string' || !candidate) return false
-  if (!path.isAbsolute(candidate)) return false
-  if (path.basename(candidate).toLowerCase() !== 'es.exe') return false
+  if (!isAbsolute(candidate)) return false
+  if (basename(candidate).toLowerCase() !== 'es.exe') return false
   try {
-    const stat = await fs.stat(candidate)
-    return stat.isFile()
+    const stat = await ctx.fs.statAt(candidate)
+    return !stat.isDirectory
   } catch {
     return false
   }
@@ -110,11 +121,11 @@ async function isTrustedEsPath(candidate: unknown): Promise<boolean> {
 async function resolveEs(ctx: PluginContext): Promise<string | null> {
   const settings = await ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
   const bundled = [
-    path.join(ctx.appPath, 'bin', 'es.exe'),
-    path.join(path.dirname(process.execPath), 'bin', 'es.exe')
+    joinPath(ctx.appPath, 'bin', 'es.exe'),
+    joinPath(dirname(process.execPath), 'bin', 'es.exe')
   ]
   const candidates: string[] = []
-  if (await isTrustedEsPath(settings.esPath)) candidates.push(settings.esPath)
+  if (await isTrustedEsPath(ctx, settings.esPath)) candidates.push(settings.esPath)
   candidates.push('es.exe', ...ES_CANDIDATES, ...bundled)
   for (const candidate of candidates) {
     const probe = await ctx.exec(candidate, ['-version'], 5000)
@@ -162,22 +173,22 @@ function classifyEsFailure(
 }
 
 /** 按常见安装位置定位 Everything 客户端可执行文件，找不到返回 null */
-async function findEverythingExe(esPath: string | null): Promise<string | null> {
+async function findEverythingExe(ctx: PluginContext, esPath: string | null): Promise<string | null> {
   const candidates: string[] = []
   const programFiles = process.env['ProgramFiles']
   const programFilesX86 = process.env['ProgramFiles(x86)']
   const localAppData = process.env['LOCALAPPDATA']
-  if (programFiles) candidates.push(path.join(programFiles, 'Everything', 'Everything.exe'))
+  if (programFiles) candidates.push(joinPath(programFiles, 'Everything', 'Everything.exe'))
   if (programFilesX86) {
-    candidates.push(path.join(programFilesX86, 'Everything', 'Everything.exe'))
+    candidates.push(joinPath(programFilesX86, 'Everything', 'Everything.exe'))
   }
-  if (localAppData) candidates.push(path.join(localAppData, 'Everything', 'Everything.exe'))
-  if (esPath && path.isAbsolute(esPath)) {
-    candidates.push(path.join(path.dirname(esPath), 'Everything.exe'))
+  if (localAppData) candidates.push(joinPath(localAppData, 'Everything', 'Everything.exe'))
+  if (esPath && isAbsolute(esPath)) {
+    candidates.push(joinPath(dirname(esPath), 'Everything.exe'))
   }
   for (const candidate of candidates) {
     try {
-      await fs.access(candidate)
+      await ctx.fs.statAt(candidate)
       return candidate
     } catch {
       /* 该候选不存在，继续 */
@@ -202,22 +213,33 @@ function toRow(absolute: string, meta: MetaMap): InboxRow {
 }
 
 /** 降级扫描：递归找指定名字的目录，跳过符号链接避免成环 */
-async function deepScan(root: string, targetName: string, maxDepth = 12): Promise<string[]> {
+async function deepScan(
+  ctx: PluginContext,
+  root: string,
+  targetName: string,
+  maxDepth = 12
+): Promise<string[]> {
   const found: string[] = []
   const stack: { dir: string; depth: number }[] = [{ dir: root, depth: 0 }]
 
   while (stack.length) {
     const { dir, depth } = stack.pop()!
-    let entries
+    let names: string[]
     try {
-      entries = await fs.readdir(dir, { withFileTypes: true })
+      names = await ctx.fs.listAt(dir)
     } catch {
       continue
     }
-    for (const entry of entries) {
-      if (!entry.isDirectory()) continue
-      const full = `${dir}\\${entry.name}`
-      if (entry.name.toLowerCase() === targetName) {
+    for (const name of names) {
+      const full = `${dir}\\${name}`
+      let isDirectory = false
+      try {
+        isDirectory = (await ctx.fs.statAt(full)).isDirectory
+      } catch {
+        continue
+      }
+      if (!isDirectory) continue
+      if (name.toLowerCase() === targetName) {
         found.push(full)
         continue
       }
@@ -228,32 +250,36 @@ async function deepScan(root: string, targetName: string, maxDepth = 12): Promis
 }
 
 /** 统计文件数与总字节，单条权限错误只跳过该文件 */
-async function folderStats(target: string, maxEntries = 200_000): Promise<{ count: number; size: number }> {
+async function folderStats(
+  ctx: PluginContext,
+  target: string,
+  maxEntries = 200_000
+): Promise<{ count: number; size: number }> {
   let count = 0
   let size = 0
   const stack = [target]
 
   while (stack.length) {
     const dir = stack.pop()!
-    let entries
+    let names: string[]
     try {
-      entries = await fs.readdir(dir, { withFileTypes: true })
+      names = await ctx.fs.listAt(dir)
     } catch {
       continue
     }
-    for (const entry of entries) {
+    for (const name of names) {
       if (count >= maxEntries) return { count, size }
-      if (entry.isSymbolicLink()) continue
-      const full = `${dir}\\${entry.name}`
-      if (entry.isDirectory()) {
-        stack.push(full)
-      } else if (entry.isFile()) {
-        count += 1
-        try {
-          size += (await fs.stat(full)).size
-        } catch {
-          /* 无权访问，忽略大小 */
+      const full = `${dir}\\${name}`
+      try {
+        const info = await ctx.fs.statAt(full)
+        if (info.isDirectory) {
+          stack.push(full)
+        } else {
+          count += 1
+          size += info.size
         }
+      } catch {
+        /* 无权访问，跳过该条目 */
       }
     }
   }
@@ -279,30 +305,111 @@ function exportStamp(now = new Date()): string {
 }
 
 /** 同名已存在时依次追加 -2、-3，保留 -100 之后的毫秒回退 */
-async function uniqueExportTarget(directory: string): Promise<string> {
+async function uniqueExportTarget(ctx: PluginContext, directory: string): Promise<string> {
   const base = `inbox-list-${exportStamp()}`
   for (let index = 1; index <= 100; index += 1) {
     const name = index === 1 ? `${base}.md` : `${base}-${index}.md`
-    const target = path.join(directory, name)
+    const target = joinPath(directory, name)
     try {
-      await fs.access(target)
+      await ctx.fs.statAt(target)
     } catch {
       return target
     }
   }
-  return path.join(directory, `${base}-${Date.now()}.md`)
+  return joinPath(directory, `${base}-${Date.now()}.md`)
 }
 
-const mod: PluginMainModule = {
-  manifest: {
-    id: 'inbox-manager',
-    name: 'Inbox 管理',
-    icon: 'inbox',
-    description: '搜索本机所有名为 inbox 的文件夹，支持按内置规则排除系统与依赖目录，并把列表导出为 Markdown',
-    version: '0.2.0'
-  },
+/** 校验允许空字符串的文本字段 */
+function expectText(value: unknown, label: string): string {
+  if (typeof value !== 'string') throw new Error(`${label} 必须是字符串`)
+  return value
+}
 
-  handlers: {
+function parsePathOnly(raw: unknown, method: string): { path: string } {
+  const label = `inbox-manager.${method} 入参`
+  const input = expectObject(raw, label)
+  return { path: expectString(input.path, `${label}.path`) }
+}
+
+interface SetSettingsInput {
+  esPath?: string
+  exactMatch?: boolean
+  extraRoots?: string[]
+  exportDir?: string
+  excludeEnabled?: boolean
+}
+
+function parseSetSettingsInput(raw: unknown): SetSettingsInput {
+  const label = 'inbox-manager.setSettings 入参'
+  const input: Record<string, unknown> =
+    raw === undefined || raw === null ? {} : expectObject(raw, label)
+  const result: SetSettingsInput = {}
+  if (input.esPath !== undefined && input.esPath !== null) {
+    result.esPath = expectText(input.esPath, `${label}.esPath`)
+  }
+  if (input.exactMatch !== undefined && input.exactMatch !== null) {
+    result.exactMatch = expectBoolean(input.exactMatch, `${label}.exactMatch`)
+  }
+  if (input.extraRoots !== undefined && input.extraRoots !== null) {
+    result.extraRoots = expectArray(input.extraRoots, `${label}.extraRoots`).map(
+      (item, index) => expectText(item, `${label}.extraRoots[${index}]`)
+    )
+  }
+  if (input.exportDir !== undefined && input.exportDir !== null) {
+    result.exportDir = expectText(input.exportDir, `${label}.exportDir`)
+  }
+  if (input.excludeEnabled !== undefined && input.excludeEnabled !== null) {
+    result.excludeEnabled = expectBoolean(input.excludeEnabled, `${label}.excludeEnabled`)
+  }
+  return result
+}
+
+function parseSearchInput(raw: unknown): { exact: boolean } {
+  const label = 'inbox-manager.search 入参'
+  const input: Record<string, unknown> =
+    raw === undefined || raw === null ? {} : expectObject(raw, label)
+  return {
+    exact: input.exact === undefined ? true : expectBoolean(input.exact, `${label}.exact`)
+  }
+}
+
+function parseExportMarkdownInput(raw: unknown): { paths: string[] } {
+  const label = 'inbox-manager.exportMarkdown 入参'
+  if (raw === undefined || raw === null) return { paths: [] }
+  const input = expectObject(raw, label)
+  if (input.paths === undefined || input.paths === null) return { paths: [] }
+  const list = expectArray(input.paths, `${label}.paths`)
+  return {
+    paths: list.map((item, index) => expectText(item, `${label}.paths[${index}]`))
+  }
+}
+
+function parseListEntriesInput(raw: unknown): { path: string; limit: number } {
+  const label = 'inbox-manager.listEntries 入参'
+  const input = expectObject(raw, label)
+  const limit = input.limit === undefined ? 50 : expectNumber(input.limit, `${label}.limit`)
+  return { path: expectString(input.path, `${label}.path`), limit }
+}
+
+function parseSetNoteInput(raw: unknown): { path: string; note: string } {
+  const label = 'inbox-manager.setNote 入参'
+  const input = expectObject(raw, label)
+  return {
+    path: expectString(input.path, `${label}.path`),
+    note: expectText(input.note, `${label}.note`)
+  }
+}
+
+function parseSetPinnedInput(raw: unknown): { path: string; pinned: boolean } {
+  const label = 'inbox-manager.setPinned 入参'
+  const input = expectObject(raw, label)
+  return {
+    path: expectString(input.path, `${label}.path`),
+    pinned: expectBoolean(input.pinned, `${label}.pinned`)
+  }
+}
+
+const handlers: Record<string, PluginHandler> = {
     async diagnose(_args, ctx): Promise<DiagnoseResult> {
       const esPath = await resolveEs(ctx)
       if (!esPath) {
@@ -331,7 +438,7 @@ const mod: PluginMainModule = {
         queryElapsedMs,
         queryTimeoutMs
       )
-      const canStartEverything = Boolean(await findEverythingExe(esPath))
+      const canStartEverything = Boolean(await findEverythingExe(ctx, esPath))
       const seconds = Math.round(queryTimeoutMs / 1000)
       const message =
         failure.kind === 'ipc'
@@ -355,153 +462,146 @@ const mod: PluginMainModule = {
       return ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
     },
 
-    async setSettings(args, ctx): Promise<InboxSettings> {
-      const current = await ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
-      const input = (args ?? {}) as Record<string, unknown>
-      const rawExportDir = typeof input.exportDir === 'string' ? input.exportDir.trim() : ''
-      const exportDir = rawExportDir && path.isAbsolute(rawExportDir) ? rawExportDir : ''
-      const excludeEnabled =
-        typeof input.excludeEnabled === 'boolean'
-          ? input.excludeEnabled
-          : typeof current?.excludeEnabled === 'boolean'
-            ? current.excludeEnabled
-            : DEFAULT_SETTINGS.excludeEnabled
-      const merged: InboxSettings = {
-        esPath: typeof input.esPath === 'string' ? input.esPath : DEFAULT_SETTINGS.esPath,
-        exactMatch:
-          typeof input.exactMatch === 'boolean' ? input.exactMatch : DEFAULT_SETTINGS.exactMatch,
-        extraRoots: Array.isArray(input.extraRoots)
-          ? (input.extraRoots as string[])
-          : DEFAULT_SETTINGS.extraRoots,
-        exportDir,
-        excludeEnabled
-      }
-      await ctx.storage.set('settings', merged)
-      return merged
-    },
-
-    async search(args, ctx): Promise<SearchResult> {
-      const { exact = true } = (args ?? {}) as { exact?: boolean }
-      const meta = await ctx.storage.get<MetaMap>('meta', {})
-      const settings = await ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
-      const excludeEnabled = settings.excludeEnabled !== false
-      const seen = new Set<string>()
-      const rows: InboxRow[] = []
-      const excluded: ExcludedRow[] = []
-
-      const push = (absolute: string): void => {
-        const key = normalizeKey(absolute)
-        if (seen.has(key)) return
-        seen.add(key)
-        if (excludeEnabled) {
-          const reason = matchExcludeRule(absolute)
-          if (reason) {
-            const row = toRow(absolute, meta)
-            excluded.push({ path: row.path, drive: row.drive, name: row.name, reason })
-            return
-          }
+    setSettings: defineHandler({
+      input: parseSetSettingsInput,
+      run: async (input, ctx): Promise<InboxSettings> => {
+        const current = await ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
+        const rawExportDir = input.exportDir ? input.exportDir.trim() : ''
+        const exportDir = rawExportDir && isAbsolute(rawExportDir) ? rawExportDir : ''
+        const excludeEnabled =
+          input.excludeEnabled !== undefined
+            ? input.excludeEnabled
+            : typeof current?.excludeEnabled === 'boolean'
+              ? current.excludeEnabled
+              : DEFAULT_SETTINGS.excludeEnabled
+        const merged: InboxSettings = {
+          esPath: input.esPath ?? DEFAULT_SETTINGS.esPath,
+          exactMatch: input.exactMatch ?? DEFAULT_SETTINGS.exactMatch,
+          extraRoots: input.extraRoots ?? DEFAULT_SETTINGS.extraRoots,
+          exportDir,
+          excludeEnabled
         }
-        rows.push(toRow(absolute, meta))
+        await ctx.storage.set('settings', merged)
+        return merged
       }
+    }),
 
-      let source: 'everything' | 'fallback' = 'everything'
-      let message = ''
-      let esError: 'ipc' | 'missing' | 'other' | 'timeout' | undefined
-      let esCode: number | undefined
-      const esPath = await resolveEs(ctx)
+    search: defineHandler({
+      input: parseSearchInput,
+      run: async ({ exact }, ctx): Promise<SearchResult> => {
+        const meta = await ctx.storage.get<MetaMap>('meta', {})
+        const settings = await ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
+        const excludeEnabled = settings.excludeEnabled !== false
+        const seen = new Set<string>()
+        const rows: InboxRow[] = []
+        const excluded: ExcludedRow[] = []
 
-      if (esPath) {
-        const query = exact ? ['folder:', 'wfn:inbox'] : ['folder:', 'inbox']
-        const queryTimeoutMs = 30000
-        const queryStartedAt = Date.now()
-        const result = await ctx.exec(esPath, query, queryTimeoutMs)
-        const queryElapsedMs = Date.now() - queryStartedAt
-        if (result.code === 0) {
-          for (const line of result.stdout.split(/\r?\n/)) {
-            if (line.trim()) push(line.trim())
+        const push = (absolute: string): void => {
+          const key = normalizeKey(absolute)
+          if (seen.has(key)) return
+          seen.add(key)
+          if (excludeEnabled) {
+            const reason = matchExcludeRule(absolute)
+            if (reason) {
+              const row = toRow(absolute, meta)
+              excluded.push({ path: row.path, drive: row.drive, name: row.name, reason })
+              return
+            }
+          }
+          rows.push(toRow(absolute, meta))
+        }
+
+        let source: 'everything' | 'fallback' = 'everything'
+        let message = ''
+        let esError: 'ipc' | 'missing' | 'other' | 'timeout' | undefined
+        let esCode: number | undefined
+        const esPath = await resolveEs(ctx)
+
+        if (esPath) {
+          const query = exact ? ['folder:', 'wfn:inbox'] : ['folder:', 'inbox']
+          const queryTimeoutMs = 30000
+          const queryStartedAt = Date.now()
+          const result = await ctx.exec(esPath, query, queryTimeoutMs)
+          const queryElapsedMs = Date.now() - queryStartedAt
+          if (result.code === 0) {
+            for (const line of result.stdout.split(/\r?\n/)) {
+              if (line.trim()) push(line.trim())
+            }
+          } else {
+            source = 'fallback'
+            esCode = result.code
+            const failure = classifyEsFailure(
+              esPath,
+              result.code,
+              result.stderr ?? '',
+              result.stdout ?? '',
+              queryElapsedMs,
+              queryTimeoutMs
+            )
+            esError = failure.kind
+            const seconds = Math.round(queryTimeoutMs / 1000)
+            if (failure.kind === 'ipc') {
+              message =
+                'Everything 搜索失败：当前用户会话里没有运行 Everything 客户端（es.exe 报 Error 8，IPC 不可用）。已改用目录遍历。'
+            } else if (failure.kind === 'timeout') {
+              message = `Everything 查询超时（${seconds} 秒内没有返回），客户端可能正在建立索引。已改用目录遍历，稍后可点「刷新」重试。`
+            } else {
+              message = `Everything 搜索失败（退出码 ${result.code}${failure.detail ? `：${failure.detail}` : ''}）。已改用目录遍历。`
+            }
           }
         } else {
           source = 'fallback'
-          esCode = result.code
-          const failure = classifyEsFailure(
-            esPath,
-            result.code,
-            result.stderr ?? '',
-            result.stdout ?? '',
-            queryElapsedMs,
-            queryTimeoutMs
-          )
-          esError = failure.kind
-          const seconds = Math.round(queryTimeoutMs / 1000)
-          if (failure.kind === 'ipc') {
-            message =
-              'Everything 搜索失败：当前用户会话里没有运行 Everything 客户端（es.exe 报 Error 8，IPC 不可用）。已改用目录遍历。'
-          } else if (failure.kind === 'timeout') {
-            message = `Everything 查询超时（${seconds} 秒内没有返回），客户端可能正在建立索引。已改用目录遍历，稍后可点「刷新」重试。`
-          } else {
-            message = `Everything 搜索失败（退出码 ${result.code}${failure.detail ? `：${failure.detail}` : ''}）。已改用目录遍历。`
+          esError = 'missing'
+          message = '未找到 es.exe，已改用目录遍历。'
+        }
+
+        if (source === 'fallback') {
+          if (!settings.extraRoots.length) {
+            message += ' 未配置扫描根目录，请在设置中填写。'
+          }
+          for (const root of settings.extraRoots) {
+            for (const hit of await deepScan(ctx, root, 'inbox')) push(hit)
           }
         }
-      } else {
-        source = 'fallback'
-        esError = 'missing'
-        message = '未找到 es.exe，已改用目录遍历。'
-      }
 
-      if (source === 'fallback') {
-        if (!settings.extraRoots.length) {
-          message += ' 未配置扫描根目录，请在设置中填写。'
-        }
-        for (const root of settings.extraRoots) {
-          for (const hit of await deepScan(root, 'inbox')) push(hit)
-        }
-      }
+        await Promise.all(
+          rows.map(async (row) => {
+            try {
+              row.modified = (await ctx.fs.statAt(row.path)).mtimeMs
+            } catch {
+              row.modified = 0
+            }
+          })
+        )
 
-      await Promise.all(
-        rows.map(async (row) => {
-          try {
-            row.modified = (await fs.stat(row.path)).mtimeMs
-          } catch {
-            row.modified = 0
+        rows.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.modified - a.modified)
+        excluded.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+        if (esError) {
+          const canStartEverything = Boolean(await findEverythingExe(ctx, esPath))
+          return {
+            rows,
+            source,
+            message,
+            esPath: esPath ?? '',
+            esError,
+            ...(esCode !== undefined ? { esCode } : {}),
+            canStartEverything,
+            excluded,
+            excludeEnabled
           }
-        })
-      )
-
-      rows.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.modified - a.modified)
-      excluded.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
-      if (esError) {
-        const canStartEverything = Boolean(await findEverythingExe(esPath))
-        return {
-          rows,
-          source,
-          message,
-          esPath: esPath ?? '',
-          esError,
-          ...(esCode !== undefined ? { esCode } : {}),
-          canStartEverything,
-          excluded,
-          excludeEnabled
         }
+        return { rows, source, message, esPath: esPath ?? '', excluded, excludeEnabled }
       }
-      return { rows, source, message, esPath: esPath ?? '', excluded, excludeEnabled }
-    },
+    }),
 
     async startEverything(_args, ctx): Promise<StartEverythingResult> {
       const esPath = await resolveEs(ctx)
-      const exePath = await findEverythingExe(esPath)
+      const exePath = await findEverythingExe(ctx, esPath)
       if (!exePath) {
         return { ok: false, message: '未找到 Everything.exe，请手动启动 Everything 客户端。' }
       }
       try {
-        const child = spawn(exePath, ['-startup'], {
-          detached: true,
-          stdio: 'ignore',
-          windowsHide: true
-        })
-        child.on('error', () => {
-          /* 启动失败不阻塞当前调用 */
-        })
-        child.unref()
+        await ctx.spawn(exePath, ['-startup'])
       } catch (err) {
         const detail = err instanceof Error ? err.message : String(err)
         return { ok: false, message: `启动失败：${detail}` }
@@ -510,85 +610,116 @@ const mod: PluginMainModule = {
     },
 
     /** 把当前列表写成 Markdown 文件，写入目录只取设置里的 exportDir */
-    async exportMarkdown(args, ctx): Promise<ExportResult> {
-      const settings = await ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
-      const dir = typeof settings.exportDir === 'string' ? settings.exportDir.trim() : ''
-      if (!dir || !path.isAbsolute(dir)) {
-        return { ok: false, path: null, count: 0, message: '请先在设置中指定导出目录' }
+    exportMarkdown: defineHandler({
+      input: parseExportMarkdownInput,
+      run: async ({ paths: rawPaths }, ctx): Promise<ExportResult> => {
+        const settings = await ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
+        const dir = typeof settings.exportDir === 'string' ? settings.exportDir.trim() : ''
+        if (!dir || !isAbsolute(dir)) {
+          return { ok: false, path: null, count: 0, message: '请先在设置中指定导出目录' }
+        }
+        const paths = rawPaths.map((item) => item.trim()).filter(Boolean)
+        if (!paths.length) {
+          return { ok: false, path: null, count: 0, message: '当前列表为空，没有可导出的内容' }
+        }
+        try {
+          await ctx.fs.mkdirAt(dir)
+          const target = await uniqueExportTarget(ctx, dir)
+          await ctx.fs.writeTextAt(target, buildExportMarkdown(paths))
+          return { ok: true, path: target, count: paths.length, message: '' }
+        } catch (err) {
+          const detail = err instanceof Error ? err.message : String(err)
+          return { ok: false, path: null, count: 0, message: `导出失败：${detail}` }
+        }
       }
-      const raw = (args as { paths?: unknown } | null | undefined)?.paths
-      const paths = (Array.isArray(raw) ? raw : [])
-        .filter((item): item is string => typeof item === 'string')
-        .map((item) => item.trim())
-        .filter(Boolean)
-      if (!paths.length) {
-        return { ok: false, path: null, count: 0, message: '当前列表为空，没有可导出的内容' }
-      }
-      try {
-        await fs.mkdir(dir, { recursive: true })
-        const target = await uniqueExportTarget(dir)
-        await fs.writeFile(target, buildExportMarkdown(paths), 'utf-8')
-        return { ok: true, path: target, count: paths.length, message: '' }
-      } catch (err) {
-        const detail = err instanceof Error ? err.message : String(err)
-        return { ok: false, path: null, count: 0, message: `导出失败：${detail}` }
-      }
-    },
+    }),
 
     async pickExportDir(_args, ctx) {
       return ctx.pickDirectory()
     },
 
-    async statFolder(args) {
-      const { path: target } = (args ?? {}) as { path: string }
-      if (!target) throw new Error('缺少路径')
-      return folderStats(target)
-    },
+    statFolder: defineHandler({
+      input: (raw: unknown) => parsePathOnly(raw, 'statFolder'),
+      run: async ({ path: target }, ctx) => {
+        return folderStats(ctx, target)
+      }
+    }),
 
-    async listEntries(args) {
-      const { path: target, limit = 50 } = (args ?? {}) as { path: string; limit?: number }
-      const entries = await fs.readdir(target, { withFileTypes: true })
-      const picked = entries.slice(0, limit)
-      const items = await Promise.all(
-        picked.map(async (entry) => {
-          const full = `${target}\\${entry.name}`
-          const isDir = entry.isDirectory()
-          try {
-            const st = await fs.stat(full)
-            return { name: entry.name, isDir, size: isDir ? 0 : st.size, modified: st.mtimeMs }
-          } catch {
-            return { name: entry.name, isDir, size: 0, modified: 0 }
-          }
-        })
-      )
-      return { items, total: entries.length }
-    },
+    listEntries: defineHandler({
+      input: parseListEntriesInput,
+      run: async ({ path: target, limit }, ctx) => {
+        const names = await ctx.fs.listAt(target)
+        const picked = names.slice(0, limit)
+        const items = await Promise.all(
+          picked.map(async (name) => {
+            const full = `${target}\\${name}`
+            try {
+              const st = await ctx.fs.statAt(full)
+              return {
+                name,
+                isDir: st.isDirectory,
+                size: st.isDirectory ? 0 : st.size,
+                modified: st.mtimeMs
+              }
+            } catch {
+              return { name, isDir: false, size: 0, modified: 0 }
+            }
+          })
+        )
+        return { items, total: names.length }
+      }
+    }),
 
-    async openFolder(args, ctx) {
-      const { path: target } = (args ?? {}) as { path: string }
-      const error = await ctx.openPath(target)
-      if (error) throw new Error(error)
-      return true
-    },
+    openFolder: defineHandler({
+      input: (raw: unknown) => parsePathOnly(raw, 'openFolder'),
+      run: async ({ path: target }, ctx) => {
+        const error = await ctx.openPath(target)
+        if (error) throw new Error(error)
+        return true
+      }
+    }),
 
-    async setNote(args, ctx) {
-      const { path: target, note } = (args ?? {}) as { path: string; note: string }
-      const meta = await ctx.storage.get<MetaMap>('meta', {})
-      const key = normalizeKey(target)
-      meta[key] = { note, pinned: meta[key]?.pinned ?? false }
-      await ctx.storage.set('meta', meta)
-      return true
-    },
+    setNote: defineHandler({
+      input: parseSetNoteInput,
+      run: async ({ path: target, note }, ctx) => {
+        const meta = await ctx.storage.get<MetaMap>('meta', {})
+        const key = normalizeKey(target)
+        meta[key] = { note, pinned: meta[key]?.pinned ?? false }
+        await ctx.storage.set('meta', meta)
+        return true
+      }
+    }),
 
-    async setPinned(args, ctx) {
-      const { path: target, pinned } = (args ?? {}) as { path: string; pinned: boolean }
-      const meta = await ctx.storage.get<MetaMap>('meta', {})
-      const key = normalizeKey(target)
-      meta[key] = { note: meta[key]?.note ?? '', pinned }
-      await ctx.storage.set('meta', meta)
-      return true
+    setPinned: defineHandler({
+      input: parseSetPinnedInput,
+      run: async ({ path: target, pinned }, ctx) => {
+        const meta = await ctx.storage.get<MetaMap>('meta', {})
+        const key = normalizeKey(target)
+        meta[key] = { note: meta[key]?.note ?? '', pinned }
+        await ctx.storage.set('meta', meta)
+        return true
+      }
+    })
+}
+
+/** 历史存储数据在 data/<插件id>.<键>.json，启动时复制到 plugin-data/<插件id>/store/<键>.json */
+async function migrateLegacy(ctx: PluginContext): Promise<void> {
+  try {
+    if (await ctx.fs.legacyMigrated()) return
+    const prefix = `${manifest.id}.`
+    const names = await ctx.fs.listLegacy('data')
+    for (const name of names) {
+      if (!name.startsWith(prefix) || !name.endsWith('.json')) continue
+      const key = name.slice(prefix.length, -'.json'.length)
+      if (!key) continue
+      await ctx.fs.copyLegacyFile(`data/${name}`, `store/${key}.json`)
     }
+    await ctx.fs.markLegacyMigrated()
+  } catch (err) {
+    console.error('inbox-manager 迁移历史数据失败', err)
   }
 }
 
-export default mod
+const lifecycle = { onActivate: migrateLegacy }
+
+export default definePlugin({ manifest, handlers, lifecycle })

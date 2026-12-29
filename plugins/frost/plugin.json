@@ -1,0 +1,12 @@
+{
+  "id": "frost",
+  "name": "冰霜",
+  "description": "钴蓝冷光 · 细线网格 · 角标准星",
+  "kind": "skin",
+  "entry": {
+    "style": "style.css"
+  },
+  "permissions": [],
+  "windowBg": "#d8e8f6",
+  "swatch": ["#d8e8f6", "#1467d8", "#54c7f0"]
+}

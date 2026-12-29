@@ -50,6 +50,8 @@
   --radius-lg: 0px;
   --motion: 0.22s cubic-bezier(0.22, 0.61, 0.25, 1);
   --motion-slow: 0.34s cubic-bezier(0.22, 0.61, 0.25, 1);
+  --motion-plain: 0.18s linear;
+  --sidebar-motion: 0.34s cubic-bezier(0.4, 0, 0.2, 1);
 
   --sidebar-border: rgba(15, 42, 66, 0.16);
   --sidebar-shadow: 8px 0 32px rgba(10, 40, 70, 0.06);
@@ -202,7 +204,7 @@
 }
 
 /* 冰霜：按钮直角硬边，悬停填充钴蓝；排除自带悬停态的组件，避免压掉其悬停反馈与可读性 */
-[data-skin='frost'] button:not(.ghost):not(.webapp-restore):not(.primary):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.titlebar-btn):not(.app-rail-trigger):not(.ledger-danger):not(.ledger-row-del):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):hover:not(:disabled) {
+[data-skin='frost'] button:not(.ghost):not(.primary):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.titlebar-btn):not([data-skin-exempt]):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):hover:not(:disabled) {
   background: #1467d8;
   border-color: #1467d8;
   color: #ffffff;
@@ -250,17 +252,10 @@
 
 /* 冰霜：面板使用玻璃底与细线，不带阴影厚度 */
 [data-skin='frost'] .list-pane,
-[data-skin='frost'] .editor,
-[data-skin='frost'] .webapp-pane,
-[data-skin='frost'] .app-rail-sheet {
+[data-skin='frost'] .editor {
   background: rgba(255, 255, 255, 0.66);
   -webkit-backdrop-filter: blur(10px) saturate(1.08);
   backdrop-filter: blur(10px) saturate(1.08);
-}
-
-/* 已登记边栏浮在内容之上，需要更高的不透明度保证文字可读 */
-[data-skin='frost'] .app-rail-sheet {
-  background: rgba(248, 252, 255, 0.98);
 }
 
 /* 冰霜：卡片浮起靠位移与描边变色 */
@@ -294,11 +289,6 @@
 [data-skin='frost'] .titlebar-glyph.close,
 [data-skin='frost'] .titlebar-glyph.minimize {
   border-color: #1467d8;
-}
-
-/* 冰霜：记账撤销条用面板底上的不透明等效色，避免下方账目透出重影 */
-[data-skin='frost'] .ledger-undo {
-  background: #dae9f7;
 }
 
 /* ---- 外壳与设置页适配 ---- */
@@ -568,4 +558,20 @@
 
 [data-skin='frost'] .settings .banner {
   border-radius: 0;
+}
+
+/* ---------- 外观槽位：供插件按需消费的皮肤微调 ---------- */
+[data-skin='frost'] {
+  --skin-glass-bg: rgba(255, 255, 255, 0.66);
+  --skin-glass-blur: blur(10px) saturate(1.08);
+  --skin-sheet-bg: rgba(248, 252, 255, 0.98);
+  --skin-sheet-opacity: 0.98;
+  --skin-count-ink: var(--pink);
+  --skin-count-spacing: 0.22em;
+  --skin-count-transform: uppercase;
+  --skin-body-line-height: 1.75;
+  --skin-body-spacing: 0.02em;
+  --skin-undo-bg: #dae9f7;
+  --skin-pane-bg: rgba(255, 255, 255, 0.66);
+  --skin-pane-blur: blur(10px) saturate(1.08);
 }

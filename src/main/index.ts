@@ -2,13 +2,20 @@ import { app, BrowserWindow, ipcMain, Menu, nativeImage, shell, Tray } from 'ele
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import {
-  registerPlugin,
   attachIpc,
   attachProtocols,
-  registerSchemePrivileges,
   isTrustedRendererUrl,
-  isTrustedRendererEvent
+  isTrustedRendererEvent,
+  listManifests
 } from './plugin-host'
+import { activateAll, notifyWindowClose, shutdownAllPlugins } from './plugin-host'
+import {
+  attachPluginManagementIpc,
+  loadPlugins,
+  registerSchemePrivilegesFromScan,
+  scanPlugins
+} from './plugin-loader'
+import { attachPluginProtocol, registerPluginProtocolSchemes } from './plugin-protocol'
 import {
   loadAppSettings,
   getAppSettings,
@@ -20,7 +27,6 @@ import {
   readAppInfo
 } from './app-settings'
 import { exportDataBundle, previewDataImport, applyDataImport } from './data-portability'
-import type { PluginMainModule } from '../shared/types'
 
 const WINDOW_BG = '#f8f8f8'
 const APP_NAME = 'Fiffel'
@@ -35,6 +41,9 @@ let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 /** 只有从托盘菜单退出时才真正关闭窗口 */
 let quitting = false
+/** 插件子进程关闭只执行一次，避免 before-quit 重入 */
+let pluginsShutdown = false
+let pluginsShutdownDone = false
 
 app.setName(APP_NAME)
 
@@ -115,27 +124,13 @@ async function migrateUserData(): Promise<void> {
   }
 }
 
-/** 约定：plugins/<id>/main.ts 默认导出 { manifest, handlers } */
-const discovered = import.meta.glob<PluginMainModule>('../../plugins/*/main.ts', { eager: true })
-
-function loadPlugins(): void {
-  for (const [file, mod] of Object.entries(discovered)) {
-    try {
-      const plugin = (mod as { default?: PluginMainModule }).default
-      if (!plugin) throw new Error('缺少默认导出')
-      registerPlugin(plugin)
-    } catch (err) {
-      console.error(`加载插件失败: ${file}`, err)
-    }
-  }
-}
-
-// 协议特权必须在 app ready 之前声明，因此插件加载提前到模块顶层
-loadPlugins()
-registerSchemePrivileges()
+// 协议特权必须在 app ready 之前声明：模块顶层只扫描清单，不执行插件代码
+scanPlugins()
+registerSchemePrivilegesFromScan()
+registerPluginProtocolSchemes()
 
 /**
- * 子框架只允许 webapp 插件自定义协议、空白页，以及页面自身生成的 data: / blob: 内容。
+ * 子框架只允许已注册插件声明的自定义协议、空白页，以及页面自身生成的 data: / blob: 内容。
  * 后两者不会削弱安全边界：它们拿不到应用页面的来源（IPC 仍被拒绝），也无法导航顶层；
  * 放行是为了不弄坏用 blob:/data: 打开生成内容的既有 HTML 应用。
  */
@@ -143,7 +138,15 @@ function isAllowedSubframeUrl(rawUrl: string): boolean {
   if (rawUrl === 'about:blank') return true
   try {
     const protocol = new URL(rawUrl).protocol
-    return protocol === 'tbx:' || protocol === 'data:' || protocol === 'blob:'
+    if (protocol === 'data:' || protocol === 'blob:') return true
+    for (const manifest of listManifests()) {
+      // 皮肤不注册自定义协议
+      if (manifest.kind === 'skin') continue
+      for (const item of manifest.protocols ?? []) {
+        if (`${item.scheme}:` === protocol) return true
+      }
+    }
+    return false
   } catch {
     return false
   }
@@ -174,6 +177,8 @@ function createWindow(): BrowserWindow {
 
   // 关闭按钮默认收进托盘，用户设为直接退出时走正常退出流程
   win.on('close', (event) => {
+    // 通知插件窗口关闭；钩子只做通知，异常由宿主记录日志，不阻塞关闭
+    notifyWindowClose()
     if (quitting) return
     if (getAppSettings().closeAction === 'quit') {
       quitApp()
@@ -411,8 +416,17 @@ if (!hasLock) {
     } catch (err) {
       console.error('加载应用设置失败，使用默认设置', err)
     }
+    await loadPlugins()
     attachProtocols()
+    attachPluginProtocol()
+    // 协议就绪后、建窗前激活插件生命周期钩子
+    try {
+      await activateAll()
+    } catch (err) {
+      console.error('激活插件失败', err)
+    }
     attachIpc()
+    attachPluginManagementIpc()
     attachWindowControls()
     attachAppIpc()
     createWindow()
@@ -426,8 +440,20 @@ if (!hasLock) {
 }
 
 // 系统层面的退出（关机、任务管理器、Cmd+Q）与托盘退出同等对待
-app.on('before-quit', () => {
+app.on('before-quit', (event) => {
   quitting = true
+  if (pluginsShutdownDone) return
+  event.preventDefault()
+  if (pluginsShutdown) return
+  pluginsShutdown = true
+  void shutdownAllPlugins()
+    .catch((err) => {
+      console.error('关闭插件进程失败', err)
+    })
+    .finally(() => {
+      pluginsShutdownDone = true
+      app.quit()
+    })
 })
 
 app.on('window-all-closed', () => {

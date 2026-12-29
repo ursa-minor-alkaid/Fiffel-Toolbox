@@ -1,6 +1,14 @@
-import { promises as fs } from 'node:fs'
-import path from 'node:path'
-import type { PluginContext, PluginMainModule } from '../../src/shared/types'
+import {
+  defineHandler,
+  defineManifest,
+  definePlugin,
+  expectArray,
+  expectObject,
+  expectString,
+  optionalStringValue
+} from '@fiffel/sdk/main'
+import type { PluginContext } from '@fiffel/sdk/main'
+import manifestJson from './plugin.json'
 import type { PromptEntry, PromptVaultData, ExportResult } from './types'
 import seedFile from './seed/cherry-prompts.json'
 
@@ -69,10 +77,7 @@ function normalize(entry: LegacyPrompt): PromptEntry {
 /** 读取拆分前 vault.vault.json 里的提示词列表，文件不存在时返回空数组 */
 async function readLegacyPrompts(ctx: PluginContext): Promise<PromptEntry[]> {
   try {
-    const raw = await fs.readFile(
-      path.join(ctx.userDataPath, 'data', 'vault.vault.json'),
-      'utf-8'
-    )
+    const raw = await ctx.fs.readText('legacy/vault.vault.json')
     const parsed = JSON.parse(raw) as LegacyVault
     return Array.isArray(parsed.prompts) ? parsed.prompts.map(normalize) : []
   } catch {
@@ -144,30 +149,75 @@ function buildMarkdown(prompts: PromptEntry[]): string {
   return lines.join('\n')
 }
 
-const mod: PluginMainModule = {
-  manifest: {
-    id: 'prompt-vault',
-    name: '提示词',
-    icon: 'file-text',
-    description: '集中保存提示词，支持搜索、拖动排序、复制与导出',
-    version: '0.3.0',
-    portability: {
-      export: 'portableExport',
-      import: 'portableImport',
-      description: '导出与恢复全部提示词'
-    }
-  },
+interface SavePromptInput {
+  id?: string
+  title?: string
+  emoji?: string
+  tags?: string[]
+  updatedDate?: string
+  version?: string
+  content?: string
+}
 
-  handlers: {
-    async load(_args, ctx): Promise<PromptVaultData> {
+interface IdInput {
+  id: string
+}
+
+interface ReorderInput {
+  ids: string[]
+}
+
+interface ExportAllInput {
+  format: 'md' | 'json'
+}
+
+interface PortableImportInput {
+  prompts: PromptEntry[]
+}
+
+/** 入参缺省视为空对象，其余必须是对象 */
+function argsObject(raw: unknown, label: string): Record<string, unknown> {
+  if (raw === undefined || raw === null) return {}
+  return expectObject(raw, label)
+}
+
+const manifest = defineManifest(manifestJson)
+
+const handlers = {
+  load: defineHandler({
+    input: () => undefined,
+    run: async (_args, ctx): Promise<PromptVaultData> => {
       const prompts = await readPrompts(ctx)
       return { prompts }
-    },
+    }
+  }),
 
-    async savePrompt(args, ctx): Promise<PromptVaultData> {
-      const payload = (args ?? {}) as Partial<PromptEntry>
+  savePrompt: defineHandler({
+    input: (raw): SavePromptInput => {
+      const label = 'prompt-vault.savePrompt 入参'
+      const payload = argsObject(raw, label)
+      const tags =
+        payload.tags === undefined || payload.tags === null
+          ? undefined
+          : expectArray(payload.tags, `${label}.tags`).map((value, index) => {
+              if (typeof value !== 'string') {
+                throw new Error(`${label}.tags[${index}] 必须是字符串`)
+              }
+              return value
+            })
+      return {
+        id: optionalStringValue(payload.id, `${label}.id`),
+        title: optionalStringValue(payload.title, `${label}.title`),
+        emoji: optionalStringValue(payload.emoji, `${label}.emoji`),
+        tags,
+        updatedDate: optionalStringValue(payload.updatedDate, `${label}.updatedDate`),
+        version: optionalStringValue(payload.version, `${label}.version`),
+        content: optionalStringValue(payload.content, `${label}.content`)
+      }
+    },
+    run: async (payload, ctx): Promise<PromptVaultData> => {
       const prompts = await readPrompts(ctx)
-      const id = typeof payload.id === 'string' && payload.id ? payload.id : newId('prompt')
+      const id = payload.id ? payload.id : newId('prompt')
 
       const entry: PromptEntry = {
         id,
@@ -186,24 +236,39 @@ const mod: PluginMainModule = {
         : [entry, ...prompts]
       await writePrompts(ctx, next)
       return { prompts: next }
-    },
+    }
+  }),
 
-    async deletePrompt(args, ctx): Promise<PromptVaultData> {
-      const { id } = (args ?? {}) as { id: string }
+  deletePrompt: defineHandler({
+    input: (raw): IdInput => {
+      const label = 'prompt-vault.deletePrompt 入参'
+      const payload = expectObject(raw, label)
+      return { id: expectString(payload.id, `${label}.id`) }
+    },
+    run: async ({ id }, ctx): Promise<PromptVaultData> => {
       const prompts = await readPrompts(ctx)
       const next = prompts.filter((item) => item.id !== id)
       await writePrompts(ctx, next)
       return { prompts: next }
-    },
+    }
+  }),
 
-    /** 按前端拖动后的 id 顺序保存，未列出的条目保持原有相对次序排在末尾 */
-    async reorderPrompts(args, ctx): Promise<PromptVaultData> {
-      const { ids } = (args ?? {}) as { ids?: unknown }
-      const order = Array.isArray(ids)
-        ? ids.filter((value): value is string => typeof value === 'string')
-        : []
+  /** 按前端拖动后的 id 顺序保存，未列出的条目保持原有相对次序排在末尾 */
+  reorderPrompts: defineHandler({
+    input: (raw): ReorderInput => {
+      const label = 'prompt-vault.reorderPrompts 入参'
+      const payload = argsObject(raw, label)
+      const ids =
+        payload.ids === undefined || payload.ids === null
+          ? []
+          : expectArray(payload.ids, `${label}.ids`).filter(
+              (value): value is string => typeof value === 'string'
+            )
+      return { ids }
+    },
+    run: async ({ ids }, ctx): Promise<PromptVaultData> => {
       const prompts = await readPrompts(ctx)
-      const rank = new Map(order.map((id, index) => [id, index]))
+      const rank = new Map(ids.map((id, index) => [id, index]))
       const next = prompts
         .map((item, index) => ({ item, index }))
         .sort((a, b) => {
@@ -216,10 +281,20 @@ const mod: PluginMainModule = {
       const changed = next.some((item, index) => item.id !== prompts[index].id)
       if (changed) await writePrompts(ctx, next)
       return { prompts: next }
-    },
+    }
+  }),
 
-    async exportAll(args, ctx): Promise<ExportResult> {
-      const { format = 'md' } = (args ?? {}) as { format?: 'md' | 'json' }
+  exportAll: defineHandler({
+    input: (raw): ExportAllInput => {
+      const label = 'prompt-vault.exportAll 入参'
+      const payload = argsObject(raw, label)
+      const format = optionalStringValue(payload.format, `${label}.format`)
+      if (format && format !== 'md' && format !== 'json') {
+        throw new Error(`${label}.format 只能是 md 或 json`)
+      }
+      return { format: format === 'json' ? 'json' : 'md' }
+    },
+    run: async ({ format }, ctx): Promise<ExportResult> => {
       const prompts = await readPrompts(ctx)
       const stamp = new Date().toISOString().slice(0, 10)
 
@@ -241,37 +316,41 @@ const mod: PluginMainModule = {
         { name: 'Markdown', extensions: ['md'] }
       ])
       return { savedTo: saved, promptCount: prompts.length }
-    },
+    }
+  }),
 
-    /** 全局数据导出：返回全部提示词的纯数据副本，保留原顺序 */
-    async portableExport(_args, ctx): Promise<PortablePromptData> {
+  /** 全局数据导出：返回全部提示词的纯数据副本，保留原顺序 */
+  portableExport: defineHandler({
+    input: () => undefined,
+    run: async (_args, ctx): Promise<PortablePromptData> => {
       const prompts = await readPrompts(ctx)
       return { prompts: prompts.map((prompt) => ({ ...prompt, tags: [...prompt.tags] })) }
-    },
+    }
+  }),
 
-    /** 全局导入：整库覆盖提示词，保留本机初始化标记，不重新合并种子提示词 */
-    async portableImport(args, ctx): Promise<PortablePromptData> {
-      const payload = (args ?? {}) as { prompts?: unknown }
-      if (
-        !payload ||
-        typeof payload !== 'object' ||
-        Array.isArray(payload) ||
-        !Array.isArray(payload.prompts)
-      ) {
-        throw new Error('导入数据格式不正确：缺少 prompts 数组')
+  /** 全局导入：整库覆盖提示词，保留本机初始化标记，不重新合并种子提示词 */
+  portableImport: defineHandler({
+    input: (raw): PortableImportInput => {
+      const label = 'prompt-vault.portableImport 入参'
+      const payload =
+        raw && typeof raw === 'object' && !Array.isArray(raw)
+          ? (raw as Record<string, unknown>)
+          : {}
+      if (!Array.isArray(payload.prompts)) {
+        throw new Error(`${label}：导入数据格式不正确：缺少 prompts 数组`)
       }
       const seen = new Set<string>()
       const prompts: PromptEntry[] = []
       for (const item of payload.prompts) {
         if (!item || typeof item !== 'object' || Array.isArray(item)) {
-          throw new Error('导入数据格式不正确：提示词条目不是对象')
+          throw new Error(`${label}：导入数据格式不正确：提示词条目不是对象`)
         }
         const entry = item as Record<string, unknown>
         if (typeof entry.id !== 'string' || !entry.id.trim()) {
-          throw new Error('导入数据格式不正确：提示词缺少 id')
+          throw new Error(`${label}：导入数据格式不正确：提示词缺少 id`)
         }
         if (seen.has(entry.id)) {
-          throw new Error(`导入数据格式不正确：提示词 id 重复（${entry.id}）`)
+          throw new Error(`${label}：导入数据格式不正确：提示词 id 重复（${entry.id}）`)
         }
         if (
           typeof entry.title !== 'string' ||
@@ -283,7 +362,7 @@ const mod: PluginMainModule = {
           typeof entry.updatedAt !== 'number' ||
           !Number.isFinite(entry.updatedAt)
         ) {
-          throw new Error('导入数据格式不正确：提示词字段缺失或类型错误')
+          throw new Error(`${label}：导入数据格式不正确：提示词字段缺失或类型错误`)
         }
         seen.add(entry.id)
         prompts.push(
@@ -299,6 +378,9 @@ const mod: PluginMainModule = {
           })
         )
       }
+      return { prompts }
+    },
+    run: async ({ prompts }, ctx): Promise<PortablePromptData> => {
       const stored = await ctx.storage.get<StoredPromptState>(STORE_KEY, { prompts: [] })
       // 种子版本取本机记录与当前程序版本的较大值，避免导入后再次合并种子提示词
       const seedVersion = Math.max(
@@ -308,7 +390,31 @@ const mod: PluginMainModule = {
       await ctx.storage.set(STORE_KEY, { prompts, legacyImported: true, seedVersion })
       return { prompts }
     }
+  })
+}
+
+/**
+ * 把 userData 下的历史数据复制到插件数据目录，幂等；全部成功后写标记。
+ * 失败时不写标记，下次启动重试；历史文件一律保留。
+ */
+async function migrateLegacyData(ctx: PluginContext): Promise<void> {
+  try {
+    if (await ctx.fs.legacyMigrated()) return
+    await ctx.fs.copyLegacyFile('data/vault.vault.json', 'legacy/vault.vault.json')
+    const prefix = `${manifest.id}.`
+    const files = await ctx.fs.listLegacy('data')
+    for (const file of files) {
+      if (!file.startsWith(prefix) || !file.endsWith('.json')) continue
+      const key = file.slice(prefix.length, -'.json'.length)
+      if (!key) continue
+      await ctx.fs.copyLegacyFile(`data/${file}`, `store/${key}.json`)
+    }
+    await ctx.fs.markLegacyMigrated()
+  } catch (err) {
+    console.error(`[${manifest.id}] 历史数据迁移失败：`, err)
   }
 }
 
-export default mod
+const lifecycle = { onActivate: migrateLegacyData }
+
+export default definePlugin({ manifest, handlers, lifecycle })

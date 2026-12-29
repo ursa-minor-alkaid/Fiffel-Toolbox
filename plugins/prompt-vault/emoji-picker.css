@@ -1,32 +1,34 @@
 /* 图标选择器：面板固定定位，避免被编辑区的滚动容器裁切 */
 
-.prompt-emoji-trigger {
+.prompt-emoji-trigger:not(#prompt-emoji-skin-guard) {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
   min-height: 34px;
-  padding: 4px 9px !important;
-  color: var(--cream) !important;
-  background: var(--field-bg) !important;
-  border: var(--bd) solid var(--cyan-deep) !important;
-  border-radius: var(--radius) !important;
-  box-shadow: none !important;
-  transform: none !important;
-  rotate: 0deg !important;
-  filter: none !important;
-  font: inherit !important;
+  padding: 4px 9px;
+  color: var(--cream);
+  background: var(--skin-glass-bg, var(--field-bg));
+  border: var(--bd) solid var(--skin-trigger-border-ink, var(--cyan-deep));
+  border-radius: var(--radius);
+  box-shadow: none;
+  transform: none;
+  rotate: 0deg;
+  filter: none;
+  -webkit-backdrop-filter: var(--skin-glass-blur, none);
+  backdrop-filter: var(--skin-glass-blur, none);
+  font: inherit;
   line-height: 1;
 }
 
-.prompt-emoji-trigger:hover:not(:disabled),
-.prompt-emoji-trigger:active:not(:disabled) {
-  color: var(--cream) !important;
-  background: var(--field-bg) !important;
-  border-color: var(--cyan-dim) !important;
-  box-shadow: none !important;
-  transform: none !important;
-  filter: none !important;
+.prompt-emoji-trigger:not(#prompt-emoji-skin-guard):hover:not(:disabled),
+.prompt-emoji-trigger:not(#prompt-emoji-skin-guard):active:not(:disabled) {
+  color: var(--cream);
+  background: var(--skin-glass-bg, var(--field-bg));
+  border-color: var(--skin-trigger-border-ink, var(--cyan-dim));
+  box-shadow: none;
+  transform: none;
+  filter: none;
 }
 
 .prompt-emoji-trigger-value {
@@ -50,10 +52,12 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--panel-2);
-  border: var(--bd) solid var(--cyan-dim);
+  background: var(--skin-glass-bg, var(--panel-2));
+  border: var(--skin-input-border-width, var(--bd)) solid var(--skin-panel-border-ink, var(--cyan-dim));
   border-radius: var(--radius-lg);
-  box-shadow: var(--overlay-shadow);
+  box-shadow: var(--skin-panel-shadow, var(--overlay-shadow));
+  -webkit-backdrop-filter: var(--skin-glass-blur, none);
+  backdrop-filter: var(--skin-glass-blur, none);
 }
 
 .prompt-emoji-tabs {
@@ -65,33 +69,33 @@
   border-bottom: max(1px, var(--bd)) solid var(--hairline);
 }
 
-.prompt-emoji-tab {
-  padding: 4px 8px !important;
-  color: var(--muted) !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: var(--radius) !important;
-  box-shadow: none !important;
-  transform: none !important;
-  rotate: 0deg !important;
-  filter: none !important;
-  font-size: 10px !important;
+.prompt-emoji-tab:not(#prompt-emoji-skin-guard) {
+  padding: 4px 8px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: none;
+  transform: none;
+  rotate: 0deg;
+  filter: none;
+  font-size: 10px;
   letter-spacing: 0.06em;
   line-height: 1.4;
 }
 
-.prompt-emoji-tab:hover:not(:disabled) {
-  color: var(--cream) !important;
-  background: var(--panel-3) !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  transform: none !important;
-  filter: none !important;
+.prompt-emoji-tab:not(#prompt-emoji-skin-guard):hover:not(:disabled) {
+  color: var(--cream);
+  background: var(--panel-3);
+  border: 0;
+  box-shadow: none;
+  transform: none;
+  filter: none;
 }
 
-.prompt-emoji-tab.is-on {
-  color: var(--pink-hot) !important;
-  background: var(--panel-3) !important;
+.prompt-emoji-tab:not(#prompt-emoji-skin-guard).is-on {
+  color: var(--pink-hot);
+  background: var(--panel-3);
 }
 
 .prompt-emoji-grid {
@@ -104,37 +108,37 @@
   overflow-y: auto;
 }
 
-.prompt-emoji-cell {
+.prompt-emoji-cell:not(#prompt-emoji-skin-guard) {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   min-height: 30px;
-  padding: 0 !important;
-  color: inherit !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 4px !important;
-  box-shadow: none !important;
-  transform: none !important;
-  rotate: 0deg !important;
-  filter: none !important;
-  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif !important;
-  font-size: 18px !important;
-  letter-spacing: 0 !important;
-  line-height: 1 !important;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--skin-flat-radius, 4px);
+  box-shadow: none;
+  transform: none;
+  rotate: 0deg;
+  filter: none;
+  font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 18px;
+  letter-spacing: 0;
+  line-height: 1;
 }
 
-.prompt-emoji-cell:hover:not(:disabled) {
-  background: var(--panel-3) !important;
-  box-shadow: none !important;
-  transform: none !important;
-  filter: none !important;
+.prompt-emoji-cell:not(#prompt-emoji-skin-guard):hover:not(:disabled) {
+  background: var(--panel-3);
+  box-shadow: none;
+  transform: none;
+  filter: none;
 }
 
-.prompt-emoji-cell.is-on {
-  background: var(--nav-active-bg) !important;
-  outline: 1px solid var(--cyan-dim);
+.prompt-emoji-cell:not(#prompt-emoji-skin-guard).is-on {
+  background: var(--nav-active-bg);
+  outline: 1px solid var(--skin-outline-ink, var(--cyan-dim));
 }
 
 .prompt-emoji-foot {
@@ -145,54 +149,23 @@
   border-top: max(1px, var(--bd)) solid var(--hairline);
 }
 
-.prompt-emoji-clear {
-  padding: 4px 8px !important;
-  color: var(--muted) !important;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  transform: none !important;
-  rotate: 0deg !important;
-  filter: none !important;
-  font-size: 10px !important;
+.prompt-emoji-clear:not(#prompt-emoji-skin-guard) {
+  padding: 4px 8px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+  rotate: 0deg;
+  filter: none;
+  font-size: 10px;
   line-height: 1.4;
 }
 
-.prompt-emoji-clear:hover:not(:disabled) {
-  color: var(--cream) !important;
-  background: var(--panel-3) !important;
-  box-shadow: none !important;
-  transform: none !important;
-  filter: none !important;
-}
-
-/* ---------- 皮肤微调 ---------- */
-
-[data-skin='terminal'] .prompt-emoji-panel {
-  box-shadow: 0 0 0 1px var(--cyan-deep);
-}
-
-[data-skin='cosmos'] .prompt-emoji-panel {
-  border-color: var(--tag-border);
-  box-shadow: var(--overlay-shadow);
-}
-
-[data-skin='frost'] .prompt-emoji-panel {
-  background: rgba(255, 255, 255, 0.9);
-  -webkit-backdrop-filter: blur(10px) saturate(1.05);
-  backdrop-filter: blur(10px) saturate(1.05);
-}
-
-[data-skin='paper'] .prompt-emoji-panel {
-  border-color: var(--cyan);
-}
-
-[data-skin='whirl'] .prompt-emoji-cell.is-on {
-  outline-color: var(--pink-hot);
-}
-
-[data-skin='pasture'] .prompt-emoji-panel {
-  border-width: 2px;
-  border-color: var(--tag-border);
-  box-shadow: var(--overlay-shadow);
+.prompt-emoji-clear:not(#prompt-emoji-skin-guard):hover:not(:disabled) {
+  color: var(--cream);
+  background: var(--panel-3);
+  box-shadow: none;
+  transform: none;
+  filter: none;
 }

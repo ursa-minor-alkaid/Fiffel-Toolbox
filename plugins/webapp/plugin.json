@@ -1,0 +1,23 @@
+{
+  "id": "webapp",
+  "name": "HTML Hub",
+  "icon": "app-window",
+  "description": "为没有后端的 HTML 页面提供本地存储与运行面板",
+  "version": "0.4.0",
+  "protocols": [
+    {
+      "scheme": "tbx",
+      "standard": true,
+      "secure": true,
+      "supportFetchAPI": true,
+      "corsEnabled": true,
+      "stream": true
+    }
+  ],
+  "portability": {
+    "export": "portableExport",
+    "import": "portableImport",
+    "description": "导出与恢复应用列表、分组与应用存储数据，不含本机文件路径"
+  },
+  "permissions": ["storage", "fs:own", "fs:any", "dialog", "protocol"]
+}

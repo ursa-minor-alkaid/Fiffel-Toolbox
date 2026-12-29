@@ -8,8 +8,14 @@ import {
   type PointerEvent as ReactPointerEvent
 } from 'react'
 import { createPortal } from 'react-dom'
-import { usePlugin, formatSize } from '../../src/renderer/src/utils'
-import { filePathOf } from '../../src/renderer/src/bridge'
+import {
+  usePlugin,
+  formatSize,
+  filePathOf,
+  pluginPortalRoot,
+  useChrome
+} from '@fiffel/sdk/renderer'
+import './webapp.css'
 
 interface WebApp {
   id: string
@@ -124,6 +130,7 @@ export default function WebAppView(): JSX.Element {
   const [railSticky, setRailSticky] = useState(false)
   const [immersive, setImmersive] = useState(false)
   const [menu, setMenu] = useState<{ app: WebApp; x: number; y: number } | null>(null)
+  useChrome({ collapsible: true, immersive })
   const paneRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const railRef = useRef<HTMLDivElement>(null)
@@ -217,21 +224,6 @@ export default function WebAppView(): JSX.Element {
     setLogOpen(false)
     setImmersive(false)
   }, [activeId, loadData])
-
-  /** 沉浸预览：隐藏页首与工具条，只保留页面本身 */
-  useEffect(() => {
-    const root = document.documentElement
-    root.classList.add('webapp-scope')
-    return () => {
-      root.classList.remove('webapp-scope')
-      root.classList.remove('webapp-immersive')
-    }
-  }, [])
-
-  /** 沉浸状态切换时更新根节点样式 */
-  useEffect(() => {
-    document.documentElement.classList.toggle('webapp-immersive', immersive)
-  }, [immersive])
 
   useEffect(() => {
     if (!immersive) return
@@ -1161,7 +1153,10 @@ export default function WebAppView(): JSX.Element {
   const warnCount = logs.length - errorCount
 
   return (
-    <>
+    <div
+      data-immersive={immersive ? 'true' : undefined}
+      style={{ display: 'contents' }}
+    >
       <div className="toolbar">
         <button className="primary" onClick={() => void addApp()}>
           添加 HTML
@@ -1207,6 +1202,7 @@ export default function WebAppView(): JSX.Element {
           <button
             type="button"
             className="app-rail-trigger"
+            data-skin-exempt
             title={`已登记 ${apps.length} 个页面`}
             aria-expanded={railOpen || railSticky || railPinned}
             onClick={() => {
@@ -1423,6 +1419,7 @@ export default function WebAppView(): JSX.Element {
         <button
           type="button"
           className="webapp-restore"
+          data-skin-exempt
           onClick={() => setImmersive(false)}
           title="退出沉浸模式（Esc）"
         >
@@ -1469,7 +1466,7 @@ export default function WebAppView(): JSX.Element {
               </button>
             </div>
           </>,
-          document.body
+          pluginPortalRoot('webapp')
         )}
 
       {groupMenu &&
@@ -1499,12 +1496,12 @@ export default function WebAppView(): JSX.Element {
               </button>
             </div>
           </>,
-          document.body
+          pluginPortalRoot('webapp')
         )}
 
-      {dragId && createPortal(<div className="app-drag-layer" />, document.body)}
+      {dragId && createPortal(<div className="app-drag-layer" />, pluginPortalRoot('webapp'))}
 
-      {sortDragId && createPortal(<div className="app-drag-layer" />, document.body)}
+      {sortDragId && createPortal(<div className="app-drag-layer" />, pluginPortalRoot('webapp'))}
 
       {sortGhost &&
         createPortal(
@@ -1527,7 +1524,7 @@ export default function WebAppView(): JSX.Element {
               <span className="app-group-count">{sortGhost.count}</span>
             </div>
           </div>,
-          document.body
+          pluginPortalRoot('webapp')
         )}
 
       {dragGhost &&
@@ -1552,7 +1549,7 @@ export default function WebAppView(): JSX.Element {
             </div>
             <div className="list-item-sub">{dragGhost.app.dir}</div>
           </div>,
-          document.body
+          pluginPortalRoot('webapp')
         )}
 
       {renaming && (
@@ -1697,6 +1694,6 @@ export default function WebAppView(): JSX.Element {
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }

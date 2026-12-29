@@ -23,15 +23,15 @@
   <text x="64" y="156" class="item">无边框窗口 · 自绘标题栏</text>
   <text x="64" y="184" class="item">托盘 · 单实例 · 开机自启</text>
   <text x="64" y="212" class="item">托盘显示 / 重启 / 退出</text>
-  <text x="64" y="240" class="item">页面式设置（5 类）</text>
-  <text x="64" y="268" class="item">本地 JSON 存储 · 原子写入</text>
-  <text x="64" y="296" class="item">safeStorage 密钥加密</text>
-  <text x="64" y="324" class="item">插件宿主动态发现</text>
-  <text x="64" y="352" class="desc">PluginContext · ErrorBoundary 隔离</text>
+  <text x="64" y="240" class="item">页面式设置（6 类）</text>
+  <text x="64" y="268" class="item">插件数据 plugin-data/&lt;id&gt;</text>
+  <text x="64" y="296" class="item">safeStorage 加密 · 导入导出</text>
+  <text x="64" y="324" class="item">插件宿主：清单扫描 · 子进程 RPC</text>
+  <text x="64" y="352" class="desc">权限校验 · 错误隔离 · SDK 共享</text>
 
   <!-- Plugins -->
   <rect x="322" y="96" width="330" height="286" fill="#ffffff" stroke="#dcdcdc"/>
-  <text x="338" y="122" class="h">五个插件</text>
+  <text x="338" y="122" class="h">五个工具插件（plugins/&lt;id&gt;/）</text>
   <line x1="338" y1="132" x2="636" y2="132" stroke="#ececec"/>
 
   <rect x="338" y="142" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
@@ -47,7 +47,7 @@
   <rect x="338" y="230" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
   <text x="350" y="246" class="item">API 配置</text>
   <text x="446" y="246" class="mono">api-vault</text>
-  <text x="350" y="262" class="desc">API 信息与密钥保险箱 · 系统加密 · 导出</text>
+  <text x="350" y="262" class="desc">API 信息与密钥保险箱 · 按插件加密 · 导出</text>
 
   <rect x="338" y="274" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
   <text x="350" y="290" class="item">Inbox 管理</text>
@@ -61,7 +61,7 @@
 
   <!-- Skins -->
   <rect x="676" y="96" width="236" height="286" fill="#ffffff" stroke="#dcdcdc"/>
-  <text x="692" y="122" class="h">七套皮肤</text>
+  <text x="692" y="122" class="h">七套皮肤插件</text>
   <line x1="692" y1="132" x2="896" y2="132" stroke="#ececec"/>
 
   <rect x="692" y="146" width="16" height="16" fill="#f8f8f8" stroke="#8c8c8c"/>
@@ -84,7 +84,8 @@
 
   <rect x="692" y="338" width="16" height="16" fill="#f3ecdc" stroke="#2f6f7e"/>
   <text x="718" y="351" class="item">牧场</text><text x="790" y="351" class="mono">pasture</text>
+  <text x="692" y="374" class="desc">kind: skin · 独立插件目录</text>
 
   <line x1="48" y1="406" x2="912" y2="406" stroke="#e2e2e2"/>
-  <text x="48" y="426" class="foot">所有数据保存在本机 %APPDATA%/Fiffel · 无云同步 · Electron 33 · React 18 · TypeScript</text>
+  <text x="48" y="426" class="foot">所有数据保存在本机 %APPDATA%/Fiffel · 插件位于 plugins/&lt;id&gt;/ · 无云同步 · Electron 33 · React 18 · TypeScript</text>
 </svg>

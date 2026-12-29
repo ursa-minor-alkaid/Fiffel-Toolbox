@@ -72,6 +72,8 @@
   --tile-radius: 11px;
   --motion: 0.12s steps(2, end);
   --motion-slow: 0.18s steps(3, end);
+  --motion-plain: 0.18s linear;
+  --sidebar-motion: 0.34s cubic-bezier(0.4, 0, 0.2, 1);
 
   --sidebar-border: #dcd3b8;
   --sidebar-shadow: none;
@@ -453,11 +455,6 @@
   letter-spacing: 0.24em;
 }
 
-/* 已登记边栏浮在内容之上，需要更高的不透明度保证文字可读 */
-[data-skin='pasture'] .app-rail-sheet {
-  background: rgba(254, 252, 244, 0.98);
-}
-
 /* 按钮：像素游戏式硬边直角、双层斜面、实心偏移投影，不用渐变与模糊，普通按钮再交替微倾 */
 [data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):not(.ghost) {
   border-width: 2px;
@@ -469,11 +466,11 @@
     3px 3px 0 #d8bf85;
 }
 
-[data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):not(.ghost) {
+[data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not([data-skin-exempt]):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):not(.ghost) {
   rotate: -0.8deg;
 }
 
-[data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not(.app-rail-trigger):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):not(.ghost):nth-of-type(even) {
+[data-skin='pasture'] button:not(.titlebar-btn):not(.nav-item):not(.skin-menu-item):not(.skin-trigger):not([data-skin-exempt]):not(.foot-settings):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):not(.ghost):nth-of-type(even) {
   rotate: 0.7deg;
 }
 
@@ -551,11 +548,11 @@
   position: relative;
 }
 
-.pasture-stars {
+.sky-stars {
   display: none;
 }
 
-[data-skin='pasture'] .pasture-stars {
+[data-skin='pasture'] .sky-stars {
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -564,7 +561,7 @@
   pointer-events: none;
 }
 
-[data-skin='pasture'] .pasture-stars i {
+[data-skin='pasture'] .sky-stars i {
   position: absolute;
   display: block;
   background: #e8bf6a;
@@ -585,14 +582,14 @@
   animation: pastureTwinkle 2.2s steps(2, end) infinite;
 }
 
-[data-skin='pasture'] .pasture-stars i::before {
+[data-skin='pasture'] .sky-stars i::before {
   content: '';
   position: absolute;
   inset: 40%;
   background: #fff4c8;
 }
 
-[data-skin='pasture'] .pasture-stars i:nth-child(1) {
+[data-skin='pasture'] .sky-stars i:nth-child(1) {
   top: 9px;
   left: 6%;
   width: 10px;
@@ -601,7 +598,7 @@
   animation-delay: 0.2s;
 }
 
-[data-skin='pasture'] .pasture-stars i:nth-child(2) {
+[data-skin='pasture'] .sky-stars i:nth-child(2) {
   top: 22px;
   left: 28%;
   width: 16px;
@@ -610,7 +607,7 @@
   animation-delay: 0.9s;
 }
 
-[data-skin='pasture'] .pasture-stars i:nth-child(3) {
+[data-skin='pasture'] .sky-stars i:nth-child(3) {
   top: 7px;
   left: 47%;
   width: 12px;
@@ -619,7 +616,7 @@
   animation-delay: 1.4s;
 }
 
-[data-skin='pasture'] .pasture-stars i:nth-child(4) {
+[data-skin='pasture'] .sky-stars i:nth-child(4) {
   top: 48px;
   left: 66%;
   width: 18px;
@@ -628,7 +625,7 @@
   animation-delay: 0.5s;
 }
 
-[data-skin='pasture'] .pasture-stars i:nth-child(5) {
+[data-skin='pasture'] .sky-stars i:nth-child(5) {
   top: 11px;
   left: 92%;
   width: 9px;
@@ -937,4 +934,17 @@
   box-shadow: none;
   rotate: -0.9deg;
   transform: none;
+}
+
+/* ---------- 外观槽位：供插件按需消费的皮肤微调 ---------- */
+[data-skin='pasture'] {
+  --skin-sheet-bg: rgba(254, 252, 244, 0.98);
+  --skin-panel-shadow: var(--panel-shadow);
+  --skin-panel-border-ink: var(--tag-border);
+  --skin-input-border-width: 2px;
+  --skin-input-border-ink: var(--tag-border);
+  --skin-input-shadow:
+    inset 1px 1px 0 var(--btn-light),
+    inset -1px -1px 0 var(--btn-dark);
+  --skin-chip-border-ink: var(--tag-border);
 }

@@ -1,0 +1,13 @@
+{
+  "id": "api-vault",
+  "name": "API 配置",
+  "icon": "key-round",
+  "description": "保存 API 配置与密钥，支持一键导出",
+  "version": "0.2.0",
+  "permissions": ["storage", "fs:own", "dialog", "secrets"],
+  "portability": {
+    "export": "portableExport",
+    "import": "portableImport",
+    "description": "导出与恢复 API 配置，密钥不随数据迁移"
+  }
+}

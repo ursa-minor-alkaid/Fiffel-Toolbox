@@ -1,9 +1,16 @@
 /* 提示词页：结构与配色沿用全局插件页，颜色全部取自皮肤变量 */
 
+:root {
+  --plugin-prompt-vault-drag-bg: var(--panel-2);
+}
+
 .vault-toolbar .vault-count {
   font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--muted);
+  letter-spacing: var(--skin-count-spacing, 0.08em);
+  color: var(--skin-count-ink, var(--muted));
+  text-shadow: var(--skin-count-glow, none);
+  text-transform: var(--skin-count-transform, none);
+  font-weight: var(--skin-count-weight, inherit);
 }
 
 /* 列表标题前的图标，固定宽度避免不同 emoji 让标题左右跳动 */
@@ -42,7 +49,13 @@
 .vault-prompt-body {
   height: clamp(140px, 26vh, 220px);
   min-height: 0;
-  line-height: 1.7;
+  line-height: var(--skin-body-line-height, 1.7);
+  letter-spacing: var(--skin-body-spacing, normal);
+  font-family: var(--skin-body-font, inherit);
+  caret-color: var(--skin-caret, auto);
+  border-width: var(--skin-input-border-width, var(--bd));
+  border-color: var(--skin-input-border-ink, var(--cyan-deep));
+  box-shadow: var(--skin-input-shadow, none);
   overflow-y: auto;
   resize: none;
 }
@@ -81,96 +94,11 @@
   background: inherit;
 }
 
-/* ---------- 皮肤微调 ---------- */
-
-[data-skin='terminal'] .vault-toolbar .vault-count {
-  color: var(--green);
-  text-shadow: var(--green-glow-text);
-}
-
-[data-skin='terminal'] .vault-prompt-body {
-  caret-color: var(--green);
-}
-
-[data-skin='cosmos'] .vault-toolbar .vault-count {
-  color: var(--cyan);
-  letter-spacing: 0.16em;
-}
-
-[data-skin='cosmos'] .vault-prompt-body {
-  line-height: 1.8;
-  letter-spacing: 0.02em;
-}
-
-[data-skin='frost'] .vault-toolbar .vault-count {
-  color: var(--pink);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-
-[data-skin='frost'] .vault-prompt-body {
-  line-height: 1.75;
-  letter-spacing: 0.02em;
-}
-
-[data-skin='paper'] .vault-prompt-body {
-  font-family: var(--font-heading);
-  line-height: 1.9;
-}
-
-[data-skin='whirl'] .vault-toolbar .vault-count {
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-[data-skin='whirl'] .vault-prompt-body {
-  font-family: var(--font-heading);
-  line-height: 1.75;
-}
-
-/* 牧场皮肤的按钮是粗边像素斜面，正文输入框补齐同样的边宽与内阴影 */
-[data-skin='pasture'] .vault-prompt-body {
-  border-width: 2px;
-  border-color: var(--tag-border);
-  box-shadow:
-    inset 1px 1px 0 var(--btn-light),
-    inset -1px -1px 0 var(--btn-dark);
-}
-
 /* ---------- 拖动排序 ---------- */
 /* 只禁列表条目的选中，避免拖动时选中文字，搜索框仍可正常选中 */
 .list-pane .list-item {
   user-select: none;
   -webkit-user-select: none;
-}
-
-/* 拖动中的条目要用不透明底色，否则滑动重叠时能透出下方文字，看着像重影 */
-.list-pane {
-  --vault-drag-bg: #1f1740;
-}
-
-[data-skin='terminal'] .list-pane {
-  --vault-drag-bg: #0b1710;
-}
-
-[data-skin='cosmos'] .list-pane {
-  --vault-drag-bg: #12141f;
-}
-
-[data-skin='frost'] .list-pane {
-  --vault-drag-bg: #f9fcfe;
-}
-
-[data-skin='paper'] .list-pane {
-  --vault-drag-bg: #f8f3e7;
-}
-
-[data-skin='whirl'] .list-pane {
-  --vault-drag-bg: #f8f8f5;
-}
-
-[data-skin='pasture'] .list-pane {
-  --vault-drag-bg: #faf6ea;
 }
 
 /* 条目留在原位实时让位，没有浮动副本，因此不会出现重影 */
@@ -193,7 +121,7 @@
   visibility: visible;
   z-index: 2;
   cursor: grabbing;
-  background: var(--vault-drag-bg, var(--panel-2, var(--panel)));
-  box-shadow: var(--overlay-shadow, 0 8px 18px rgba(0, 0, 0, 0.18));
+  background: var(--plugin-prompt-vault-drag-bg, var(--panel-2));
+  box-shadow: var(--overlay-shadow);
   animation: none;
 }

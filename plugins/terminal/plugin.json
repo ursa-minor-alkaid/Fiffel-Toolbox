@@ -1,0 +1,12 @@
+{
+  "id": "terminal",
+  "name": "终端绿",
+  "description": "CRT 终端 · 磷光单色 · 无阴影",
+  "kind": "skin",
+  "entry": {
+    "style": "style.css"
+  },
+  "permissions": [],
+  "windowBg": "#030805",
+  "swatch": ["#030805", "#7dffb0", "#ffdf6e"]
+}

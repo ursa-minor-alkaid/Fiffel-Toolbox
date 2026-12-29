@@ -1,6 +1,5 @@
-import { promises as fs } from 'node:fs'
-import path from 'node:path'
-import type { PluginContext } from '../../src/shared/types'
+import type { PluginContext } from '@fiffel/sdk/main'
+import { joinPath } from '@fiffel/sdk/paths'
 import type { Category, LedgerData, Meta, StoredTxns, Txn } from './types'
 import {
   defaultMeta,
@@ -52,12 +51,13 @@ export class LedgerStore {
 
   constructor(private readonly ctx: PluginContext) {}
 
+  /** 相对 plugin-data/ledger/ 的数据目录：账本文件全部放在插件数据根目录下 */
   private dir(): string {
-    return path.join(this.ctx.userDataPath, 'data')
+    return '.'
   }
 
   private file(name: string): string {
-    return path.join(this.dir(), name)
+    return joinPath(this.dir(), name)
   }
 
   private enqueue<T>(work: () => Promise<T>): Promise<T> {
@@ -70,7 +70,7 @@ export class LedgerStore {
   private async readJson<T>(target: string): Promise<ReadOutcome<T>> {
     let raw: string
     try {
-      raw = await fs.readFile(target, 'utf-8')
+      raw = await this.ctx.fs.readText(target)
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { kind: 'missing' }
       throw err
@@ -85,7 +85,7 @@ export class LedgerStore {
   /** 快照文件名以流水文件基名为前缀，常规与大额互不影响 */
   private async snapshotFiles(base: string): Promise<string[]> {
     try {
-      const names = await fs.readdir(this.dir())
+      const names = await this.ctx.fs.list(this.dir())
       const prefix = `${base}.`
       return names
         .filter((name) => name.startsWith(prefix) && /^\d{4}-\d{2}-\d{2}\.json$/.test(name.slice(prefix.length)))
@@ -237,7 +237,7 @@ export class LedgerStore {
 
   private async ensureState(): Promise<LedgerState> {
     if (!this.state) {
-      await fs.mkdir(this.dir(), { recursive: true })
+      await this.ctx.fs.mkdir(this.dir())
       const txns = await this.readTxns()
       const largeTxns = await this.readLargeTxns()
       const meta = await this.readMeta()
@@ -279,7 +279,7 @@ export class LedgerStore {
   /** 迁移成功后把旧版文件改名，防止它在下次损坏恢复时再次抢先命中 */
   private async retireLegacy(name: string): Promise<void> {
     try {
-      await fs.rename(this.file(name), `${this.file(name)}.${Date.now()}.migrated`)
+      await this.ctx.fs.rename(this.file(name), `${this.file(name)}.${Date.now()}.migrated`)
     } catch {
       /* 旧文件不存在或无法改名时忽略 */
     }
@@ -306,22 +306,13 @@ export class LedgerStore {
   }
 
   private async fileExists(name: string): Promise<boolean> {
-    try {
-      await fs.access(this.file(name))
-      return true
-    } catch {
-      return false
-    }
+    return this.ctx.fs.exists(this.file(name))
   }
 
   private async backupFile(name: string): Promise<void> {
+    if (!(await this.ctx.fs.exists(this.file(name)))) return
     try {
-      await fs.access(this.file(name))
-    } catch {
-      return
-    }
-    try {
-      await fs.copyFile(this.file(name), `${this.file(name)}.bak`)
+      await this.ctx.fs.copy(this.file(name), `${this.file(name)}.bak`)
     } catch {
       /* 备份失败不阻断写入 */
     }
@@ -337,14 +328,12 @@ export class LedgerStore {
     const stamp = Date.now()
     for (const name of [...sources]) {
       const source = this.file(name)
-      try {
-        await fs.access(source)
-      } catch {
+      if (!(await this.ctx.fs.exists(source))) {
         sources.delete(name)
         continue
       }
       try {
-        await fs.copyFile(source, `${source}.dropped-${stamp}.json`)
+        await this.ctx.fs.copy(source, `${source}.dropped-${stamp}.json`)
         sources.delete(name)
       } catch {
         /* 隔离失败不阻断写入，下次写入前再试 */
@@ -357,7 +346,7 @@ export class LedgerStore {
     const names = await this.snapshotFiles(base)
     for (const name of names.slice(KEEP_SNAPSHOTS)) {
       try {
-        await fs.unlink(this.file(name))
+        await this.ctx.fs.remove(this.file(name))
       } catch {
         /* 忽略清理失败 */
       }
@@ -365,21 +354,12 @@ export class LedgerStore {
   }
 
   private async snapshotToday(name: string, stamp: string): Promise<void> {
-    try {
-      await fs.access(this.file(name))
-    } catch {
-      return
-    }
+    if (!(await this.ctx.fs.exists(this.file(name)))) return
     const base = name.replace(/\.json$/, '')
     const target = `${base}.${stamp}.json`
+    if (await this.ctx.fs.exists(this.file(target))) return
     try {
-      await fs.access(this.file(target))
-      return
-    } catch {
-      /* 当天还没有快照 */
-    }
-    try {
-      await fs.copyFile(this.file(name), this.file(target))
+      await this.ctx.fs.copy(this.file(name), this.file(target))
       await this.pruneSnapshots(base)
     } catch {
       /* 快照失败不阻断写入 */
@@ -395,11 +375,11 @@ export class LedgerStore {
   private async writeAttempt(target: string, text: string): Promise<void> {
     const temp = this.tempPath(target)
     try {
-      await fs.writeFile(temp, text, 'utf-8')
-      await fs.rename(temp, target)
+      await this.ctx.fs.writeText(temp, text)
+      await this.ctx.fs.rename(temp, target)
     } catch (err) {
       try {
-        await fs.unlink(temp)
+        await this.ctx.fs.remove(temp)
       } catch {
         /* 临时文件可能已被移走 */
       }
@@ -411,7 +391,7 @@ export class LedgerStore {
   private async writeJson(name: string, payload: unknown): Promise<void> {
     const target = this.file(name)
     const text = JSON.stringify(payload, null, 2)
-    await fs.mkdir(this.dir(), { recursive: true })
+    await this.ctx.fs.mkdir(this.dir())
     try {
       await this.writeAttempt(target, text)
       return
@@ -450,8 +430,7 @@ export class LedgerStore {
   private async restoreFileFromBackup(name: string): Promise<void> {
     try {
       const backup = `${this.file(name)}.bak`
-      await fs.access(backup)
-      await fs.copyFile(backup, this.file(name))
+      await this.ctx.fs.copy(backup, this.file(name))
     } catch {
       /* 回滚失败时保持原状，由上层提示 */
     }
@@ -541,7 +520,7 @@ export class LedgerStore {
         continue
       }
       try {
-        await fs.unlink(this.file(name))
+        await this.ctx.fs.remove(this.file(name))
       } catch {
         /* 本次未写入或删除失败时保持原状 */
       }

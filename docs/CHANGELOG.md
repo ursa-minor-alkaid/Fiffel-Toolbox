@@ -1,12 +1,25 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.0] - 2026-12-29
 
 ### Added
 
 - Inbox 管理插件新增一键导出当前列表：在列表下方指定固定导出目录后，点击工具栏「导出列表」直接写入 `inbox-list-YYYYMMDD-HHMMSS.md`，内容为无序列表，每行一个 inbox 文件夹绝对路径，不含标题与统计，不弹窗。
 - Inbox 管理插件新增内置排除规则：默认隐藏位于系统目录、依赖与缓存目录、临时目录下，以及目录名带 GUID、哈希串、版本号、备份或临时后缀与隐藏目录的 inbox 文件夹；可在列表下方关闭，界面可切换查看被排除项及其命中原因，被排除项不参与统计与导出。
 - Inbox 管理插件设置新增 `exportDir`（导出目录绝对路径，空串为未设置）与 `excludeEnabled`（是否启用排除规则，默认开启），仍持久化于 `inbox-manager.settings.json`。
+- 插件开发模板 `plugins/_template/`：包含最小 `plugin.json`、`main.ts` 与 `view.tsx`；以下划线开头的目录不参与构建、校验与加载。
+- 校验脚本接入 `npm run`：新增 `npm run check:plugins`（`node scripts/check-plugins.mjs`）与 `npm run check`（先 `npm run typecheck` 再 `check:plugins`）。
+
+### Changed
+
+- 插件与框架解耦（阶段 0 至 6）：插件只通过公开 SDK `@fiffel/sdk/main`、`renderer`、`theme`、`paths` 与宿主交互，`plugin.json` 为插件唯一声明源，注册入口统一为 `defineManifest`、`definePlugin` 与 `defineHandler`，处理器入参类型由 `any` 收紧为 `unknown`。
+- 样式解耦：原先写在 `styles.css` 与皮肤文件中的插件选择器迁回各插件目录；构建期为插件样式统一加上 `[data-plugin='<id>']` 作用域；皮肤按钮由排除名单改为显式基类；插件样式不得出现 `[data-skin]` 与 `!important`，只能引用 `src/sdk/theme.ts` 定义的契约变量。
+- 能力与数据边界：`PluginContext` 暴露完整能力面，插件源码不得直接引入 `node:*` 与 `electron`；插件数据统一存放到 `userData/plugin-data/<id>/`，旧位置数据只复制不删除；密钥按插件命名空间隔离，格式为 `enc:v1:<id>:`；备份、占用统计与 `tbx://` 等自定义协议改为按插件声明遍历。
+- 插件独立构建与运行时装卸：插件产物输出到 `out/plugins/<id>/`，共享模块输出到 `out/sdk/` 并通过 import map 共用同一实例；渲染层资源经 `fiffel-plugin:` 协议读取；用户目录插件存放于 `userData/plugins`，设置页新增「插件」分类，支持启用、禁用、重载与卸载。
+- 插件进程隔离：插件主进程代码迁入 `utilityProcess`，`PluginContext` 改为 RPC 代理，消息契约见 `src/shared/plugin-rpc.ts`；权限校验与密钥仍由宿主执行，跨进程错误保留 `name` 与 `code`；默认单次调用超时 30 秒，可由 `manifest.timeoutMs` 覆盖，对话框类能力等待期间不计时，失败状态只保存在内存中。
+- 皮肤成为插件的一种类型：七套内置皮肤迁入 `plugins/<id>/`，以 `kind: 'skin'` 声明；首屏皮肤预置由 `scripts/build-skin-boot.mjs` 生成，框架包不再包含皮肤样式。
+- `xlsx` 由 `dependencies` 移至 `devDependencies`，随插件产物内联。
+- 插件一致性检查脚本 `scripts/check-plugins.mjs` 在存在 error 级问题时以退出码 1 结束，仅有 warn 级问题时退出码 0。
 
 ## [0.2.0] - 2026-12-28
 

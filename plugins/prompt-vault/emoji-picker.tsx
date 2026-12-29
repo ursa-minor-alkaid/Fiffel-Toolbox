@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { EMOJI_GROUPS } from './emoji-data'
+import { pluginPortalRoot } from '@fiffel/sdk/renderer'
 import './emoji-picker.css'
 
 interface EmojiPickerProps {
@@ -176,7 +177,7 @@ export default function EmojiPicker({ value, onChange }: EmojiPickerProps): JSX.
               </button>
             </div>
           </div>,
-          document.body
+          pluginPortalRoot('prompt-vault')
         )}
     </div>
   )

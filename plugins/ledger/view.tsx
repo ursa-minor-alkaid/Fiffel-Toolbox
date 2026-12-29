@@ -6,7 +6,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent
 } from 'react'
-import { usePlugin } from '../../src/renderer/src/utils'
+import { usePlugin } from '@fiffel/sdk/renderer'
 import {
   ACCOUNT_TYPES,
   CURRENCIES,
@@ -1799,6 +1799,7 @@ export default function LedgerView(): JSX.Element {
                 </span>
                 <button
                   className="ledger-row-del"
+                  data-skin-exempt=""
                   title="删除"
                   onClick={() => void removeTxn(txn, large)}
                 >
@@ -1815,13 +1816,25 @@ export default function LedgerView(): JSX.Element {
   return (
     <div className="ledger-page">
       <div className="ledger-tabs">
-        <button className={page === 'ledger' ? 'ledger-tab is-on' : 'ledger-tab'} onClick={() => setPage('ledger')}>
+        <button
+          className={page === 'ledger' ? 'ledger-tab is-on' : 'ledger-tab'}
+          data-skin-exempt=""
+          onClick={() => setPage('ledger')}
+        >
           记账
         </button>
-        <button className={page === 'accounts' ? 'ledger-tab is-on' : 'ledger-tab'} onClick={() => setPage('accounts')}>
+        <button
+          className={page === 'accounts' ? 'ledger-tab is-on' : 'ledger-tab'}
+          data-skin-exempt=""
+          onClick={() => setPage('accounts')}
+        >
           账户
         </button>
-        <button className={page === 'settings' ? 'ledger-tab is-on' : 'ledger-tab'} onClick={() => setPage('settings')}>
+        <button
+          className={page === 'settings' ? 'ledger-tab is-on' : 'ledger-tab'}
+          data-skin-exempt=""
+          onClick={() => setPage('settings')}
+        >
           设置
         </button>
         <span className="ledger-tabs-note">
@@ -1843,6 +1856,7 @@ export default function LedgerView(): JSX.Element {
                   <button
                     key={item}
                     className={type === item ? 'ledger-seg-btn is-on' : 'ledger-seg-btn'}
+                    data-skin-exempt=""
                     onClick={() => switchType(item)}
                   >
                     {item === 'expense'
@@ -1995,6 +2009,7 @@ export default function LedgerView(): JSX.Element {
                       <button
                         key={parent.id}
                         data-cat-id={parent.id}
+                        data-skin-exempt=""
                         className={[
                           'ledger-chip',
                           'ledger-chip-parent',
@@ -2077,6 +2092,7 @@ export default function LedgerView(): JSX.Element {
                       <button
                         key={child.id}
                         className={categoryId === child.id ? 'ledger-chip is-on' : 'ledger-chip'}
+                        data-skin-exempt=""
                         onClick={() => setCategoryId(child.id)}
                       >
                         {child.name}
@@ -2105,18 +2121,21 @@ export default function LedgerView(): JSX.Element {
             <div className="ledger-seg">
               <button
                 className={period === 'month' ? 'ledger-seg-btn is-on' : 'ledger-seg-btn'}
+                data-skin-exempt=""
                 onClick={() => setPeriod('month')}
               >
                 本月
               </button>
               <button
                 className={period === 'week' ? 'ledger-seg-btn is-on' : 'ledger-seg-btn'}
+                data-skin-exempt=""
                 onClick={() => setPeriod('week')}
               >
                 本周
               </button>
               <button
                 className={period === 'custom' ? 'ledger-seg-btn is-on' : 'ledger-seg-btn'}
+                data-skin-exempt=""
                 onClick={() => {
                   setPeriod('custom')
                   // 历史区间默认本月 1 日至今天，已有自定义日期时保留
@@ -2224,7 +2243,11 @@ export default function LedgerView(): JSX.Element {
                   </div>
                 </>
               )}
-              <button className="ledger-toggle" onClick={() => setExpandCur((value) => !value)}>
+              <button
+                className="ledger-toggle"
+                data-skin-exempt=""
+                onClick={() => setExpandCur((value) => !value)}
+              >
                 {expandCur ? '收起币种' : '展开币种'}
               </button>
             </div>
@@ -2306,7 +2329,11 @@ export default function LedgerView(): JSX.Element {
                   <button className="ghost" onClick={() => setDeletingCategory(null)}>
                     取消
                   </button>
-                  <button className="ledger-danger" onClick={() => void confirmRemoveCategory()}>
+                  <button
+                    className="ledger-danger"
+                    data-skin-exempt=""
+                    onClick={() => void confirmRemoveCategory()}
+                  >
                     删除
                   </button>
                 </div>
@@ -2337,6 +2364,7 @@ export default function LedgerView(): JSX.Element {
                   </button>
                   <button
                     className="ledger-danger"
+                    data-skin-exempt=""
                     onClick={() => {
                       const target = confirmSubCategory
                       setConfirmSubCategory(null)
@@ -2647,7 +2675,11 @@ export default function LedgerView(): JSX.Element {
                   <button className="ghost" onClick={() => setDeletingAccount(null)}>
                     取消
                   </button>
-                  <button className="ledger-danger" onClick={() => void confirmRemoveAccount()}>
+                  <button
+                    className="ledger-danger"
+                    data-skin-exempt=""
+                    onClick={() => void confirmRemoveAccount()}
+                  >
                     删除
                   </button>
                 </div>

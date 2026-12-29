@@ -13,7 +13,14 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "forceConsistentCasingInFileNames": true,
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@fiffel/sdk/main": ["src/sdk/main.ts"],
+      "@fiffel/sdk/paths": ["src/sdk/paths.ts"],
+      "@fiffel/sdk/renderer": ["src/sdk/renderer.ts"],
+      "@fiffel/sdk/theme": ["src/sdk/theme.ts"]
+    }
   },
   "include": ["src", "plugins", "electron.vite.config.ts"]
 }

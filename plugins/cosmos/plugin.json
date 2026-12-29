@@ -1,0 +1,12 @@
+{
+  "id": "cosmos",
+  "name": "深空",
+  "description": "复古未来 · 宇宙朋克 · 轨道索引",
+  "kind": "skin",
+  "entry": {
+    "style": "style.css"
+  },
+  "permissions": [],
+  "windowBg": "#06070c",
+  "swatch": ["#06070c", "#e6a09b", "#d6c2b2"]
+}

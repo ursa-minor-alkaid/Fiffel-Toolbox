@@ -1,11 +1,12 @@
-import { Blocks, Database, Info, Palette, SlidersHorizontal } from 'lucide-react'
+import { Blocks, Boxes, Database, Info, Palette, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { PluginManifest } from '../../../shared/types'
-import type { SkinId } from '../skins'
+import type { PluginListEntry } from '../../../shared/types'
+import type { Skin, SkinId } from '../skins'
 import { SETTINGS_SECTIONS, type SectionId } from './categories'
 import Appearance from './sections/Appearance'
 import General from './sections/General'
 import Tools from './sections/Tools'
+import Plugins from './sections/Plugins'
 import Data from './sections/Data'
 import About from './sections/About'
 
@@ -13,8 +14,9 @@ export interface SettingsPageProps {
   section: SectionId
   onSectionChange(section: SectionId): void
   skin: SkinId
+  skins: Skin[]
   onSkinChange(skin: SkinId): void
-  plugins: PluginManifest[]
+  plugins: PluginListEntry[]
   hidden: string[]
   onHiddenChange(ids: string[]): void
   onResetOrder(): void
@@ -24,6 +26,7 @@ const NAV_ICONS: Record<SectionId, LucideIcon> = {
   appearance: Palette,
   general: SlidersHorizontal,
   tools: Blocks,
+  plugins: Boxes,
   data: Database,
   about: Info
 }
@@ -32,6 +35,7 @@ export default function SettingsPage({
   section,
   onSectionChange,
   skin,
+  skins,
   onSkinChange,
   plugins,
   hidden,
@@ -69,17 +73,18 @@ export default function SettingsPage({
             <p>{current.description}</p>
           </header>
           {current.id === 'appearance' && (
-            <Appearance skin={skin} onSkinChange={onSkinChange} />
+            <Appearance skin={skin} skins={skins} onSkinChange={onSkinChange} />
           )}
           {current.id === 'general' && <General />}
           {current.id === 'tools' && (
             <Tools
-              plugins={plugins}
+              plugins={plugins.filter((plugin) => plugin.kind !== 'skin')}
               hidden={hidden}
               onHiddenChange={onHiddenChange}
               onResetOrder={onResetOrder}
             />
           )}
+          {current.id === 'plugins' && <Plugins plugins={plugins} />}
           {current.id === 'data' && <Data plugins={plugins} />}
           {current.id === 'about' && <About />}
         </section>

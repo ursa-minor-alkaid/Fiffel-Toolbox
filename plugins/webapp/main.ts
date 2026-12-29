@@ -1,7 +1,27 @@
-import type { PluginContext, PluginMainModule } from '../../src/shared/types'
-import { promises as fs } from 'node:fs'
-import path from 'node:path'
-import crypto from 'node:crypto'
+import {
+  defineHandler,
+  defineManifest,
+  definePlugin,
+  expectArray,
+  expectBoolean,
+  expectObject,
+  expectString,
+  optionalStringValue
+} from '@fiffel/sdk/main'
+import type { PluginContext, PluginHandler, ProtocolHandler } from '@fiffel/sdk/main'
+import manifestJson from './plugin.json'
+import {
+  basename,
+  dirname,
+  extname,
+  isAbsolute,
+  joinPath,
+  relativePath,
+  resolvePath,
+  sep
+} from '@fiffel/sdk/paths'
+
+const manifest = defineManifest(manifestJson)
 
 export interface WebApp {
   id: string
@@ -76,8 +96,8 @@ const MIME: Record<string, string> = {
   '.webm': 'video/webm'
 }
 
-const newId = (): string => `a${crypto.randomBytes(6).toString('hex')}`
-const newGroupId = (): string => `g${crypto.randomBytes(6).toString('hex')}`
+const newId = (ctx: PluginContext): string => `a${ctx.randomId(6)}`
+const newGroupId = (ctx: PluginContext): string => `g${ctx.randomId(6)}`
 
 /** 序列化进 <script> 时避免提前闭合标签与行分隔符问题 */
 const asScriptJson = (value: unknown): string =>
@@ -294,7 +314,7 @@ async function readApps(ctx: PluginContext): Promise<WebApp[]> {
     stored.map(async (app) => {
       let missing = false
       try {
-        await fs.access(app.file)
+        await ctx.fs.statAt(app.file)
       } catch {
         missing = true
       }
@@ -323,34 +343,34 @@ interface DataFile {
 }
 
 const defaultStorageDir = (ctx: PluginContext): string =>
-  path.join(ctx.userDataPath, 'webapp-data')
+  joinPath(ctx.dataPath, 'storage')
 
 async function resolveStorageDir(ctx: PluginContext): Promise<string> {
   const configured = await ctx.storage.get<string>(STORAGE_DIR_KEY, '')
-  const dir = configured.trim() ? path.resolve(configured.trim()) : defaultStorageDir(ctx)
-  await fs.mkdir(dir, { recursive: true })
+  const dir = configured.trim() ? resolvePath(configured.trim()) : defaultStorageDir(ctx)
+  await ctx.fs.mkdirAt(dir)
   return dir
 }
 
 /** 解析应用数据文件路径，并断言其位于存储目录内，防止通过 id 穿越路径 */
 const dataFilePath = (dir: string, appId: string): string => {
-  const root = path.resolve(dir)
-  const target = path.resolve(root, `${appId}.json`)
-  const relative = path.relative(root, target)
+  const root = resolvePath(dir)
+  const target = resolvePath(root, `${appId}.json`)
+  const relative = relativePath(root, target)
   if (
     !relative ||
-    path.isAbsolute(relative) ||
+    isAbsolute(relative) ||
     relative.startsWith('..') ||
-    relative.includes(path.sep)
+    relative.includes(sep)
   ) {
     throw new Error('非法的应用标识')
   }
   return target
 }
 
-async function countDataFiles(dir: string): Promise<number> {
+async function countDataFiles(ctx: PluginContext, dir: string): Promise<number> {
   try {
-    const entries = await fs.readdir(dir)
+    const entries = await ctx.fs.listAt(dir)
     return entries.filter((name) => name.endsWith('.json')).length
   } catch {
     return 0
@@ -358,6 +378,7 @@ async function countDataFiles(dir: string): Promise<number> {
 }
 
 async function writeDataFile(
+  ctx: PluginContext,
   dir: string,
   app: Pick<WebApp, 'id' | 'name' | 'file'>,
   data: Record<string, string>
@@ -370,22 +391,26 @@ async function writeDataFile(
     data
   }
   const target = dataFilePath(dir, app.id)
-  const tmp = `${target}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`
-  await fs.writeFile(tmp, JSON.stringify(payload, null, 2), 'utf-8')
+  const tmp = `${target}.${Date.now()}.tmp`
   try {
-    await fs.rename(tmp, target)
-  } catch (error) {
-    await fs.rm(tmp, { force: true }).catch(() => undefined)
-    throw error
+    await ctx.fs.writeTextAt(tmp, JSON.stringify(payload, null, 2))
+    await ctx.fs.renameAt(tmp, target)
+  } catch (err) {
+    try {
+      await ctx.fs.removeAt(tmp)
+    } catch {
+      /* 临时文件可能已被移走 */
+    }
+    throw err
   }
 }
 
 /** 数据文件损坏时另存副本并报错，保留原文件避免后续写入覆盖 */
-async function backupCorrupt(file: string, reason: string): Promise<never> {
+async function backupCorrupt(ctx: PluginContext, file: string, reason: string): Promise<never> {
   const backupPath = `${file}.corrupt-${Date.now()}`
   let saved: string | null = null
   try {
-    await fs.copyFile(file, backupPath)
+    await ctx.fs.copyAt(file, backupPath)
     saved = backupPath
   } catch {
     /* 备份失败也继续报错，原文件保持不动 */
@@ -403,7 +428,7 @@ async function readAppData(ctx: PluginContext, app: WebApp): Promise<Record<stri
   const file = dataFilePath(dir, app.id)
   let raw: string
   try {
-    raw = await fs.readFile(file, 'utf-8')
+    raw = await ctx.fs.readTextAt(file)
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code
     if (code !== 'ENOENT') {
@@ -411,7 +436,7 @@ async function readAppData(ctx: PluginContext, app: WebApp): Promise<Record<stri
     }
     const legacy = await ctx.storage.get<Record<string, string>>(dataKey(app.id), {})
     if (legacy && typeof legacy === 'object' && Object.keys(legacy).length) {
-      await writeDataFile(dir, app, legacy)
+      await writeDataFile(ctx, dir, app, legacy)
       await ctx.storage.set(dataKey(app.id), {})
     }
     return legacy && typeof legacy === 'object' ? legacy : {}
@@ -420,7 +445,7 @@ async function readAppData(ctx: PluginContext, app: WebApp): Promise<Record<stri
   try {
     parsed = JSON.parse(raw) as Partial<DataFile> | null
   } catch (error) {
-    return backupCorrupt(file, error instanceof Error ? error.message : 'JSON 解析失败')
+    return backupCorrupt(ctx, file, error instanceof Error ? error.message : 'JSON 解析失败')
   }
   if (
     !parsed ||
@@ -429,31 +454,31 @@ async function readAppData(ctx: PluginContext, app: WebApp): Promise<Record<stri
     typeof parsed.data !== 'object' ||
     Array.isArray(parsed.data)
   ) {
-    return backupCorrupt(file, '缺少有效的 data 字段')
+    return backupCorrupt(ctx, file, '缺少有效的 data 字段')
   }
   return parsed.data
 }
 
 /** 把已有数据文件复制到新目录，目标已存在的文件不覆盖 */
-async function copyDataFiles(source: string, target: string): Promise<void> {
+async function copyDataFiles(ctx: PluginContext, source: string, target: string): Promise<void> {
   if (source === target) return
   let entries: string[]
   try {
-    entries = await fs.readdir(source)
+    entries = await ctx.fs.listAt(source)
   } catch {
     return
   }
   for (const name of entries) {
     if (!name.endsWith('.json')) continue
-    const to = path.join(target, name)
+    const to = joinPath(target, name)
     try {
-      await fs.access(to)
+      await ctx.fs.statAt(to)
       continue
     } catch {
       /* 目标不存在，可以复制 */
     }
     try {
-      await fs.copyFile(path.join(source, name), to)
+      await ctx.fs.copyAt(joinPath(source, name), to)
     } catch {
       /* 单个文件失败不影响整体切换 */
     }
@@ -462,17 +487,17 @@ async function copyDataFiles(source: string, target: string): Promise<void> {
 
 async function storageInfoOf(ctx: PluginContext): Promise<StorageInfo> {
   const dir = await resolveStorageDir(ctx)
-  return { dir, fileCount: await countDataFiles(dir) }
+  return { dir, fileCount: await countDataFiles(ctx, dir) }
 }
 
 /** 切换存储目录：先把旧目录的 json 复制过去，再写配置 */
 async function switchStorageDir(ctx: PluginContext, target: string): Promise<StorageInfo> {
   const source = await resolveStorageDir(ctx)
-  const next = path.resolve(target)
-  await fs.mkdir(next, { recursive: true })
-  await copyDataFiles(source, next)
+  const next = resolvePath(target)
+  await ctx.fs.mkdirAt(next)
+  await copyDataFiles(ctx, source, next)
   await ctx.storage.set(STORAGE_DIR_KEY, next === defaultStorageDir(ctx) ? '' : next)
-  return { dir: next, fileCount: await countDataFiles(next) }
+  return { dir: next, fileCount: await countDataFiles(ctx, next) }
 }
 
 async function serve(request: Request, ctx: PluginContext): Promise<Response> {
@@ -483,23 +508,22 @@ async function serve(request: Request, ctx: PluginContext): Promise<Response> {
   if (!app) return new Response('应用未登记', { status: 404 })
 
   let relative = decodeURIComponent(url.pathname).replace(/^\/+/, '')
-  if (!relative) relative = path.basename(app.file)
+  if (!relative) relative = basename(app.file)
 
-  const target = path.resolve(app.dir, relative)
-  if (target !== app.dir && !target.startsWith(app.dir + path.sep)) {
+  const target = resolvePath(app.dir, relative)
+  if (target !== app.dir && !target.startsWith(app.dir + sep)) {
     return new Response('越权访问', { status: 403 })
   }
 
-  let buffer: Buffer
-  try {
-    buffer = await fs.readFile(target)
-  } catch {
-    return new Response('文件不存在', { status: 404 })
-  }
-
-  const ext = path.extname(target).toLowerCase()
+  const ext = extname(target).toLowerCase()
   if (ext === '.html' || ext === '.htm') {
-    return new Response(injectShim(buffer.toString('utf-8'), appId, await readAppData(ctx, app)), {
+    let text: string
+    try {
+      text = await ctx.fs.readTextAt(target)
+    } catch {
+      return new Response('文件不存在', { status: 404 })
+    }
+    return new Response(injectShim(text, appId, await readAppData(ctx, app)), {
       headers: {
         'content-type': MIME['.html'],
         'cache-control': 'no-store'
@@ -507,7 +531,14 @@ async function serve(request: Request, ctx: PluginContext): Promise<Response> {
     })
   }
 
-  return new Response(new Uint8Array(buffer), {
+  let bytes: Uint8Array<ArrayBuffer>
+  try {
+    bytes = await ctx.fs.readBytesAt(target)
+  } catch {
+    return new Response('文件不存在', { status: 404 })
+  }
+
+  return new Response(bytes, {
     headers: { 'content-type': MIME[ext] ?? 'application/octet-stream' }
   })
 }
@@ -539,35 +570,134 @@ function serialize<T>(appId: string, task: () => Promise<T>): Promise<T> {
   return next
 }
 
-const mod: PluginMainModule = {
-  manifest: {
-    id: 'webapp',
-    name: 'HTML Hub',
-    icon: 'app-window',
-    description: '为没有后端的 HTML 页面提供本地存储与运行面板',
-    version: '0.4.0',
-    protocols: [
-      {
-        scheme: 'tbx',
-        standard: true,
-        secure: true,
-        supportFetchAPI: true,
-        corsEnabled: true,
-        stream: true
-      }
-    ],
-    portability: {
-      export: 'portableExport',
-      import: 'portableImport',
-      description: '导出与恢复应用列表、分组与应用存储数据，不含本机文件路径'
+/** 校验允许空字符串的文本字段 */
+function expectText(value: unknown, label: string): string {
+  if (typeof value !== 'string') throw new Error(`${label} 必须是字符串`)
+  return value
+}
+
+function parseIdInput(raw: unknown, method: string): { id: string } {
+  const label = `webapp.${method} 入参`
+  const input = expectObject(raw, label)
+  return { id: expectString(input.id, `${label}.id`) }
+}
+
+function parseIdListInput(raw: unknown, method: string): { ids: string[] } {
+  const label = `webapp.${method} 入参`
+  const input = expectObject(raw, label)
+  if (input.ids === undefined || input.ids === null) return { ids: [] }
+  const list = expectArray(input.ids, `${label}.ids`)
+  return {
+    ids: list.map((item, index) => expectText(item, `${label}.ids[${index}]`))
+  }
+}
+
+function parseCreateGroupInput(raw: unknown): { name: string } {
+  const label = 'webapp.createGroup 入参'
+  const input = expectObject(raw, label)
+  return { name: optionalStringValue(input.name, `${label}.name`) ?? '' }
+}
+
+function parseRenameGroupInput(raw: unknown): { id: string; name: string } {
+  const label = 'webapp.renameGroup 入参'
+  const input = expectObject(raw, label)
+  return {
+    id: expectString(input.id, `${label}.id`),
+    name: optionalStringValue(input.name, `${label}.name`) ?? ''
+  }
+}
+
+function parseSetGroupCollapsedInput(raw: unknown): { id: string; collapsed: boolean } {
+  const label = 'webapp.setGroupCollapsed 入参'
+  const input = expectObject(raw, label)
+  return {
+    id: expectString(input.id, `${label}.id`),
+    collapsed:
+      input.collapsed === undefined || input.collapsed === null
+        ? false
+        : expectBoolean(input.collapsed, `${label}.collapsed`)
+  }
+}
+
+function parseAssignGroupInput(raw: unknown): { id: string; groupId: string } {
+  const label = 'webapp.assignGroup 入参'
+  const input = expectObject(raw, label)
+  return {
+    id: expectString(input.id, `${label}.id`),
+    groupId: optionalStringValue(input.groupId, `${label}.groupId`) ?? ''
+  }
+}
+
+function parseStatInput(raw: unknown): { id?: string } {
+  const label = 'webapp.stat 入参'
+  const input: Record<string, unknown> =
+    raw === undefined || raw === null ? {} : expectObject(raw, label)
+  return { id: optionalStringValue(input.id, `${label}.id`) }
+}
+
+function parseAddInput(raw: unknown): { file?: string } {
+  const label = 'webapp.add 入参'
+  const input: Record<string, unknown> =
+    raw === undefined || raw === null ? {} : expectObject(raw, label)
+  return { file: optionalStringValue(input.file, `${label}.file`) }
+}
+
+function parseRemoveInput(raw: unknown): { id: string; deleteData: boolean } {
+  const label = 'webapp.remove 入参'
+  const input = expectObject(raw, label)
+  return {
+    id: expectString(input.id, `${label}.id`),
+    deleteData:
+      input.deleteData === undefined || input.deleteData === null
+        ? false
+        : expectBoolean(input.deleteData, `${label}.deleteData`)
+  }
+}
+
+function parseRenameInput(raw: unknown): { id: string; name: string } {
+  const label = 'webapp.rename 入参'
+  const input = expectObject(raw, label)
+  return {
+    id: expectString(input.id, `${label}.id`),
+    name: optionalStringValue(input.name, `${label}.name`) ?? ''
+  }
+}
+
+function parseApplyOpsInput(raw: unknown): { id: string; ops: StorageOp[] } {
+  const label = 'webapp.applyOps 入参'
+  const input = expectObject(raw, label)
+  const id = expectString(input.id, `${label}.id`)
+  const rawOps =
+    input.ops === undefined || input.ops === null ? [] : expectArray(input.ops, `${label}.ops`)
+  const ops = rawOps.map((item, index): StorageOp => {
+    const itemLabel = `${label}.ops[${index}]`
+    const op = expectObject(item, itemLabel)
+    const kind = expectString(op.op, `${itemLabel}.op`)
+    if (kind === 'clear') {
+      const key = optionalStringValue(op.key, `${itemLabel}.key`)
+      return key === undefined ? { op: 'clear' } : { op: 'clear', key }
     }
-  },
+    if (kind === 'set' || kind === 'remove') {
+      const key = expectText(op.key, `${itemLabel}.key`)
+      if (kind === 'remove') return { op: 'remove', key }
+      return { op: 'set', key, value: expectText(op.value, `${itemLabel}.value`) }
+    }
+    throw new Error(`${itemLabel}.op 必须是 set、remove 或 clear`)
+  })
+  return { id, ops }
+}
 
-  protocolHandlers: {
-    tbx: (request, ctx) => serve(request, ctx)
-  },
+function parsePortableImportPayload(raw: unknown): Record<string, unknown> {
+  const label = 'webapp.portableImport 入参'
+  if (raw === undefined || raw === null) return {}
+  return expectObject(raw, label)
+}
 
-  handlers: {
+const protocolHandlers: Record<string, ProtocolHandler> = {
+  tbx: (request, ctx) => serve(request, ctx)
+}
+
+const handlers: Record<string, PluginHandler> = {
     async list(_args, ctx): Promise<WebApp[]> {
       return readApps(ctx)
     },
@@ -576,230 +706,258 @@ const mod: PluginMainModule = {
       return storedGroups(ctx)
     },
 
-    async createGroup(args, ctx): Promise<AppGroup[]> {
-      const { name } = (args ?? {}) as { name?: string }
-      const groups = await storedGroups(ctx)
-      const next = [
-        ...groups,
-        { id: newGroupId(), name: (name ?? '').trim() || '新建分组', collapsed: false }
-      ]
-      await ctx.storage.set(GROUP_NAMESPACE, next)
-      return next
-    },
+    createGroup: defineHandler({
+      input: parseCreateGroupInput,
+      run: async ({ name }, ctx): Promise<AppGroup[]> => {
+        const groups = await storedGroups(ctx)
+        const next = [
+          ...groups,
+          { id: newGroupId(ctx), name: name.trim() || '新建分组', collapsed: false }
+        ]
+        await ctx.storage.set(GROUP_NAMESPACE, next)
+        return next
+      }
+    }),
 
-    async renameGroup(args, ctx): Promise<AppGroup[]> {
-      const { id, name } = (args ?? {}) as { id: string; name?: string }
-      const groups = await storedGroups(ctx)
-      const target = groups.find((group) => group.id === id)
-      if (!target) throw new Error('分组不存在')
-      const renamed = (name ?? '').trim() || target.name
-      const next = groups.map((group) => (group.id === id ? { ...group, name: renamed } : group))
-      await ctx.storage.set(GROUP_NAMESPACE, next)
-      return next
-    },
+    renameGroup: defineHandler({
+      input: parseRenameGroupInput,
+      run: async ({ id, name }, ctx): Promise<AppGroup[]> => {
+        const groups = await storedGroups(ctx)
+        const target = groups.find((group) => group.id === id)
+        if (!target) throw new Error('分组不存在')
+        const renamed = name.trim() || target.name
+        const next = groups.map((group) => (group.id === id ? { ...group, name: renamed } : group))
+        await ctx.storage.set(GROUP_NAMESPACE, next)
+        return next
+      }
+    }),
 
-    async setGroupCollapsed(args, ctx): Promise<AppGroup[]> {
-      const { id, collapsed } = (args ?? {}) as { id: string; collapsed?: boolean }
-      const groups = await storedGroups(ctx)
-      if (!groups.some((group) => group.id === id)) throw new Error('分组不存在')
-      const next = groups.map((group) =>
-        group.id === id ? { ...group, collapsed: Boolean(collapsed) } : group
-      )
-      await ctx.storage.set(GROUP_NAMESPACE, next)
-      return next
-    },
+    setGroupCollapsed: defineHandler({
+      input: parseSetGroupCollapsedInput,
+      run: async ({ id, collapsed }, ctx): Promise<AppGroup[]> => {
+        const groups = await storedGroups(ctx)
+        if (!groups.some((group) => group.id === id)) throw new Error('分组不存在')
+        const next = groups.map((group) =>
+          group.id === id ? { ...group, collapsed: Boolean(collapsed) } : group
+        )
+        await ctx.storage.set(GROUP_NAMESPACE, next)
+        return next
+      }
+    }),
 
     /** 按前端拖拽后的顺序重排分组 */
-    async reorderGroups(args, ctx): Promise<AppGroup[]> {
-      const { ids } = (args ?? {}) as { ids?: string[] }
-      const groups = await storedGroups(ctx)
-      const byId = new Map(groups.map((group) => [group.id, group]))
-      const next: AppGroup[] = []
+    reorderGroups: defineHandler({
+      input: (raw: unknown) => parseIdListInput(raw, 'reorderGroups'),
+      run: async ({ ids }, ctx): Promise<AppGroup[]> => {
+        const groups = await storedGroups(ctx)
+        const byId = new Map(groups.map((group) => [group.id, group]))
+        const next: AppGroup[] = []
 
-      for (const id of Array.isArray(ids) ? ids : []) {
-        const group = byId.get(id)
-        if (!group) continue
-        next.push(group)
-        byId.delete(id)
+        for (const id of ids) {
+          const group = byId.get(id)
+          if (!group) continue
+          next.push(group)
+          byId.delete(id)
+        }
+
+        for (const group of byId.values()) {
+          next.push(group)
+        }
+
+        await ctx.storage.set(GROUP_NAMESPACE, next)
+        return next
       }
-
-      for (const group of byId.values()) {
-        next.push(group)
-      }
-
-      await ctx.storage.set(GROUP_NAMESPACE, next)
-      return next
-    },
+    }),
 
     /** 删除分组本身，分组下的页面回到未分组区域 */
-    async removeGroup(args, ctx): Promise<{ groups: AppGroup[]; apps: WebApp[] }> {
-      const { id } = (args ?? {}) as { id: string }
-      const groups = await storedGroups(ctx)
-      if (!groups.some((group) => group.id === id)) throw new Error('分组不存在')
+    removeGroup: defineHandler({
+      input: (raw: unknown) => parseIdInput(raw, 'removeGroup'),
+      run: async ({ id }, ctx): Promise<{ groups: AppGroup[]; apps: WebApp[] }> => {
+        const groups = await storedGroups(ctx)
+        if (!groups.some((group) => group.id === id)) throw new Error('分组不存在')
 
-      const nextGroups = groups.filter((group) => group.id !== id)
-      await ctx.storage.set(GROUP_NAMESPACE, nextGroups)
+        const nextGroups = groups.filter((group) => group.id !== id)
+        await ctx.storage.set(GROUP_NAMESPACE, nextGroups)
 
-      const apps = await storedApps(ctx)
-      if (apps.some((app) => app.groupId === id)) {
-        await ctx.storage.set(
-          APP_NAMESPACE,
-          apps.map((app) => (app.groupId === id ? { ...app, groupId: '' } : app))
-        )
+        const apps = await storedApps(ctx)
+        if (apps.some((app) => app.groupId === id)) {
+          await ctx.storage.set(
+            APP_NAMESPACE,
+            apps.map((app) => (app.groupId === id ? { ...app, groupId: '' } : app))
+          )
+        }
+
+        return { groups: nextGroups, apps: await readApps(ctx) }
       }
-
-      return { groups: nextGroups, apps: await readApps(ctx) }
-    },
+    }),
 
     /** 把单个页面归类到分组，groupId 为空表示移出分组 */
-    async assignGroup(args, ctx): Promise<WebApp[]> {
-      const { id, groupId = '' } = (args ?? {}) as { id: string; groupId?: string }
-      const apps = await storedApps(ctx)
-      if (!apps.some((app) => app.id === id)) throw new Error('应用未登记')
+    assignGroup: defineHandler({
+      input: parseAssignGroupInput,
+      run: async ({ id, groupId }, ctx): Promise<WebApp[]> => {
+        const apps = await storedApps(ctx)
+        if (!apps.some((app) => app.id === id)) throw new Error('应用未登记')
 
-      const nextGroup = String(groupId ?? '')
-      if (nextGroup && !(await storedGroups(ctx)).some((group) => group.id === nextGroup)) {
-        throw new Error('分组不存在')
+        const nextGroup = groupId
+        if (nextGroup && !(await storedGroups(ctx)).some((group) => group.id === nextGroup)) {
+          throw new Error('分组不存在')
+        }
+
+        await ctx.storage.set(
+          APP_NAMESPACE,
+          apps.map((app) => (app.id === id ? { ...app, groupId: nextGroup } : app))
+        )
+        return readApps(ctx)
       }
-
-      await ctx.storage.set(
-        APP_NAMESPACE,
-        apps.map((app) => (app.id === id ? { ...app, groupId: nextGroup } : app))
-      )
-      return readApps(ctx)
-    },
+    }),
 
     /** 源文件时间戳与体积，前端轮询判断文件是否被外部编辑 */
-    async stat(args, ctx): Promise<{ missing: boolean; mtime: number; size: number }> {
-      const { id } = (args ?? {}) as { id?: string }
-      const app = (await storedApps(ctx)).find((item) => item.id === id)
-      if (!app) return { missing: true, mtime: 0, size: 0 }
-      try {
-        const info = await fs.stat(app.file)
-        return { missing: false, mtime: info.mtimeMs, size: info.size }
-      } catch {
-        return { missing: true, mtime: 0, size: 0 }
+    stat: defineHandler({
+      input: parseStatInput,
+      run: async ({ id }, ctx): Promise<{ missing: boolean; mtime: number; size: number }> => {
+        const app = (await storedApps(ctx)).find((item) => item.id === id)
+        if (!app) return { missing: true, mtime: 0, size: 0 }
+        try {
+          const info = await ctx.fs.statAt(app.file)
+          return { missing: false, mtime: info.mtimeMs, size: info.size }
+        } catch {
+          return { missing: true, mtime: 0, size: 0 }
+        }
       }
-    },
+    }),
 
-    async add(args, ctx): Promise<WebApp[]> {
-      const { file } = (args ?? {}) as { file?: string }
-      const picked = file ?? (await ctx.pickFile([{ name: 'HTML', extensions: ['html', 'htm'] }]))
-      if (!picked) return readApps(ctx)
-      if (!/\.html?$/i.test(picked)) throw new Error('只能登记 .html 或 .htm 文件')
+    add: defineHandler({
+      input: parseAddInput,
+      run: async ({ file }, ctx): Promise<WebApp[]> => {
+        const picked = file ?? (await ctx.pickFile([{ name: 'HTML', extensions: ['html', 'htm'] }]))
+        if (!picked) return readApps(ctx)
+        if (!/\.html?$/i.test(picked)) throw new Error('只能登记 .html 或 .htm 文件')
 
-      const absolute = path.resolve(picked)
-      const apps = await readApps(ctx)
-      if (apps.some((app) => app.file.toLowerCase() === absolute.toLowerCase())) return apps
+        const absolute = resolvePath(picked)
+        const apps = await readApps(ctx)
+        if (apps.some((app) => app.file.toLowerCase() === absolute.toLowerCase())) return apps
 
-      const app = {
-        id: newId(),
-        name: path.basename(absolute).replace(/\.html?$/i, ''),
-        file: absolute,
-        dir: path.dirname(absolute),
-        addedAt: Date.now()
+        const app = {
+          id: newId(ctx),
+          name: basename(absolute).replace(/\.html?$/i, ''),
+          file: absolute,
+          dir: dirname(absolute),
+          addedAt: Date.now()
+        }
+        await ctx.storage.set(APP_NAMESPACE, [...apps.map(({ missing, ...rest }) => rest), app])
+        return readApps(ctx)
       }
-      await ctx.storage.set(APP_NAMESPACE, [...apps.map(({ missing, ...rest }) => rest), app])
-      return readApps(ctx)
-    },
+    }),
 
     /** 按前端拖拽后的顺序重排登记列表 */
-    async reorder(args, ctx): Promise<WebApp[]> {
-      const { ids } = (args ?? {}) as { ids?: string[] }
-      const apps = await readApps(ctx)
-      const byId = new Map(apps.map((app) => [app.id, app]))
-      const next: Omit<WebApp, 'missing'>[] = []
-
-      for (const id of Array.isArray(ids) ? ids : []) {
-        const app = byId.get(id)
-        if (!app) continue
-        const { missing, ...rest } = app
-        next.push(rest)
-        byId.delete(id)
-      }
-
-      for (const app of byId.values()) {
-        const { missing, ...rest } = app
-        next.push(rest)
-      }
-
-      await ctx.storage.set(APP_NAMESPACE, next)
-      return readApps(ctx)
-    },
-
-    async remove(args, ctx): Promise<WebApp[]> {
-      const { id, deleteData = false } = (args ?? {}) as { id: string; deleteData?: boolean }
-      return serialize(id, async () => {
+    reorder: defineHandler({
+      input: (raw: unknown) => parseIdListInput(raw, 'reorder'),
+      run: async ({ ids }, ctx): Promise<WebApp[]> => {
         const apps = await readApps(ctx)
-        if (!apps.some((app) => app.id === id)) throw new Error('应用未登记')
-        await ctx.storage.set(
-          APP_NAMESPACE,
-          apps.filter((app) => app.id !== id).map(({ missing, ...rest }) => rest)
-        )
-        if (deleteData) {
+        const byId = new Map(apps.map((app) => [app.id, app]))
+        const next: Omit<WebApp, 'missing'>[] = []
+
+        for (const id of ids) {
+          const app = byId.get(id)
+          if (!app) continue
+          const { missing, ...rest } = app
+          next.push(rest)
+          byId.delete(id)
+        }
+
+        for (const app of byId.values()) {
+          const { missing, ...rest } = app
+          next.push(rest)
+        }
+
+        await ctx.storage.set(APP_NAMESPACE, next)
+        return readApps(ctx)
+      }
+    }),
+
+    remove: defineHandler({
+      input: parseRemoveInput,
+      run: async ({ id, deleteData }, ctx): Promise<WebApp[]> => {
+        return serialize(id, async () => {
+          const apps = await readApps(ctx)
+          if (!apps.some((app) => app.id === id)) throw new Error('应用未登记')
+          await ctx.storage.set(
+            APP_NAMESPACE,
+            apps.filter((app) => app.id !== id).map(({ missing, ...rest }) => rest)
+          )
+          if (deleteData) {
+            const dir = await resolveStorageDir(ctx)
+            const file = dataFilePath(dir, id)
+            await ctx.fs.removeAt(file)
+            await ctx.storage.set(dataKey(id), {})
+          }
+          return readApps(ctx)
+        })
+      }
+    }),
+
+    rename: defineHandler({
+      input: parseRenameInput,
+      run: async ({ id, name }, ctx): Promise<WebApp[]> => {
+        return serialize(id, async () => {
+          const apps = await readApps(ctx)
+          const target = apps.find((app) => app.id === id)
+          const renamed = name.trim() || target?.name || ''
+          const data = target ? await readAppData(ctx, target) : null
+          await ctx.storage.set(
+            APP_NAMESPACE,
+            apps.map((app) => {
+              const { missing, ...rest } = app
+              return app.id === id ? { ...rest, name: renamed } : rest
+            })
+          )
+          if (target && data) {
+            const dir = await resolveStorageDir(ctx)
+            await writeDataFile(ctx, dir, { ...target, name: renamed }, data)
+          }
+          return readApps(ctx)
+        })
+      }
+    }),
+
+    readData: defineHandler({
+      input: (raw: unknown) => parseIdInput(raw, 'readData'),
+      run: async ({ id }, ctx): Promise<Record<string, string>> => {
+        const app = (await readApps(ctx)).find((item) => item.id === id)
+        if (!app) return {}
+        return readAppData(ctx, app)
+      }
+    }),
+
+    applyOps: defineHandler({
+      input: parseApplyOpsInput,
+      run: async ({ id, ops }, ctx): Promise<{ count: number }> => {
+        return serialize(id, async () => {
+          // 落盘前二次确认应用仍在登记列表中，避免删除后数据被回写复活
+          const registered = (await storedApps(ctx)).find((item) => item.id === id)
+          if (!registered) throw new Error('应用未登记')
+          const app: WebApp = { ...registered, missing: false }
+          const current = await readAppData(ctx, app)
+          const next = mergeOps(current, ops)
           const dir = await resolveStorageDir(ctx)
-          const file = dataFilePath(dir, id)
-          await fs.rm(file, { force: true })
+          await writeDataFile(ctx, dir, app, next)
+          return { count: Object.keys(next).length }
+        })
+      }
+    }),
+
+    clearData: defineHandler({
+      input: (raw: unknown) => parseIdInput(raw, 'clearData'),
+      run: async ({ id }, ctx): Promise<{ count: number }> => {
+        return serialize(id, async () => {
+          const app = (await storedApps(ctx)).find((item) => item.id === id)
+          const dir = await resolveStorageDir(ctx)
+          if (app) await writeDataFile(ctx, dir, app, {})
           await ctx.storage.set(dataKey(id), {})
-        }
-        return readApps(ctx)
-      })
-    },
-
-    async rename(args, ctx): Promise<WebApp[]> {
-      const { id, name } = (args ?? {}) as { id: string; name: string }
-      return serialize(id, async () => {
-        const apps = await readApps(ctx)
-        const target = apps.find((app) => app.id === id)
-        const renamed = (name ?? '').trim() || target?.name || ''
-        const data = target ? await readAppData(ctx, target) : null
-        await ctx.storage.set(
-          APP_NAMESPACE,
-          apps.map((app) => {
-            const { missing, ...rest } = app
-            return app.id === id ? { ...rest, name: renamed } : rest
-          })
-        )
-        if (target && data) {
-          const dir = await resolveStorageDir(ctx)
-          await writeDataFile(dir, { ...target, name: renamed }, data)
-        }
-        return readApps(ctx)
-      })
-    },
-
-    async readData(args, ctx): Promise<Record<string, string>> {
-      const { id } = (args ?? {}) as { id: string }
-      const app = (await readApps(ctx)).find((item) => item.id === id)
-      if (!app) return {}
-      return readAppData(ctx, app)
-    },
-
-    async applyOps(args, ctx): Promise<{ count: number }> {
-      const { id, ops } = (args ?? {}) as { id: string; ops: StorageOp[] }
-      return serialize(id, async () => {
-        // 落盘前二次确认应用仍在登记列表中，避免删除后数据被回写复活
-        const registered = (await storedApps(ctx)).find((item) => item.id === id)
-        if (!registered) throw new Error('应用未登记')
-        const app: WebApp = { ...registered, missing: false }
-        const current = await readAppData(ctx, app)
-        const next = mergeOps(current, Array.isArray(ops) ? ops : [])
-        const dir = await resolveStorageDir(ctx)
-        await writeDataFile(dir, app, next)
-        return { count: Object.keys(next).length }
-      })
-    },
-
-    async clearData(args, ctx): Promise<{ count: number }> {
-      const { id } = (args ?? {}) as { id: string }
-      return serialize(id, async () => {
-        const app = (await storedApps(ctx)).find((item) => item.id === id)
-        const dir = await resolveStorageDir(ctx)
-        if (app) await writeDataFile(dir, app, {})
-        await ctx.storage.set(dataKey(id), {})
-        return { count: 0 }
-      })
-    },
+          return { count: 0 }
+        })
+      }
+    }),
 
     async exportAll(_args, ctx): Promise<{ savedTo: string | null; appCount: number }> {
       const apps = await readApps(ctx)
@@ -820,34 +978,38 @@ const mod: PluginMainModule = {
     },
 
     /** 导出单个应用的存储数据 */
-    async exportOne(args, ctx): Promise<{ savedTo: string | null; keyCount: number }> {
-      const { id } = (args ?? {}) as { id: string }
-      const app = (await readApps(ctx)).find((item) => item.id === id)
-      if (!app) throw new Error('应用未登记')
-      const data = await readAppData(ctx, app)
-      const stamp = new Date().toISOString().slice(0, 10)
-      const safe = app.name.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'html-app'
-      const saved = await ctx.saveFile(
-        `${safe}-${stamp}.json`,
-        JSON.stringify(
-          { exportedAt: new Date().toISOString(), name: app.name, file: app.file, data },
-          null,
-          2
-        ),
-        [{ name: 'JSON', extensions: ['json'] }]
-      )
-      return { savedTo: saved, keyCount: Object.keys(data).length }
-    },
+    exportOne: defineHandler({
+      input: (raw: unknown) => parseIdInput(raw, 'exportOne'),
+      run: async ({ id }, ctx): Promise<{ savedTo: string | null; keyCount: number }> => {
+        const app = (await readApps(ctx)).find((item) => item.id === id)
+        if (!app) throw new Error('应用未登记')
+        const data = await readAppData(ctx, app)
+        const stamp = new Date().toISOString().slice(0, 10)
+        const safe = app.name.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'html-app'
+        const saved = await ctx.saveFile(
+          `${safe}-${stamp}.json`,
+          JSON.stringify(
+            { exportedAt: new Date().toISOString(), name: app.name, file: app.file, data },
+            null,
+            2
+          ),
+          [{ name: 'JSON', extensions: ['json'] }]
+        )
+        return { savedTo: saved, keyCount: Object.keys(data).length }
+      }
+    }),
 
-    async reveal(args, ctx): Promise<boolean> {
-      const { id } = (args ?? {}) as { id: string }
-      const apps = await readApps(ctx)
-      const app = apps.find((item) => item.id === id)
-      if (!app) throw new Error('应用未登记')
-      const error = await ctx.openPath(app.dir)
-      if (error) throw new Error(error)
-      return true
-    },
+    reveal: defineHandler({
+      input: (raw: unknown) => parseIdInput(raw, 'reveal'),
+      run: async ({ id }, ctx): Promise<boolean> => {
+        const apps = await readApps(ctx)
+        const app = apps.find((item) => item.id === id)
+        if (!app) throw new Error('应用未登记')
+        const error = await ctx.openPath(app.dir)
+        if (error) throw new Error(error)
+        return true
+      }
+    }),
 
     /** 当前存储数据目录与文件数 */
     async storageInfo(_args, ctx): Promise<StorageInfo> {
@@ -902,130 +1064,159 @@ const mod: PluginMainModule = {
      * 全局导入：整库覆盖应用登记、分组与注入数据。
      * 导出载荷不含本机路径：同 id 沿用本机现有 file/dir，新 id 置空并按缺失文件显示，需用户在本机重新指定文件。
      */
-    async portableImport(args, ctx): Promise<{ appCount: number; groupCount: number }> {
-      // 导入前先读取本机当前登记，建立 id -> 本机路径 映射；读取失败按无本机应用处理
-      const localPaths = new Map<string, { file: string; dir: string }>()
-      try {
-        for (const app of await storedApps(ctx)) {
-          localPaths.set(app.id, {
-            file: typeof app.file === 'string' ? app.file : '',
-            dir: typeof app.dir === 'string' ? app.dir : ''
+    portableImport: defineHandler({
+      input: parsePortableImportPayload,
+      run: async (payload, ctx): Promise<{ appCount: number; groupCount: number }> => {
+        // 导入前先读取本机当前登记，建立 id -> 本机路径 映射；读取失败按无本机应用处理
+        const localPaths = new Map<string, { file: string; dir: string }>()
+        try {
+          for (const app of await storedApps(ctx)) {
+            localPaths.set(app.id, {
+              file: typeof app.file === 'string' ? app.file : '',
+              dir: typeof app.dir === 'string' ? app.dir : ''
+            })
+          }
+        } catch {
+          /* 本机登记损坏时不影响导入，全部按新 id 处理 */
+        }
+        if (!Array.isArray(payload.apps)) throw new Error('导入数据格式不正确：缺少 apps 数组')
+        if (!Array.isArray(payload.groups)) throw new Error('导入数据格式不正确：缺少 groups 数组')
+        if (
+          payload.appData !== undefined &&
+          (!payload.appData || typeof payload.appData !== 'object' || Array.isArray(payload.appData))
+        ) {
+          throw new Error('导入数据格式不正确：appData 不是键值对象')
+        }
+        const dataMap = (payload.appData ?? {}) as Record<string, unknown>
+
+        const appIds = new Set<string>()
+        const apps: Omit<WebApp, 'missing'>[] = []
+        for (const item of payload.apps) {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) {
+            throw new Error('导入数据格式不正确：应用条目不是对象')
+          }
+          const record = item as Record<string, unknown>
+          const id = record.id
+          const name = record.name
+          const addedAt = record.addedAt
+          const groupId = record.groupId
+          if (
+            typeof id !== 'string' ||
+            !id ||
+            /[\\/:*?"<>|]/.test(id) ||
+            id === '.' ||
+            id === '..'
+          ) {
+            throw new Error('导入数据格式不正确：应用标识不合法')
+          }
+          if (appIds.has(id)) throw new Error(`导入数据格式不正确：应用 id 重复（${id}）`)
+          if (typeof name !== 'string') throw new Error('导入数据格式不正确：应用缺少名称')
+          if (typeof addedAt !== 'number' || !Number.isFinite(addedAt)) {
+            throw new Error('导入数据格式不正确：应用缺少添加时间')
+          }
+          if (groupId !== undefined && typeof groupId !== 'string') {
+            throw new Error('导入数据格式不正确：应用分组字段不正确')
+          }
+          appIds.add(id)
+          // 同 id 沿用本机路径，新 id 置空，由 readApps 的 fs.access 判为缺失文件
+          const local = localPaths.get(id)
+          apps.push({
+            id,
+            name,
+            file: local ? local.file : '',
+            dir: local ? local.dir : '',
+            addedAt,
+            groupId: typeof groupId === 'string' ? groupId : ''
           })
         }
-      } catch {
-        /* 本机登记损坏时不影响导入，全部按新 id 处理 */
-      }
-      const payload = (args ?? {}) as { apps?: unknown; groups?: unknown; appData?: unknown }
-      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-        throw new Error('导入数据格式不正确：载荷不是对象')
-      }
-      if (!Array.isArray(payload.apps)) throw new Error('导入数据格式不正确：缺少 apps 数组')
-      if (!Array.isArray(payload.groups)) throw new Error('导入数据格式不正确：缺少 groups 数组')
-      if (
-        payload.appData !== undefined &&
-        (!payload.appData || typeof payload.appData !== 'object' || Array.isArray(payload.appData))
-      ) {
-        throw new Error('导入数据格式不正确：appData 不是键值对象')
-      }
-      const dataMap = (payload.appData ?? {}) as Record<string, unknown>
 
-      const appIds = new Set<string>()
-      const apps: Omit<WebApp, 'missing'>[] = []
-      for (const item of payload.apps) {
-        if (!item || typeof item !== 'object' || Array.isArray(item)) {
-          throw new Error('导入数据格式不正确：应用条目不是对象')
-        }
-        const record = item as Record<string, unknown>
-        const id = record.id
-        const name = record.name
-        const addedAt = record.addedAt
-        const groupId = record.groupId
-        if (
-          typeof id !== 'string' ||
-          !id ||
-          /[\\/:*?"<>|]/.test(id) ||
-          id === '.' ||
-          id === '..'
-        ) {
-          throw new Error('导入数据格式不正确：应用标识不合法')
-        }
-        if (appIds.has(id)) throw new Error(`导入数据格式不正确：应用 id 重复（${id}）`)
-        if (typeof name !== 'string') throw new Error('导入数据格式不正确：应用缺少名称')
-        if (typeof addedAt !== 'number' || !Number.isFinite(addedAt)) {
-          throw new Error('导入数据格式不正确：应用缺少添加时间')
-        }
-        if (groupId !== undefined && typeof groupId !== 'string') {
-          throw new Error('导入数据格式不正确：应用分组字段不正确')
-        }
-        appIds.add(id)
-        // 同 id 沿用本机路径，新 id 置空，由 readApps 的 fs.access 判为缺失文件
-        const local = localPaths.get(id)
-        apps.push({
-          id,
-          name,
-          file: local ? local.file : '',
-          dir: local ? local.dir : '',
-          addedAt,
-          groupId: typeof groupId === 'string' ? groupId : ''
-        })
-      }
-
-      const groupIds = new Set<string>()
-      const groups: AppGroup[] = []
-      for (const item of payload.groups) {
-        if (!item || typeof item !== 'object' || Array.isArray(item)) {
-          throw new Error('导入数据格式不正确：分组条目不是对象')
-        }
-        const record = item as Record<string, unknown>
-        const id = record.id
-        const name = record.name
-        const collapsed = record.collapsed
-        if (typeof id !== 'string' || !id) throw new Error('导入数据格式不正确：分组缺少 id')
-        if (groupIds.has(id)) throw new Error(`导入数据格式不正确：分组 id 重复（${id}）`)
-        if (typeof name !== 'string') throw new Error('导入数据格式不正确：分组缺少名称')
-        if (collapsed !== undefined && typeof collapsed !== 'boolean') {
-          throw new Error('导入数据格式不正确：分组折叠状态不正确')
-        }
-        groupIds.add(id)
-        groups.push({ id, name, collapsed: collapsed === true })
-      }
-
-      const appData: Record<string, Record<string, string>> = {}
-      for (const app of apps) {
-        const raw = dataMap[app.id]
-        if (raw === undefined) {
-          // 载荷里没有该应用的注入数据时按空处理
-          appData[app.id] = {}
-          continue
-        }
-        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-          throw new Error('导入数据格式不正确：应用数据不是键值对象')
-        }
-        const entries: Record<string, string> = {}
-        for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-          if (typeof value !== 'string') {
-            throw new Error('导入数据格式不正确：应用数据值不是字符串')
+        const groupIds = new Set<string>()
+        const groups: AppGroup[] = []
+        for (const item of payload.groups) {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) {
+            throw new Error('导入数据格式不正确：分组条目不是对象')
           }
-          entries[key] = value
+          const record = item as Record<string, unknown>
+          const id = record.id
+          const name = record.name
+          const collapsed = record.collapsed
+          if (typeof id !== 'string' || !id) throw new Error('导入数据格式不正确：分组缺少 id')
+          if (groupIds.has(id)) throw new Error(`导入数据格式不正确：分组 id 重复（${id}）`)
+          if (typeof name !== 'string') throw new Error('导入数据格式不正确：分组缺少名称')
+          if (collapsed !== undefined && typeof collapsed !== 'boolean') {
+            throw new Error('导入数据格式不正确：分组折叠状态不正确')
+          }
+          groupIds.add(id)
+          groups.push({ id, name, collapsed: collapsed === true })
         }
-        appData[app.id] = entries
-      }
 
-      // 全部校验通过后再写盘；数据目录取本机当前配置，绝不从载荷读取路径
-      const dir = await resolveStorageDir(ctx)
-      for (const app of apps) {
-        await serialize(app.id, async () => {
-          // 本机多出来的旧应用数据文件保留，不在这里删除
-          await writeDataFile(dir, app, appData[app.id] ?? {})
-          // 清掉旧版存在插件键值里的注入数据，避免文件缺失时回退到旧值
-          await ctx.storage.set(dataKey(app.id), {})
-        })
+        const appData: Record<string, Record<string, string>> = {}
+        for (const app of apps) {
+          const raw = dataMap[app.id]
+          if (raw === undefined) {
+            // 载荷里没有该应用的注入数据时按空处理
+            appData[app.id] = {}
+            continue
+          }
+          if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+            throw new Error('导入数据格式不正确：应用数据不是键值对象')
+          }
+          const entries: Record<string, string> = {}
+          for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+            if (typeof value !== 'string') {
+              throw new Error('导入数据格式不正确：应用数据值不是字符串')
+            }
+            entries[key] = value
+          }
+          appData[app.id] = entries
+        }
+
+        // 全部校验通过后再写盘；数据目录取本机当前配置，绝不从载荷读取路径
+        const dir = await resolveStorageDir(ctx)
+        for (const app of apps) {
+          await serialize(app.id, async () => {
+            // 本机多出来的旧应用数据文件保留，不在这里删除
+            await writeDataFile(ctx, dir, app, appData[app.id] ?? {})
+            // 清掉旧版存在插件键值里的注入数据，避免文件缺失时回退到旧值
+            await ctx.storage.set(dataKey(app.id), {})
+          })
+        }
+        await ctx.storage.set(APP_NAMESPACE, apps)
+        await ctx.storage.set(GROUP_NAMESPACE, groups)
+        return { appCount: apps.length, groupCount: groups.length }
       }
-      await ctx.storage.set(APP_NAMESPACE, apps)
-      await ctx.storage.set(GROUP_NAMESPACE, groups)
-      return { appCount: apps.length, groupCount: groups.length }
+    })
+}
+
+/** 历史存储键：apps、groups、storageDir 与每个应用的 data_<appId> */
+function isLegacyStoreKey(key: string): boolean {
+  return (
+    key === APP_NAMESPACE ||
+    key === GROUP_NAMESPACE ||
+    key === STORAGE_DIR_KEY ||
+    (key.startsWith('data_') && key.length > 'data_'.length)
+  )
+}
+
+/** 历史数据在 data/<插件id>.<键>.json 与 webapp-data/，启动时复制到插件数据目录 */
+async function migrateLegacy(ctx: PluginContext): Promise<void> {
+  try {
+    if (await ctx.fs.legacyMigrated()) return
+    const prefix = `${manifest.id}.`
+    const names = await ctx.fs.listLegacy('data')
+    for (const name of names) {
+      if (!name.startsWith(prefix) || !name.endsWith('.json')) continue
+      const key = name.slice(prefix.length, -'.json'.length)
+      if (!key || !isLegacyStoreKey(key)) continue
+      await ctx.fs.copyLegacyFile(`data/${name}`, `store/${key}.json`)
     }
+    await ctx.fs.copyLegacyDir('webapp-data', 'storage')
+    await ctx.fs.markLegacyMigrated()
+  } catch (err) {
+    console.error('webapp 迁移历史数据失败', err)
   }
 }
 
-export default mod
+const lifecycle = { onActivate: migrateLegacy }
+
+export default definePlugin({ manifest, handlers, protocolHandlers, lifecycle })

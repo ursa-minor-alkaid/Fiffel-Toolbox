@@ -1,0 +1,12 @@
+{
+  "id": "pasture",
+  "name": "牧场",
+  "description": "像素牧场 · 草甸青 · 暮色粉 · 插画背景",
+  "kind": "skin",
+  "entry": {
+    "style": "style.css"
+  },
+  "permissions": [],
+  "windowBg": "#f3ecdc",
+  "swatch": ["#f3ecdc", "#2f6f7e", "#c97c8c"]
+}

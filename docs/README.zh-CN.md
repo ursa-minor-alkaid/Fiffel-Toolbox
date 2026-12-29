@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-3fb950">
+  <img alt="version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="7 skins" src="https://img.shields.io/badge/skins-7-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -10,7 +10,7 @@
 
 <p align="center"><a href="../README.md">English</a> | 简体中文 | <a href="README.fr.md">Français</a></p>
 
-本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供七套皮肤、页面式设置、托盘与开机自启等桌面能力，内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个插件；全部数据保存在本机，不依赖云服务。
+本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、冰霜、纸本、旋白、牧场七套皮肤插件；全部数据保存在本机，不依赖云服务。
 
 <p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与七套皮肤" width="960"></p>
 
@@ -24,9 +24,11 @@
 |---|---|---|
 | 记账 (`ledger`) | 四币种（CNY / EUR / USD / GBP）单式记账：账户余额、两级分类、标签、按月 / ISO 周 / 自定义区间汇总、历史汇率快照、大额支出独立账本、整库备份恢复与 CSV / Markdown / XLSX 导出 | `plugins/ledger/main.ts` |
 | 提示词 (`prompt-vault`) | 集中保存提示词的仓库：标题、Emoji、标签、更新日期、版本与正文，搜索、拖拽排序、一键复制、Markdown / JSON 导出，内置 Cherry Studio 种子提示词并兼容旧版迁移 | `plugins/prompt-vault/main.ts` |
-| API 配置 (`api-vault`) | 保存 API 名称、服务商、Base URL、模型列表与备注，API Key 经系统 `safeStorage` 加密，支持显示 / 复制 / 掩码与 Markdown / JSON 导出 | `plugins/api-vault/main.ts` |
+| API 配置 (`api-vault`) | 保存 API 名称、服务商、Base URL、模型列表与备注，API Key 经系统 `safeStorage` 按插件命名空间加密，支持显示 / 复制 / 掩码与 Markdown / JSON 导出 | `plugins/api-vault/main.ts` |
 | Inbox 管理 (`inbox-manager`) | 搜索本机所有名为 inbox 的文件夹，优先调用 Everything 的 `es.exe`，缺失时降级为目录扫描；支持过滤、文件数与占用统计、预览、打开、置顶与备注；支持一键导出当前列表到固定目录（Markdown），内置排除规则默认隐藏系统、依赖、缓存与临时路径，可在列表下方关闭并查看被排除项及命中原因 | `plugins/inbox-manager/main.ts` |
 | HTML Hub (`webapp`) | 登记本地 HTML 文件或目录，通过 `tbx://` 自定义协议运行并注入 `localStorage` 持久化 shim；支持分组、拖拽排序、沉浸预览、源文件变动自动刷新、控制台日志与存储管理 | `plugins/webapp/main.ts` |
+
+每个工具插件都是自包含目录：`plugin.json` 为唯一清单来源，`main.ts` 提供主进程处理器，`view.tsx` 提供界面。主进程代码运行在独立的 Electron `utilityProcess` 中，能力调用经 RPC 发起，由宿主对照 `plugin.json` 声明的权限逐项校验。
 
 ### 皮肤
 
@@ -40,12 +42,16 @@
 | 旋白 | `whirl` | 灰白实验、字符动效、毛玻璃 |
 | 牧场 | `pasture` | 像素牧场、草甸青、暮色粉、插画背景 |
 
+皮肤同样是插件，`plugin.json` 中 `kind` 为 `skin`。每个皮肤位于 `plugins/<id>/`，包含带 `windowBg` 与 `swatch` 预览字段的清单以及定义完整主题变量契约的 `style.css`。增删皮肤目录并重新构建即可更新皮肤列表与首屏底色。
+
 ## 工作方式
 
 - **应用外壳**：无边框窗口、自绘标题栏、单实例运行、托盘（显示、重启、退出）、开机自启、关闭行为可配置（默认收进托盘），并从旧版 `toolbox` 用户数据目录自动迁移一次。
-- **插件宿主**：主进程自动发现 `plugins/*/main.ts`，渲染层按 `plugins/*/view.tsx` 加载界面；插件通过 `PluginContext` 使用命名空间 JSON 存储、系统加密、外部命令、文件对话框与打开路径；插件界面由 ErrorBoundary 隔离。
-- **本地存储**：插件数据位于用户数据目录的 `data/*.json`，写入串行化并原子替换；损坏文件先备份再停止读写；API Key 使用系统 `safeStorage` 加密，不可用时拒绝保存。
-- **设置页**：页面式设置替换主区，包含外观（皮肤、紧凑程度、减少动效、侧栏启动状态）、常规（开机自启、关闭行为、重启应用）、工具管理（插件显示开关与默认排序）、数据（数据目录、存储占用，以及按插件开关选择的全局数据导入导出，导入前自动备份）、关于（版本、运行时、许可证）。
+- **插件宿主**：主进程先读取内置 `out/plugins` 与用户目录 `userData/plugins` 中的 `plugin.json`（用户目录优先），再为每个启用的工具插件启动独立子进程。设置页支持启用、禁用、重载，以及卸载用户目录插件；插件失败状态只记录在内存中，不影响已保存的启用设置。
+- **插件 SDK 与隔离**：插件只能从 `@fiffel/sdk/main`、`@fiffel/sdk/renderer`、`@fiffel/sdk/theme` 与 `@fiffel/sdk/paths` 导入。渲染层通过 import map 把这些模块与 React 映射到 `fiffel-plugin://__sdk__/*`，外壳与全部插件共用同一份 React 与 SDK 实例。插件样式在构建期作用域化为 `[data-plugin='<id>']`，只能使用共享主题变量与共享类。
+- **皮肤引擎**：皮肤插件声明 `kind: "skin"`，选择器保持 `[data-skin='<id>']`，必须定义 `THEME_VARS` 中的全部变量。首屏预置由 `scripts/build-skin-boot.mjs` 根据插件清单生成。
+- **本地存储**：插件数据位于 `userData/plugin-data/<id>/`；键值存储采用串行写入与原子替换，损坏文件先备份再停止读写。旧版数据在 `lifecycle.onActivate` 中只复制不删除地迁移，并写入 `.legacy-migrated` 标记。密钥按插件命名空间隔离，密文前缀为 `enc:v1:<id>:`，使用系统 `safeStorage` 加密。
+- **设置页**：页面式设置替换主区，包含外观（皮肤、紧凑程度、减少动效、侧栏启动状态）、常规（开机自启、关闭行为、重启应用）、工具管理（工具显示开关与默认排序）、插件（启用、禁用、重载、卸载用户插件与插件自带设置面板）、数据（数据目录、存储占用，以及按插件开关选择的全局数据导入导出，导入前自动备份）与关于（版本、运行时、许可证）。
 
 ## 目录
 
@@ -62,18 +68,36 @@ Fiffel/
 ├── examples/
 │   └── local-storage-demo.html
 ├── plugins/
+│   ├── _template/            # 最小插件模板，不参与构建、校验与加载
 │   ├── api-vault/            # API 配置
 │   ├── inbox-manager/        # Inbox 管理
 │   ├── ledger/               # 记账
 │   ├── prompt-vault/         # 提示词
-│   └── webapp/               # HTML Hub
+│   ├── webapp/               # HTML Hub
+│   ├── cosmos/               # 皮肤插件
+│   ├── frost/                # 皮肤插件
+│   ├── paper/                # 皮肤插件
+│   ├── pasture/              # 皮肤插件
+│   ├── plain/                # 默认皮肤插件
+│   ├── terminal/             # 皮肤插件
+│   └── whirl/                # 皮肤插件
+├── scripts/
+│   ├── build-plugins.mjs     # 逐插件构建到 out/plugins
+│   ├── build-sdk-modules.mjs # 共享 React 与 SDK 模块构建到 out/sdk
+│   ├── build-skin-boot.mjs   # 皮肤首屏预置生成
+│   ├── check-plugins.mjs     # 插件一致性校验（规则 1-15）
+│   ├── postcss-plugin-scope.mjs
+│   ├── vite-plugin-csp.mjs
+│   └── vite-plugin-forbid-node.mjs
 ├── src/
-│   ├── main/                 # 主进程、插件宿主、应用设置、密钥与存储
+│   ├── main/                 # 主进程、插件宿主、子进程与协议、应用设置、密钥与存储
 │   ├── preload/              # contextBridge 暴露 window.fiffel
 │   ├── renderer/             # 外壳、皮肤、设置页
-│   │   ├── src/skins/        # 七套皮肤样式与动效组件
+│   │   ├── src/skins/        # 旋白字符动效组件
 │   │   └── src/settings/     # 页面式设置
-│   └── shared/               # 主进程与插件共享类型
+│   ├── sdk/                  # @fiffel/sdk/main|renderer|theme|paths
+│   ├── shared/               # 共享类型与插件 RPC 契约
+│   └── plugin-bootstrap.ts   # 插件子进程引导脚本
 ├── docs/                     # 文档：翻译版说明、更新日志、路线图、指南、配图
 │   ├── README.zh-CN.md
 │   ├── README.fr.md
@@ -89,21 +113,26 @@ Fiffel/
 └── .gitignore
 ```
 
+`out/`（构建产物）、`dist/`、`node_modules/`、`local/`、`.tmp/` 与 `scripts/build-exe.mjs` 均被 Git 忽略。
+
 ## 使用
 
 - 环境：Windows 10 及以上，Node.js 18+ 与 npm。
 - 安装依赖：`npm install`
-- 开发模式：`npm run dev`
-- 构建：`npm run build`，产物在 `out/`
+- 开发模式：`npm run dev`，先构建插件、SDK 模块与皮肤首屏预置，再启动应用。
+- 构建：`npm run build`，产物在 `out/`（插件与皮肤在 `out/plugins/<id>/`，共享模块在 `out/sdk/`）。
+- 插件一致性校验：`node scripts/check-plugins.mjs`，加 `--strict` 时存在错误返回退出码 1。
 - 类型检查：`npm run typecheck`
+- 插件模板：把 `plugins/_template/` 复制为 `plugins/<新 id>/`，修改 `plugin.json` 与 `view.tsx` 中的插件 id；下划线开头的目录不构建、不校验、不加载。
 - Windows 快速启动：双击 `launch-fiffel.vbs`，脚本会先执行构建再以无控制台窗口方式启动。
-- 打包 exe：使用本地脚本 `node scripts/build-exe.mjs`（脚本与产物不随仓库分发），生成 `dist/Fiffel/Fiffel.exe` 与 `dist/Fiffel-0.2.0-win-x64.zip`。
-- 用户数据目录：`%APPDATA%/Fiffel`，可在设置页「数据」中查看占用并打开。
+- 打包 exe：使用本地脚本 `node scripts/build-exe.mjs`（脚本与产物不随仓库分发），生成 `dist/Fiffel/Fiffel.exe` 与 `dist/Fiffel-0.3.0-win-x64.zip`。
+- 用户数据目录：`%APPDATA%/Fiffel`，插件数据位于 `plugin-data/<id>/`，用户插件放在 `plugins/<id>/`，可在设置页「数据」中查看占用并打开。
 
 ## 依赖
 
 - 运行时：Electron 33.3.1、electron-vite 2.3.0、Vite 5.4.11、React 18.3.1、TypeScript 5.7.2
-- 界面与导出：lucide-react 1.66.0、xlsx 0.18.5
+- 界面：lucide-react 1.66.0、react-dom 18.3.1
+- 导出：xlsx 0.18.5（devDependencies，构建期内联进插件产物）
 - 记账：汇率来自 `frankfurter.app`（可选，离线时可手动填写汇率）
 - Inbox 管理：可选 Everything 的 `es.exe`（优先使用随附 `bin/es.exe`，其次 PATH 与常见安装路径；缺失时降级为目录扫描）
 - API 配置：依赖 Electron `safeStorage`（Windows 上为 DPAPI）

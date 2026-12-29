@@ -310,13 +310,6 @@
   animation: fadeIn 0.18s ease both;
 }
 
-[data-skin='plain'] .storage-label {
-  font-size: 12px;
-  letter-spacing: normal;
-  text-transform: none;
-  color: var(--plain-ink-2);
-}
-
 [data-skin='plain'] .status {
   font-size: 12px;
   letter-spacing: normal;
@@ -436,9 +429,7 @@
 
 /* 面板与列表：白底细线，不靠彩色竖条、行尾彩点与发光 */
 [data-skin='plain'] .list-pane,
-[data-skin='plain'] .editor,
-[data-skin='plain'] .webapp-pane,
-[data-skin='plain'] .app-rail-sheet {
+[data-skin='plain'] .editor {
   border-color: var(--plain-line);
 }
 
@@ -470,84 +461,10 @@
   color: var(--plain-ink);
 }
 
-/* 已登记抽屉：描边取细线，计数做成浅灰药丸 */
-[data-skin='plain'] button.app-rail-trigger {
-  border-color: var(--plain-line);
-}
-
-[data-skin='plain'] .app-rail-label {
-  letter-spacing: normal;
-}
-
-[data-skin='plain'] .app-rail-count,
-[data-skin='plain'] .app-group-count {
-  padding: 1px 8px;
-  font-size: 11px;
-  letter-spacing: normal;
-  border-color: transparent;
-  border-radius: 999px;
-}
-
-[data-skin='plain'] .app-group.is-sorting {
-  outline-style: solid;
-}
-
-[data-skin='plain'] .app-group.is-drop-target {
-  box-shadow: inset 0 0 0 1px var(--plain-line-hover);
-}
-
-[data-skin='plain'] .app-group-head {
-  letter-spacing: normal;
-}
-
-[data-skin='plain'] .app-rail-divider {
-  font-size: 11px;
-  letter-spacing: normal;
-  color: var(--plain-ink-3);
-}
-
-[data-skin='plain'] button.assign-option.is-current {
-  border-color: var(--plain-line-hover);
-  background: var(--plain-hover);
-}
-
 /* 虚线分隔一律改实线 */
 [data-skin='plain'] .preview-head,
 [data-skin='plain'] .modal-title {
   border-bottom-style: solid;
-}
-
-[data-skin='plain'] .app-group-body,
-[data-skin='plain'] .app-rail-divider::after {
-  border-top-style: solid;
-}
-
-[data-skin='plain'] .data-row,
-[data-skin='plain'] .log-entry {
-  font-size: 12px;
-  border-bottom-style: solid;
-}
-
-/* 网页面板：小字放大到 11-12px，控制台计数做成药丸 */
-[data-skin='plain'] .webapp-head .mono {
-  font-size: 12px;
-}
-
-[data-skin='plain'] .console-count {
-  padding: 1px 8px;
-  font-size: 11px;
-  letter-spacing: normal;
-  border-radius: 999px;
-}
-
-[data-skin='plain'] .log-level {
-  font-size: 11px;
-  letter-spacing: normal;
-}
-
-[data-skin='plain'] button.webapp-restore {
-  font-size: 12px;
-  letter-spacing: normal;
 }
 
 /* 浮层：白底、细线、克制的阴影 */
@@ -574,11 +491,6 @@
   font-weight: 600;
   letter-spacing: normal;
   color: var(--cream);
-}
-
-/* ---------- 插件界面：面板本身不透明，只需把 emoji 面板的描边换成细线 ---------- */
-[data-skin='plain'] .prompt-emoji-panel {
-  border-color: var(--plain-line);
 }
 
 /* ---- 外壳与设置页适配 ---- */
@@ -867,4 +779,31 @@
 
 [data-skin='plain'] .settings .skin-card-thumb {
   border-radius: 8px;
+}
+
+/* ---------- 外观槽位：供插件按需消费的皮肤微调 ---------- */
+[data-skin='plain'] {
+  --skin-sheet-bg: var(--panel);
+  --skin-ink-border: var(--plain-line);
+  --skin-pill-bg: var(--tag-bg);
+  --skin-pill-ink: var(--pink-hot);
+  --skin-row-ink: var(--plain-ink);
+  --skin-log-ink: var(--plain-ink-2);
+  --skin-label-font: 12px;
+  --skin-label-spacing: normal;
+  --skin-label-transform: none;
+  --skin-label-ink: var(--plain-ink-2);
+  --skin-mono-size: 12px;
+  --skin-control-size: 12px;
+  --skin-log-size: 12px;
+  --skin-caption-size: 11px;
+  --skin-rule-style: solid;
+  --skin-pill-padding: 1px 8px;
+  --skin-pill-size: 11px;
+  --skin-pill-border: transparent;
+  --skin-pill-radius: 999px;
+  --skin-drop-ring: inset 0 0 0 1px var(--plain-line-hover);
+  --skin-divider-ink: var(--plain-ink-3);
+  --skin-option-active-bg: var(--plain-hover);
+  --skin-option-active-border: var(--plain-line-hover);
 }

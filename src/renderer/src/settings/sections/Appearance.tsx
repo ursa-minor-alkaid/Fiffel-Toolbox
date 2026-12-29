@@ -10,11 +10,12 @@ import {
   type Density,
   type SidebarLaunch
 } from '../../prefs'
-import { SKINS, type SkinId } from '../../skins'
+import type { Skin, SkinId } from '../../skins'
 import { Segmented, Switch, type SegmentedOption } from '../controls'
 
 export interface AppearanceSectionProps {
   skin: SkinId
+  skins: Skin[]
   onSkinChange(skin: SkinId): void
 }
 
@@ -52,6 +53,7 @@ function lineInk(background: string): string {
 
 export default function Appearance({
   skin,
+  skins,
   onSkinChange
 }: AppearanceSectionProps): JSX.Element {
   const [reduceMotion, setReduceMotionState] = useState<boolean>(readReduceMotion)
@@ -85,7 +87,7 @@ export default function Appearance({
         <span className="set-divider" aria-hidden="true" />
         <div className="set-row">
           <div className="skin-grid" role="group" aria-label="皮肤选择">
-            {SKINS.map((item) => {
+            {skins.map((item) => {
               const active = item.id === skin
               const line = lineInk(item.swatch[0])
               return (

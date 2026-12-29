@@ -6,12 +6,16 @@ import type {
   DataImportPreview,
   DataImportResult,
   LoginItemState,
-  PluginManifest,
+  PluginListEntry,
   StorageEntry
 } from '../shared/types'
 
 contextBridge.exposeInMainWorld('fiffel', {
-  listPlugins: (): Promise<PluginManifest[]> => ipcRenderer.invoke('fiffel:list-plugins'),
+  listPlugins: (): Promise<PluginListEntry[]> => ipcRenderer.invoke('fiffel:list-plugins'),
+  setPluginEnabled: (id: string, enabled: boolean): Promise<void> =>
+    ipcRenderer.invoke('fiffel:set-plugin-enabled', id, enabled),
+  uninstallPlugin: (id: string): Promise<void> => ipcRenderer.invoke('fiffel:uninstall-plugin', id),
+  reloadPlugin: (id: string): Promise<void> => ipcRenderer.invoke('fiffel:reload-plugin', id),
   invoke: <T>(pluginId: string, method: string, args?: unknown): Promise<T> =>
     ipcRenderer.invoke('fiffel:invoke', pluginId, method, args),
   windowAction: (action: 'minimize' | 'maximize' | 'close'): Promise<void> =>

@@ -1,0 +1,1 @@
+{"id":"ledger","name":"记账","icon":"wallet","description":"四币种记账，支持按月与按周汇总、账户余额与多格式导出","version":"0.5.0","permissions":["fs:own","fs:any","dialog"],"portability":{"export":"portableExport","import":"portableImport","description":"导出与恢复整库账本、账户、分类与汇率设置"}}

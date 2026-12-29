@@ -1,4 +1,10 @@
-export type SkinId = 'plain' | 'terminal' | 'cosmos' | 'frost' | 'paper' | 'whirl' | 'pasture'
+/**
+ * 皮肤运行时：皮肤是 kind 为 skin 的插件，清单来自 listPlugins()。
+ * 框架只保留切换、样式注入与回退，增删皮肤不再改这里。
+ */
+import type { PluginListEntry } from '../../shared/types'
+
+export type SkinId = string
 
 export interface Skin {
   id: SkinId
@@ -6,92 +12,145 @@ export interface Skin {
   hint: string
   /** 预览色块：底色 + 主描边 + 强调色 */
   swatch: [string, string, string]
+  /** 样式文件名，相对插件产物目录 */
+  style: string
+  /** 窗口底色，清单未给出时回退到计算样式 */
+  windowBg?: string
 }
 
 export const SKIN_KEY = 'fiffel:skin'
 export const LEGACY_SKIN_KEY = 'toolbox:skin'
 export const LEGACY_THEME_KEY = 'toolbox:theme'
 
-export const SKINS: Skin[] = [
-  {
-    id: 'plain',
-    name: '素白',
-    hint: '中性灰 · 细线分隔 · 系统字体',
-    swatch: ['#f8f8f8', '#8c8c8c', '#111111']
-  },
-  {
-    id: 'terminal',
-    name: '终端绿',
-    hint: 'CRT 终端 · 磷光单色 · 无阴影',
-    swatch: ['#030805', '#7dffb0', '#ffdf6e']
-  },
-  {
-    id: 'cosmos',
-    name: '深空',
-    hint: '复古未来 · 宇宙朋克 · 轨道索引',
-    swatch: ['#06070c', '#e6a09b', '#d6c2b2']
-  },
-  {
-    id: 'frost',
-    name: '冰霜',
-    hint: '钴蓝冷光 · 细线网格 · 角标准星',
-    swatch: ['#d8e8f6', '#1467d8', '#54c7f0']
-  },
-  {
-    id: 'paper',
-    name: '纸本',
-    hint: '印刷读物 · 衬线字 · 墨线分隔',
-    swatch: ['#f5f1e7', '#33525f', '#b5463a']
-  },
-  {
-    id: 'whirl',
-    name: '旋白',
-    hint: '灰白实验 · 字符动效 · 毛玻璃',
-    swatch: ['#f1f1ee', '#1b1b19', '#a9a9a2']
-  },
-  {
-    id: 'pasture',
-    name: '牧场',
-    hint: '像素牧场 · 草甸青 · 暮色粉 · 插画背景',
-    swatch: ['#f3ecdc', '#2f6f7e', '#c97c8c']
-  }
-]
-
 export const DEFAULT_SKIN: SkinId = 'plain'
+const DEFAULT_STYLE = 'style.css'
+/** 清单未就绪或皮肤未给出色块时的兜底配色，与默认皮肤一致 */
+const FALLBACK_SWATCH: [string, string, string] = ['#f8f8f8', '#8c8c8c', '#111111']
+const FALLBACK_WINDOW_BG = '#f8f8f8'
 
-export function isSkinId(value: unknown): value is SkinId {
-  return SKINS.some((skin) => skin.id === value)
+/** 皮肤清单可携带的扩展元数据；宿主按需透传，框架按缺省值兼容 */
+interface SkinManifestExtras {
+  hint?: unknown
+  swatch?: unknown
+  windowBg?: unknown
 }
 
-export function findSkin(id: SkinId): Skin {
-  return SKINS.find((skin) => skin.id === id) ?? SKINS[0]
+function readHint(entry: PluginListEntry): string {
+  const extras = entry as PluginListEntry & SkinManifestExtras
+  if (typeof extras.hint === 'string' && extras.hint.trim()) return extras.hint
+  return entry.description ?? ''
 }
 
-/** 从 localStorage 读取皮肤，兼容改名前的键与旧版明暗主题键 */
-export function readStoredSkin(): SkinId {
+function readSwatch(entry: PluginListEntry): [string, string, string] {
+  const value = (entry as PluginListEntry & SkinManifestExtras).swatch
+  if (
+    Array.isArray(value) &&
+    value.length === 3 &&
+    value.every((item) => typeof item === 'string' && item.trim())
+  ) {
+    return [value[0], value[1], value[2]]
+  }
+  return FALLBACK_SWATCH
+}
+
+function readWindowBg(entry: PluginListEntry): string | undefined {
+  const value = (entry as PluginListEntry & SkinManifestExtras).windowBg
+  return typeof value === 'string' && value.trim() ? value : undefined
+}
+
+/** 清单未就绪时的兜底皮肤，保证首屏有可用的默认外观 */
+export function fallbackSkins(): Skin[] {
+  return [
+    {
+      id: DEFAULT_SKIN,
+      name: '素白',
+      hint: '默认皮肤',
+      swatch: FALLBACK_SWATCH,
+      style: DEFAULT_STYLE
+    }
+  ]
+}
+
+/** 从插件清单生成皮肤列表：仅取已启用的皮肤插件，结果为空时回退到默认皮肤 */
+export function skinsFromPlugins(entries: PluginListEntry[]): Skin[] {
+  const list: Skin[] = []
+  for (const entry of entries) {
+    if (entry.kind !== 'skin' || entry.enabled === false) continue
+    list.push({
+      id: entry.id,
+      name: entry.name || entry.id,
+      hint: readHint(entry),
+      swatch: readSwatch(entry),
+      style: entry.entry?.style?.trim() || DEFAULT_STYLE,
+      windowBg: readWindowBg(entry)
+    })
+  }
+  return list.length ? list : fallbackSkins()
+}
+
+export function isSkinId(skins: Skin[], value: unknown): value is SkinId {
+  return typeof value === 'string' && skins.some((skin) => skin.id === value)
+}
+
+export function findSkin(skins: Skin[], id: SkinId): Skin | undefined {
+  return skins.find((skin) => skin.id === id)
+}
+
+/** 当前 id 不在清单里时回退到清单首项 */
+export function resolveSkinId(skins: Skin[], id: SkinId): SkinId {
+  if (isSkinId(skins, id)) return id
+  return skins[0]?.id ?? DEFAULT_SKIN
+}
+
+/** 从 localStorage 读取皮肤，兼容改名前的键与旧版明暗主题键；未传清单时不做可用性校验 */
+export function readStoredSkin(skins?: Skin[]): SkinId {
+  const known = (value: unknown): value is SkinId => {
+    if (typeof value !== 'string' || !value) return false
+    return !skins || !skins.length || skins.some((skin) => skin.id === value)
+  }
   try {
     const stored = localStorage.getItem(SKIN_KEY) ?? localStorage.getItem(LEGACY_SKIN_KEY)
-    if (isSkinId(stored)) return stored
+    if (known(stored)) return stored
     if (localStorage.getItem(LEGACY_THEME_KEY) === 'light') return 'paper'
   } catch {
     /* 隐私模式下忽略读取失败 */
   }
   const attr = document.documentElement.dataset.skin
-  return isSkinId(attr) ? attr : DEFAULT_SKIN
+  return known(attr) ? attr : DEFAULT_SKIN
 }
 
-/** 各皮肤对应的窗口底色，用于无边框窗口的背景同步 */
-const WINDOW_BG: Record<SkinId, string> = {
-  plain: '#f8f8f8',
-  terminal: '#030805',
-  cosmos: '#06070c',
-  frost: '#d8e8f6',
-  paper: '#f5f1e7',
-  whirl: '#f1f1ee',
-  pasture: '#f3ecdc'
+/** 按 id 注入或复用皮肤样式表 */
+function ensureSkinLink(skinId: SkinId, style: string): HTMLLinkElement {
+  const existing = document.head.querySelector<HTMLLinkElement>(
+    `link[data-skin-style="${skinId}"]`
+  )
+  if (existing) return existing
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href = `fiffel-plugin://${skinId}/${style}`
+  link.dataset.skinStyle = skinId
+  link.addEventListener('load', () => {
+    link.dataset.skinLoaded = '1'
+  })
+  document.head.appendChild(link)
+  return link
 }
 
-export function applySkin(id: SkinId): void {
+/** 切换后移除不再使用的皮肤样式 */
+function releaseOtherSkinLinks(skinId: SkinId): void {
+  const links = document.head.querySelectorAll<HTMLLinkElement>('link[data-skin-style]')
+  for (const link of Array.from(links)) {
+    if (link.dataset.skinStyle !== skinId) link.remove()
+  }
+}
+
+/** 清单未给出窗口底色时，读取当前皮肤 --void 的计算值 */
+function readComputedWindowBg(): string {
+  const value = window.getComputedStyle(document.documentElement).getPropertyValue('--void').trim()
+  return value || FALLBACK_WINDOW_BG
+}
+
+export function applySkin(id: SkinId, skins: Skin[]): void {
   document.documentElement.dataset.skin = id
   try {
     localStorage.setItem(SKIN_KEY, id)
@@ -100,5 +159,19 @@ export function applySkin(id: SkinId): void {
   } catch {
     /* 隐私模式下忽略持久化失败 */
   }
-  void window.fiffel?.setWindowBg(WINDOW_BG[id] ?? WINDOW_BG[DEFAULT_SKIN])
+
+  const skin = findSkin(skins, id)
+  const link = ensureSkinLink(id, skin?.style ?? DEFAULT_STYLE)
+  releaseOtherSkinLinks(id)
+
+  if (skin?.windowBg) {
+    void window.fiffel?.setWindowBg(skin.windowBg)
+    return
+  }
+  // 底色依赖皮肤样式表里的变量，样式就绪后再读计算值
+  const sync = (): void => {
+    void window.fiffel?.setWindowBg(readComputedWindowBg())
+  }
+  if (link.dataset.skinLoaded === '1' || link.sheet) sync()
+  else link.addEventListener('load', sync, { once: true })
 }

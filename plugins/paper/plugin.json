@@ -1,0 +1,12 @@
+{
+  "id": "paper",
+  "name": "纸本",
+  "description": "印刷读物 · 衬线字 · 墨线分隔",
+  "kind": "skin",
+  "entry": {
+    "style": "style.css"
+  },
+  "permissions": [],
+  "windowBg": "#f5f1e7",
+  "swatch": ["#f5f1e7", "#33525f", "#b5463a"]
+}

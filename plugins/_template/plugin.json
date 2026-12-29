@@ -1,0 +1,14 @@
+{
+  "id": "template-demo",
+  "name": "插件模板",
+  "version": "0.1.0",
+  "icon": "sparkles",
+  "description": "最小插件骨架，复制为新 id 目录后修改 id 与类名前缀即可",
+  "kind": "tool",
+  "entry": {
+    "main": "main.cjs",
+    "view": "view.js",
+    "style": "style.css"
+  },
+  "permissions": []
+}

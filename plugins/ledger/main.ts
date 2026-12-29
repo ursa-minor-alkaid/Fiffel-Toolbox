@@ -1,7 +1,18 @@
-import { promises as fs } from 'node:fs'
-import path from 'node:path'
 import * as XLSX from 'xlsx'
-import type { PluginContext, PluginMainModule } from '../../src/shared/types'
+import manifestJson from './plugin.json'
+import {
+  defineHandler,
+  defineManifest,
+  definePlugin,
+  expectArray,
+  expectBoolean,
+  expectNumber,
+  expectObject,
+  expectString,
+  optionalStringValue
+} from '@fiffel/sdk/main'
+import type { PluginContext, PluginMainModule } from '@fiffel/sdk/main'
+import { joinPath } from '@fiffel/sdk/paths'
 import { LedgerStore } from './store'
 import {
   ACCOUNT_TYPES,
@@ -39,6 +50,8 @@ import type {
   TxnType,
   LedgerData
 } from './types'
+
+const manifest = defineManifest(manifestJson)
 
 let store: LedgerStore | null = null
 
@@ -680,10 +693,10 @@ function parseBackup(raw: unknown): BackupData {
   }
 }
 
-async function readBackupRaw(source: string): Promise<unknown> {
+async function readBackupRaw(ctx: PluginContext, source: string): Promise<unknown> {
   let text: string
   try {
-    text = await fs.readFile(source, 'utf-8')
+    text = await ctx.fs.readTextAt(source)
   } catch {
     throw new Error('无法读取所选文件，请确认文件仍然存在')
   }
@@ -694,8 +707,8 @@ async function readBackupRaw(source: string): Promise<unknown> {
   }
 }
 
-async function readBackup(source: string): Promise<BackupData> {
-  return parseBackup(await readBackupRaw(source))
+async function readBackup(ctx: PluginContext, source: string): Promise<BackupData> {
+  return parseBackup(await readBackupRaw(ctx, source))
 }
 
 const KEEP_IMPORT_BACKUPS = 7
@@ -707,41 +720,33 @@ async function writeBeforeImportBackup(
   largeTxns: Txn[],
   meta: Meta
 ): Promise<string> {
-  const dir = path.join(ctx.userDataPath, 'data')
-  await fs.mkdir(dir, { recursive: true })
+  await ctx.fs.mkdir('.')
   const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-  const target = path.join(dir, `ledger.before-import.${stamp}.json`)
-  await fs.writeFile(
-    target,
-    JSON.stringify({ exportedAt: new Date().toISOString(), txns, largeTxns, meta }, null, 2),
-    'utf-8'
+  const name = `ledger.before-import.${stamp}.json`
+  await ctx.fs.writeText(
+    name,
+    JSON.stringify({ exportedAt: new Date().toISOString(), txns, largeTxns, meta }, null, 2)
   )
   try {
-    const names = (await fs.readdir(dir))
-      .filter((name) => /^ledger\.before-import\..+\.json$/.test(name))
+    const names = (await ctx.fs.list('.'))
+      .filter((entry) => /^ledger\.before-import\..+\.json$/.test(entry))
       .sort()
       .reverse()
-    for (const name of names.slice(KEEP_IMPORT_BACKUPS)) {
-      await fs.unlink(path.join(dir, name))
+    for (const old of names.slice(KEEP_IMPORT_BACKUPS)) {
+      await ctx.fs.remove(old)
     }
   } catch {
     /* 清理失败不影响导入 */
   }
-  return target
+  return joinPath(ctx.dataPath, name)
 }
 
 /** 账本无法加载时把现有数据文件改名保留，避免导入替换时覆盖唯一现场 */
 async function renameCorruptDataFiles(ctx: PluginContext): Promise<void> {
-  const dir = path.join(ctx.userDataPath, 'data')
   const stamp = new Date().toISOString().replace(/[:.]/g, '-')
   for (const name of ['ledger.txns.json', 'ledger.large-txns.json', 'ledger.meta.json']) {
-    const source = path.join(dir, name)
-    try {
-      await fs.access(source)
-    } catch {
-      continue
-    }
-    await fs.rename(source, `${source}.corrupt-${stamp}`)
+    if (!(await ctx.fs.exists(name))) continue
+    await ctx.fs.rename(name, `${name}.corrupt-${stamp}`)
   }
 }
 
@@ -781,17 +786,22 @@ function validateSettingsPatch(meta: Meta, patch: Partial<Meta['settings']>): vo
 }
 
 /** 同名文件已存在时追加序号，避免静默覆盖上一次导出 */
-async function uniqueXlsxTarget(directory: string, base: string): Promise<string> {
+async function uniqueXlsxTarget(ctx: PluginContext, directory: string, base: string): Promise<string> {
   for (let index = 0; index < 100; index += 1) {
     const name = index === 0 ? `ledger-${base}.xlsx` : `ledger-${base}-${index}.xlsx`
-    const target = path.join(directory, name)
+    const target = joinPath(directory, name)
     try {
-      await fs.access(target)
+      await ctx.fs.statAt(target)
     } catch {
       return target
     }
   }
-  return path.join(directory, `ledger-${base}-${Date.now()}.xlsx`)
+  return joinPath(directory, `ledger-${base}-${Date.now()}.xlsx`)
+}
+
+/** 把二进制内容直接写入选定目录 */
+function writeBinaryAt(ctx: PluginContext, target: string, data: Buffer): Promise<void> {
+  return ctx.fs.writeBytesAt(target, new Uint8Array(data))
 }
 
 /** 同一套金额、账户、分类与汇率规则，常规流水与大额支出共用 */
@@ -901,553 +911,847 @@ function buildTxnRecord(
   return record
 }
 
-const handlers: PluginMainModule['handlers'] = {
-  async load(_args, ctx): Promise<LedgerData> {
-    return db(ctx).load()
-  },
+/* ---------- 处理器入参运行时校验 ---------- */
 
-  async saveTxn(args, ctx) {
-    const draft = args as TxnDraft
-    if (!isTxnType(draft.type)) throw new Error('交易类型不正确')
-    if (!isCurrency(draft.currency)) throw new Error('币种不正确')
-    if (!isIsoDate(draft.date)) throw new Error('日期格式不正确')
-    const ledger = db(ctx)
-    const txn = await ledger.mutateTxns((txns, state) => {
-      const existing = txns.find((item) => item.id === (draft.id ?? ''))
-      const record = buildTxnRecord(draft, existing, state.meta)
-      const index = txns.findIndex((item) => item.id === record.id)
-      if (index >= 0) txns.splice(index, 1, record)
-      else txns.push(record)
-      return record
-    })
+function argsLabel(method: string): string {
+  return `插件 ${manifest.id} 的 ${method} 入参`
+}
 
-    // 只有新建记录才更新「上次使用值」，编辑或撤销不改变默认值
-    if (!draft.id) {
-      try {
-        await ledger.mutateMeta((meta) => {
-          meta.settings.lastCurrency = draft.currency
-          if (draft.categoryId) meta.settings.lastCategoryId = draft.categoryId
-        })
-      } catch {
-        /* 忽略「上次使用值」的落盘失败 */
-      }
+function optionalStringField(value: unknown, label: string): string | undefined {
+  if (value === undefined) return undefined
+  if (typeof value !== 'string') throw new Error(`${label} 必须是字符串`)
+  return value
+}
+
+function optionalNumberField(value: unknown, label: string): number | undefined {
+  if (value === undefined || value === null) return undefined
+  return expectNumber(value, label)
+}
+
+function optionalBooleanField(value: unknown, label: string): boolean | undefined {
+  if (value === undefined || value === null) return undefined
+  return expectBoolean(value, label)
+}
+
+function expectTxnTypeValue(value: unknown, label: string): TxnType {
+  if (!isTxnType(value)) throw new Error(`${label} 必须是 expense、income 或 transfer`)
+  return value
+}
+
+function expectCurrencyValue(value: unknown, label: string): Currency {
+  if (!isCurrency(value)) throw new Error(`${label} 必须是 CNY、EUR、USD 或 GBP`)
+  return value
+}
+
+function expectAccountTypeValue(value: unknown, label: string): Account['type'] {
+  if (!isAccountType(value)) throw new Error(`${label} 必须是 cash、bank、ewallet 或 credit`)
+  return value
+}
+
+function expectCategoryTypeValue(value: unknown, label: string): Category['type'] {
+  if (value === 'expense' || value === 'income' || value === 'large') return value
+  throw new Error(`${label} 必须是 expense、income 或 large`)
+}
+
+function expectIsoDateValue(value: unknown, label: string): string {
+  if (!isIsoDate(value)) throw new Error(`${label} 必须是 YYYY-MM-DD 格式的日期`)
+  return value
+}
+
+function expectStringList(value: unknown, label: string): string[] {
+  const list = expectArray(value, label)
+  return list.map((item, index) => expectString(item, `${label}[${index}]`))
+}
+
+function readTxnDraft(raw: unknown, method: string): TxnDraft {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  const draft: TxnDraft = {
+    type: expectTxnTypeValue(args.type, `${label}字段 type`),
+    date: expectIsoDateValue(args.date, `${label}字段 date`),
+    amount: expectNumber(args.amount, `${label}字段 amount`),
+    currency: expectCurrencyValue(args.currency, `${label}字段 currency`),
+    accountId: expectString(args.accountId, `${label}字段 accountId`),
+    categoryId:
+      args.categoryId === undefined || args.categoryId === null
+        ? null
+        : expectString(args.categoryId, `${label}字段 categoryId`)
+  }
+  const id = optionalStringValue(args.id, `${label}字段 id`)
+  if (id !== undefined) draft.id = id
+  const createdAt = optionalNumberField(args.createdAt, `${label}字段 createdAt`)
+  if (createdAt !== undefined) draft.createdAt = createdAt
+  const note = optionalStringValue(args.note, `${label}字段 note`)
+  if (note !== undefined) draft.note = note
+  if (args.tags !== undefined && args.tags !== null) {
+    draft.tags = expectStringList(args.tags, `${label}字段 tags`)
+  }
+  const toAccountId = optionalStringValue(args.toAccountId, `${label}字段 toAccountId`)
+  if (toAccountId !== undefined) draft.toAccountId = toAccountId
+  if (args.toCurrency !== undefined && args.toCurrency !== null) {
+    draft.toCurrency = expectCurrencyValue(args.toCurrency, `${label}字段 toCurrency`)
+  }
+  const toAmount = optionalNumberField(args.toAmount, `${label}字段 toAmount`)
+  if (toAmount !== undefined) draft.toAmount = toAmount
+  const rateToBase = optionalNumberField(args.rateToBase, `${label}字段 rateToBase`)
+  if (rateToBase !== undefined) draft.rateToBase = rateToBase
+  const rateToCny = optionalNumberField(args.rateToCny, `${label}字段 rateToCny`)
+  if (rateToCny !== undefined) draft.rateToCny = rateToCny
+  const reimbursable = optionalBooleanField(args.reimbursable, `${label}字段 reimbursable`)
+  if (reimbursable !== undefined) draft.reimbursable = reimbursable
+  const excludeFromStats = optionalBooleanField(args.excludeFromStats, `${label}字段 excludeFromStats`)
+  if (excludeFromStats !== undefined) draft.excludeFromStats = excludeFromStats
+  return draft
+}
+
+function readAccountDraft(raw: unknown, method: string): AccountDraft {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  const draft: AccountDraft = {
+    name: expectString(args.name, `${label}字段 name`),
+    type: expectAccountTypeValue(args.type, `${label}字段 type`)
+  }
+  const id = optionalStringValue(args.id, `${label}字段 id`)
+  if (id !== undefined) draft.id = id
+  if (args.initial !== undefined && args.initial !== null) {
+    const initialRaw = expectObject(args.initial, `${label}字段 initial`)
+    const initial: Partial<Record<Currency, number>> = {}
+    for (const [currency, value] of Object.entries(initialRaw)) {
+      if (!isCurrency(currency)) throw new Error(`${label}字段 initial 含未知币种：${currency}`)
+      initial[currency] = expectNumber(value, `${label}字段 initial.${currency}`)
     }
+    draft.initial = initial
+  }
+  const archived = optionalBooleanField(args.archived, `${label}字段 archived`)
+  if (archived !== undefined) draft.archived = archived
+  return draft
+}
 
-    return txn
-  },
+function readCategoryDraft(raw: unknown, method: string): CategoryDraft {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  const draft: CategoryDraft = {
+    name: expectString(args.name, `${label}字段 name`),
+    type: expectCategoryTypeValue(args.type, `${label}字段 type`),
+    parentId:
+      args.parentId === undefined || args.parentId === null
+        ? null
+        : expectString(args.parentId, `${label}字段 parentId`)
+  }
+  const id = optionalStringValue(args.id, `${label}字段 id`)
+  if (id !== undefined) draft.id = id
+  return draft
+}
 
-  async deleteTxn(args, ctx) {
-    const { id } = args as { id: string }
-    return db(ctx).mutateTxns((txns) => {
-      const index = txns.findIndex((item) => item.id === id)
-      if (index >= 0) txns.splice(index, 1)
-    })
-  },
+function readIdArg(raw: unknown, method: string): { id: string } {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  return { id: expectString(args.id, `${label}字段 id`) }
+}
 
-  /** 大额支出写入独立文件，账户扣减规则与常规支出一致 */
-  async saveLargeTxn(args, ctx) {
-    const draft = args as TxnDraft
-    if (draft.type !== 'expense') throw new Error('大额记录只支持支出')
-    if (!isCurrency(draft.currency)) throw new Error('币种不正确')
-    if (!isIsoDate(draft.date)) throw new Error('日期格式不正确')
-    return db(ctx).mutateLargeTxns((largeTxns, state) => {
-      const existing = largeTxns.find((item) => item.id === (draft.id ?? ''))
-      const record = buildTxnRecord(draft, existing, state.meta, true)
-      const index = largeTxns.findIndex((item) => item.id === record.id)
-      if (index >= 0) largeTxns.splice(index, 1, record)
-      else largeTxns.push(record)
-      return record
-    })
-  },
+function readDeleteCategoryArg(raw: unknown, method: string): { id: string; cascade?: boolean } {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  const result: { id: string; cascade?: boolean } = {
+    id: expectString(args.id, `${label}字段 id`)
+  }
+  const cascade = optionalBooleanField(args.cascade, `${label}字段 cascade`)
+  if (cascade !== undefined) result.cascade = cascade
+  return result
+}
 
-  async deleteLargeTxn(args, ctx) {
-    const { id } = args as { id: string }
-    return db(ctx).mutateLargeTxns((largeTxns) => {
-      const index = largeTxns.findIndex((item) => item.id === id)
-      if (index >= 0) largeTxns.splice(index, 1)
-    })
-  },
+function readIdsArg(raw: unknown, method: string): { ids: string[] } {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  return { ids: expectStringList(args.ids, `${label}字段 ids`) }
+}
 
-  async saveAccount(args, ctx): Promise<Account> {
-    const draft = args as AccountDraft
-    const name = draft.name?.trim()
-    if (!name) throw new Error('请填写账户名称')
-    if (!isAccountType(draft.type)) throw new Error('账户类型不正确')
-    if (draft.initial) {
-      for (const [currency, value] of Object.entries(draft.initial)) {
-        if (!isCurrency(currency)) throw new Error('期初余额币种不正确')
-        if (!isNumber(value) || !Number.isInteger(value)) {
-          throw new Error(`期初余额格式不正确：${currency}`)
-        }
-      }
+function readSettingsPatch(raw: unknown, method: string): Partial<Meta['settings']> {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  for (const [key, value] of Object.entries(args)) {
+    if (value === undefined) continue
+    if (!SETTING_KEYS.includes(key)) {
+      throw new Error(`${label}含不支持的设置项：${key}`)
     }
-    return db(ctx).mutateMeta((meta) => {
-      const existing = draft.id ? meta.accounts.find((item) => item.id === draft.id) : undefined
-      const nameChanged = !existing || existing.name !== name
-      const duplicate =
-        nameChanged &&
-        meta.accounts.some((item) => item.id !== existing?.id && !item.deleted && item.name === name)
-      if (duplicate) throw new Error('同名账户已存在')
-      if (existing) {
-        existing.name = name
-        existing.type = draft.type
-        existing.initial = draft.initial ?? {}
-        if (typeof draft.archived === 'boolean') existing.archived = draft.archived
-        if (existing.archived && meta.settings.defaultAccountId === existing.id) {
-          const fallback = meta.accounts.find(
-            (item) => item.id !== existing.id && !item.deleted && !item.archived
-          )
-          meta.settings.defaultAccountId = fallback?.id ?? ''
-        }
-        return existing
-      }
-      const account: Account = {
-        id: draft.id ?? newId('acc'),
-        name,
-        type: draft.type,
-        initial: draft.initial ?? {},
-        archived: Boolean(draft.archived),
-        order: meta.accounts.reduce((max, item) => Math.max(max, item.order), -1) + 1
-      }
-      meta.accounts.push(account)
-      if (!meta.settings.defaultAccountId) meta.settings.defaultAccountId = account.id
-      return account
-    })
-  },
+  }
+  const patch: Partial<Meta['settings']> = {}
+  if (args.baseCurrency !== undefined) {
+    patch.baseCurrency = expectCurrencyValue(args.baseCurrency, `${label}字段 baseCurrency`)
+  }
+  if (args.defaultAccountId !== undefined) {
+    patch.defaultAccountId = optionalStringField(args.defaultAccountId, `${label}字段 defaultAccountId`) ?? ''
+  }
+  if (args.lastCategoryId !== undefined) {
+    patch.lastCategoryId = optionalStringField(args.lastCategoryId, `${label}字段 lastCategoryId`) ?? ''
+  }
+  if (args.lastCurrency !== undefined) {
+    patch.lastCurrency = expectCurrencyValue(args.lastCurrency, `${label}字段 lastCurrency`)
+  }
+  if (args.rateUpdatedAt !== undefined) {
+    patch.rateUpdatedAt =
+      args.rateUpdatedAt === null
+        ? null
+        : expectNumber(args.rateUpdatedAt, `${label}字段 rateUpdatedAt`)
+  }
+  return patch
+}
 
-  async reorderAccounts(args, ctx): Promise<Account[]> {
-    const { ids } = args as { ids: string[] }
-    if (!Array.isArray(ids) || !ids.length) return []
-    return db(ctx).mutateMeta((meta) => {
-      // 只接受已有账户的 id，缺失的账户按原相对顺序补到末尾
-      const known = new Set(meta.accounts.map((item) => item.id))
-      const ordered = ids.filter((id, index) => known.has(id) && ids.indexOf(id) === index)
-      for (const account of meta.accounts) {
-        if (!ordered.includes(account.id)) ordered.push(account.id)
-      }
-      const next = ordered.map((id) => meta.accounts.find((item) => item.id === id) as Account)
-      next.forEach((account, index) => {
-        account.order = index
-      })
-      meta.accounts = next
-      return meta.accounts
-    })
-  },
-
-  async deleteAccount(args, ctx) {
-    const { id } = args as { id: string }
-    const ledger = db(ctx)
-    const state = await ledger.snapshotState()
-    const target = state.meta.accounts.find((item) => item.id === id)
-    if (!target || target.deleted) return { ok: false, reason: '账户不存在' }
-    // 软删除：保留账户记录供历史流水引用，仅从界面与选择器中隐藏
-    await ledger.mutateMeta((meta) => {
-      const account = meta.accounts.find((item) => item.id === id)
-      if (account) account.deleted = true
-      if (meta.settings.defaultAccountId === id) {
-        const fallback =
-          meta.accounts.find((item) => item.id !== id && !item.deleted && !item.archived) ??
-          meta.accounts.find((item) => item.id !== id && !item.deleted)
-        meta.settings.defaultAccountId = fallback?.id ?? ''
-      }
-    })
-    return { ok: true }
-  },
-
-  async saveCategory(args, ctx) {
-    const draft = args as CategoryDraft
-    const name = (draft.name ?? '').trim()
-    if (!name) throw new Error('请填写标签名称')
-    if (draft.type !== 'expense' && draft.type !== 'income' && draft.type !== 'large') {
-      throw new Error('分类类型不正确')
-    }
-    return db(ctx).mutateMeta((meta) => {
-      const existing = draft.id ? meta.categories.find((item) => item.id === draft.id) : undefined
-      const parent = draft.parentId
-        ? meta.categories.find((item) => item.id === draft.parentId)
-        : null
-      if (draft.parentId && !parent) throw new Error('上级分类不存在')
-      if (parent && parent.type !== draft.type) throw new Error('分类类型不一致')
-      if (parent && parent.parentId) throw new Error('不支持三级分类')
-      const duplicate = meta.categories.some(
-        (item) =>
-          item.id !== existing?.id &&
-          item.name === name &&
-          item.parentId === draft.parentId &&
-          item.type === draft.type
-      )
-      if (duplicate) throw new Error('同名标签已存在')
-      if (existing) {
-        existing.name = name
-        existing.parentId = draft.parentId
-        existing.type = draft.type
-        return existing
-      }
-      const category: Category = {
-        id: draft.id ?? newId('cat'),
-        name,
-        parentId: draft.parentId,
-        type: draft.type,
-        order: meta.categories.reduce((max, item) => Math.max(max, item.order), -1) + 1,
-        archived: false
-      }
-      meta.categories.push(category)
-      return category
-    })
-  },
-
-  /** 删除分类：引用记录迁移到同类型的「其他」，返回迁移笔数 */
-  async deleteCategory(args, ctx) {
-    const { id, cascade } = args as { id: string; cascade?: boolean }
-    const ledger = db(ctx)
-    const snapshot = await ledger.snapshotState()
-    const target = snapshot.meta.categories.find((item) => item.id === id)
-    if (!target) return { ok: false, reason: '标签不存在' }
-
-    const children = snapshot.meta.categories.filter((item) => item.parentId === id)
-    if (children.length && !cascade) {
-      return { ok: false, reason: '该标签下还有同级标签，请先删除其标签', childCount: children.length }
-    }
-    // 一级分类至少要保留一个，否则录入时没有可选分类
-    if (!target.parentId) {
-      const siblings = snapshot.meta.categories.filter(
-        (item) => item.type === target.type && !item.parentId && item.id !== id
-      )
-      if (!siblings.length) return { ok: false, reason: '该类型至少需要保留一个一级分类' }
-    }
-
-    // 流水迁移与分类删除放在同一次写盘事务里，避免出现只完成一半的状态
-    return ledger.mutateState((state) => {
-      const current = state.meta.categories.find((item) => item.id === id)
-      if (!current) return { ok: false, reason: '标签不存在' }
-      const currentChildren = state.meta.categories.filter((item) => item.parentId === id)
-      if (currentChildren.length && !cascade) {
-        return { ok: false, reason: '该标签下还有同级标签，请先删除其标签', childCount: currentChildren.length }
-      }
-
-      const removed = new Set<string>([id, ...currentChildren.map((item) => item.id)])
-      const parentFallback = state.meta.categories.find(
-        (item) =>
-          item.type === current.type && !item.parentId && item.name === '其他' && !removed.has(item.id)
-      )
-      const fallback =
-        parentFallback ??
-        state.meta.categories.find(
-          (item) => item.type === current.type && !item.parentId && !removed.has(item.id)
-        )
-      const fallbackId = fallback?.id ?? null
-      // 删除二级标签时停留在原一级分类；删除一级分类时落到迁移目标，避免界面停留在已删除项
-      const stayId = current.parentId ?? fallbackId ?? ''
-
-      let moved = 0
-      const migrate = (list: Txn[]): void => {
-        for (const txn of list) {
-          if (txn.categoryId && removed.has(txn.categoryId)) {
-            txn.categoryId = fallbackId
-            moved += 1
-          }
-        }
-      }
-      // 大额与常规标签各自独立，只迁移引用被删分类的那一侧流水
-      if (current.type === 'large') migrate(state.largeTxns)
-      else migrate(state.txns)
-      state.meta.categories = state.meta.categories.filter((item) => !removed.has(item.id))
-      if (state.meta.settings.lastCategoryId && removed.has(state.meta.settings.lastCategoryId)) {
-        state.meta.settings.lastCategoryId = stayId
-      }
-      return { ok: true, moved, fallbackId, stayId }
-    })
-  },
-
-  /** 一级分类排序：只重排这些分类在数组中的占位，二级分类与其他类型的位置保持不变 */
-  async reorderCategories(args, ctx): Promise<Category[]> {
-    const { ids } = args as { ids: string[] }
-    if (!Array.isArray(ids) || !ids.length) return []
-    return db(ctx).mutateMeta((meta) => {
-      const known = new Set(meta.categories.map((item) => item.id))
-      const ordered = ids.filter((id, index) => known.has(id) && ids.indexOf(id) === index)
-      if (ordered.length !== ids.length) return meta.categories
-      const targets = ordered.map((id) => meta.categories.find((item) => item.id === id) as Category)
-      if (targets.some((item) => item.parentId)) return meta.categories
-      if (new Set(targets.map((item) => item.type)).size !== 1) return meta.categories
-
-      const positions: number[] = []
-      meta.categories.forEach((item, index) => {
-        if (ordered.includes(item.id)) positions.push(index)
-      })
-      if (positions.length !== ordered.length) return meta.categories
-      const categories = [...meta.categories]
-      positions.forEach((position, index) => {
-        categories[position] = targets[index]
-      })
-      meta.categories = categories
-      return meta.categories
-    })
-  },
-
-  async saveSettings(args, ctx) {
-    const rawPatch = args as Partial<Meta['settings']>
-    const patch = Object.fromEntries(
-      Object.entries(rawPatch).filter(([, value]) => value !== undefined)
-    ) as Partial<Meta['settings']>
-    const ledger = db(ctx)
-    if (patch.baseCurrency === undefined) {
-      return ledger.mutateMeta((meta) => {
-        validateSettingsPatch(meta, patch)
-        meta.settings = { ...meta.settings, ...patch }
-        return meta.settings
-      })
-    }
-    // 切换本位币时把历史快照换算到新本位币，保证汇总与导出口径一致
-    return ledger.mutateState((state) => {
-      validateSettingsPatch(state.meta, patch)
-      const nextBase = patch.baseCurrency as Currency
-      const oldBase = state.meta.settings.baseCurrency
-      if (nextBase !== oldBase) {
-        const newBaseRate = cnyRate(state.meta, nextBase)
-        if (!newBaseRate && (state.txns.length || state.largeTxns.length)) {
-          throw new Error(`缺少 ${nextBase} 汇率，无法切换本位币`)
-        }
-        const oldBaseRate = cnyRate(state.meta, oldBase)
-        // 先算完所有汇率再写回，避免中途失败留下换算到一半的内存状态
-        const all = [...state.txns, ...state.largeTxns]
-        const rates = all.map((txn) => {
-          const rateToCny =
-            txn.rateToCny && txn.rateToCny > 0
-              ? txn.rateToCny
-              : oldBaseRate > 0
-                ? txn.rateToBase * oldBaseRate
-                : 0
-          if (!rateToCny) throw new Error(`缺少 ${oldBase} 的历史汇率，无法换算现有记录`)
-          return rateToCny
-        })
-        all.forEach((txn, index) => {
-          const rateToCny = rates[index]
-          txn.rateToCny = rateToCny
-          txn.rateToBase = rateToCny / newBaseRate
-          txn.baseAmount = round(txn.amount * txn.rateToBase)
-        })
-        state.meta.settings.baseCurrency = nextBase
-      }
-      const rest = { ...patch }
-      delete rest.baseCurrency
-      state.meta.settings = { ...state.meta.settings, ...rest }
-      return state.meta.settings
-    })
-  },
-
-  async refreshRates(_args, ctx) {
-    const ledger = db(ctx)
-    try {
-      const { map } = await fetchCnyRates()
-      // 接口返回的可能是上一交易日，统一落到本地今天，确保最新点覆盖当天手填值
-      const date = today()
-      const saved = await ledger.mutateMeta((meta) => {
-        upsertRate(meta, date, map)
-        meta.ratesFetchedAt = Date.now()
-        meta.settings.rateUpdatedAt = Date.now()
-        return { date, map }
-      })
-      return { ok: true, ...saved }
-    } catch (err) {
-      const state = await ledger.snapshotState()
-      const cached = latestRates(state.meta)
-      return {
-        ok: false,
-        date: cached?.date ?? '',
-        map: cached?.map ?? {},
-        error: err instanceof Error ? err.message : '汇率获取失败'
-      }
-    }
-  },
-
-  async saveRate(args, ctx) {
-    const { currency, value } = args as { currency: Currency; value: number }
-    if (!isCurrency(currency)) throw new Error('币种不正确')
-    if (currency === 'CNY') throw new Error('本位币为 CNY 时无需设置')
-    if (!Number.isFinite(value) || value <= 0) throw new Error('汇率需要大于 0')
-    return db(ctx).mutateMeta((meta) => {
-      const date = today()
-      // 以最近一次汇率为底，避免只改一个币种时其余币种在当日变成缺失
-      const carried: Partial<Record<Currency, number>> = { CNY: 1, ...(latestRates(meta)?.map ?? {}) }
-      upsertRate(meta, date, { ...carried, [currency]: value })
-      meta.settings.rateUpdatedAt = Date.now()
-      return { date, map: latestRates(meta)?.map ?? {} }
-    })
-  },
-
-  async export(args, ctx) {
-    const request = args as ExportArgs
-    const scope = request.scope === 'large' ? 'large' : 'regular'
-    const ledger = db(ctx)
-    const { txns, largeTxns, meta } = await ledger.snapshotState()
-    // 两个界面各自导出自己的账本，不交叉包含
-    const rows =
-      scope === 'large'
-        ? buildRows(largeTxns, request, meta, true)
-        : buildRows(txns, request, meta)
-    const count = rows.length
-    const base = request.fileBase || request.from
-    const fileBase = scope === 'large' ? `large-${base}` : base
-
-    if (request.format === 'csv') {
-      const content = buildCsv(rows)
-      const saved = await ctx.saveFile(`ledger-${fileBase}.csv`, content, [
-        { name: 'CSV', extensions: ['csv'] }
-      ])
-      return { path: saved, count, scope }
-    }
-
-    if (request.format === 'md') {
-      const content =
-        scope === 'large'
-          ? buildLargeMarkdown(rows, request, meta)
-          : buildMarkdown(rows, request, meta)
-      const saved = await ctx.saveFile(`ledger-${fileBase}.md`, content, [
-        { name: 'Markdown', extensions: ['md'] }
-      ])
-      return { path: saved, count, scope }
-    }
-
-    const workbook = scope === 'large' ? buildLargeWorkbook(rows, meta) : buildWorkbook(rows, meta)
-    const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' }) as Buffer
-    const directory = await ctx.pickDirectory()
-    if (!directory) return { path: null, count, scope }
-    const target = await uniqueXlsxTarget(directory, fileBase)
-    await fs.writeFile(target, buffer)
-    await ctx.openPath(directory)
-    return { path: target, count, scope }
-  },
-
-  /** 账户页导出：各账户各币种余额按原币种列出，总剩余统一折合本位币 */
-  async exportAccounts(args, ctx) {
-    const { format } = args as { format?: 'csv' | 'xlsx' }
-    if (format !== 'csv' && format !== 'xlsx') throw new Error('导出格式不正确')
-    const { txns, largeTxns, meta } = await db(ctx).snapshotState()
-    const data = buildAccountExportData(txns, largeTxns, meta)
-    const count = data.accounts.length
-    const fileBase = `accounts-${today()}`
-
-    if (format === 'csv') {
-      const saved = await ctx.saveFile(`ledger-${fileBase}.csv`, buildAccountCsv(data), [
-        { name: 'CSV', extensions: ['csv'] }
-      ])
-      return { path: saved, count }
-    }
-
-    const workbook = buildAccountWorkbook(data)
-    const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' }) as Buffer
-    const directory = await ctx.pickDirectory()
-    if (!directory) return { path: null, count }
-    const target = await uniqueXlsxTarget(directory, fileBase)
-    await fs.writeFile(target, buffer)
-    await ctx.openPath(directory)
-    return { path: target, count }
-  },
-
-  async openDataFolder(_args, ctx) {
-    const dir = path.join(ctx.userDataPath, 'data')
-    await fs.mkdir(dir, { recursive: true })
-    await ctx.openPath(dir)
-    return { path: dir }
-  },
-
-  async backup(_args, ctx) {
-    const { txns, largeTxns, meta } = await db(ctx).snapshotState()
-    const payload = JSON.stringify(
-      { exportedAt: new Date().toISOString(), txns, largeTxns, meta },
-      null,
-      2
-    )
-    const saved = await ctx.saveFile(
-      `ledger-backup-${today()}.json`,
-      payload,
-      [{ name: 'JSON', extensions: ['json'] }]
-    )
-    return { path: saved }
-  },
-
-  /** 选择并预检备份文件，不写入任何数据 */
-  async pickImport(_args, ctx): Promise<ImportPreview | null> {
-    const picked = await ctx.pickFile([{ name: 'JSON', extensions: ['json'] }])
-    if (!picked) return null
-    const backup = await readBackup(picked)
-    return {
-      path: picked,
-      exportedAt: backup.exportedAt,
-      txnCount: backup.txns.length,
-      largeTxnCount: backup.largeTxns.length,
-      accountCount: backup.meta.accounts.length,
-      categoryCount: backup.meta.categories.length
-    }
-  },
-
-  /** 导入恢复：先另存当前整库，再用备份内容整体替换 */
-  async importBackup(args, ctx): Promise<ImportResult> {
-    const { path: source } = args as { path?: string }
-    if (!source) throw new Error('缺少导入文件路径')
-    const raw = await readBackupRaw(source)
-    const report = validateBackupIntegrity(raw)
-    if (!report.ok) {
-      throw new Error(`备份校验未通过，已拒绝导入：${report.issues.join('；')}`)
-    }
-    const backup = parseBackup(raw)
-    const ledger = db(ctx)
-    let safetyPath: string | null = null
-    // 当前账本损坏时无法另存整库，改为在替换前把损坏文件改名保留
-    const current = await ledger.snapshotState().catch(() => null)
-    if (current) {
-      safetyPath = await writeBeforeImportBackup(ctx, current.txns, current.largeTxns, current.meta)
-    } else {
-      await renameCorruptDataFiles(ctx)
-    }
-    await ledger.replaceAll(backup.txns, backup.largeTxns, backup.meta)
-    return { txnCount: backup.txns.length + backup.largeTxns.length, safetyPath }
-  },
-
-  /** 全局数据导出：整库纯数据，结构与整库备份一致，不含任何路径 */
-  async portableExport(_args, ctx): Promise<PortableLedgerData> {
-    const { txns, largeTxns, meta } = await db(ctx).snapshotState()
-    // 返回独立副本，避免主进程序列化前被后续写入改动
-    return JSON.parse(JSON.stringify({ txns, largeTxns, meta })) as PortableLedgerData
-  },
-
-  /** 全局导入：沿用整库恢复的校验、导入前备份与整库替换流程，输入为内存载荷 */
-  async portableImport(args, ctx): Promise<ImportResult> {
-    const raw = args
-    const report = validateBackupIntegrity(raw)
-    if (!report.ok) {
-      throw new Error(`备份校验未通过，已拒绝导入：${report.issues.join('；')}`)
-    }
-    const backup = parseBackup(raw)
-    const ledger = db(ctx)
-    let safetyPath: string | null = null
-    // 当前账本损坏时无法另存整库，改为在替换前把损坏文件改名保留
-    const current = await ledger.snapshotState().catch(() => null)
-    if (current) {
-      safetyPath = await writeBeforeImportBackup(ctx, current.txns, current.largeTxns, current.meta)
-    } else {
-      await renameCorruptDataFiles(ctx)
-    }
-    await ledger.replaceAll(backup.txns, backup.largeTxns, backup.meta)
-    return { txnCount: backup.txns.length + backup.largeTxns.length, safetyPath }
+function readRateArgs(raw: unknown, method: string): { currency: Currency; value: number } {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  return {
+    currency: expectCurrencyValue(args.currency, `${label}字段 currency`),
+    value: expectNumber(args.value, `${label}字段 value`)
   }
 }
 
-const mod: PluginMainModule = {
-  manifest: {
-    id: 'ledger',
-    name: '记账',
-    icon: 'wallet',
-    description: '四币种记账，支持按月与按周汇总、账户余额与多格式导出',
-    version: '0.5.0',
-    portability: {
-      export: 'portableExport',
-      import: 'portableImport',
-      description: '导出与恢复整库账本、账户、分类与汇率设置'
-    }
-  },
-  handlers
+function expectExportFormat(value: unknown, label: string): ExportRequest['format'] {
+  if (value === 'csv' || value === 'md' || value === 'xlsx') return value
+  throw new Error(`${label} 必须是 csv、md 或 xlsx`)
 }
 
-export default mod
+function readExportArgs(raw: unknown, method: string): ExportArgs {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  const format = expectExportFormat(args.format, `${label}字段 format`)
+  const scopeRaw = args.scope
+  if (scopeRaw !== undefined && scopeRaw !== null && scopeRaw !== 'regular' && scopeRaw !== 'large') {
+    throw new Error(`${label}字段 scope 必须是 regular 或 large`)
+  }
+  const result: ExportArgs = {
+    format,
+    from: expectString(args.from, `${label}字段 from`),
+    to: expectString(args.to, `${label}字段 to`),
+    label: optionalStringField(args.label, `${label}字段 label`) ?? '',
+    fileBase: optionalStringField(args.fileBase, `${label}字段 fileBase`) ?? ''
+  }
+  const accountId = optionalStringValue(args.accountId, `${label}字段 accountId`)
+  if (accountId !== undefined) result.accountId = accountId
+  const currencyRaw = args.currency
+  if (currencyRaw !== undefined && currencyRaw !== null) {
+    const currency = optionalStringValue(currencyRaw, `${label}字段 currency`) ?? ''
+    if (currency === '') {
+      result.currency = ''
+    } else if (isCurrency(currency)) {
+      result.currency = currency
+    } else {
+      throw new Error(`${label}字段 currency 不正确`)
+    }
+  }
+  const keyword = optionalStringValue(args.keyword, `${label}字段 keyword`)
+  if (keyword !== undefined) result.keyword = keyword
+  if (scopeRaw === 'regular' || scopeRaw === 'large') result.scope = scopeRaw
+  return result
+}
+
+function readExportAccountsArgs(raw: unknown, method: string): { format: 'csv' | 'xlsx' } {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  const format = args.format
+  if (format === 'csv' || format === 'xlsx') return { format }
+  throw new Error(`${label}字段 format 必须是 csv 或 xlsx`)
+}
+
+function readImportPathArg(raw: unknown, method: string): { path: string } {
+  const label = argsLabel(method)
+  const args = expectObject(raw, label)
+  return { path: expectString(args.path, `${label}字段 path`) }
+}
+
+function readPortablePayload(raw: unknown, method: string): Record<string, unknown> {
+  return expectObject(raw, argsLabel(method))
+}
+
+const handlers: PluginMainModule['handlers'] = {
+  load: defineHandler({
+    run: async (_args: unknown, ctx): Promise<LedgerData> => db(ctx).load()
+  }),
+
+  saveTxn: defineHandler({
+    input: (raw) => readTxnDraft(raw, 'saveTxn'),
+    run: async (draft, ctx) => {
+      if (!isTxnType(draft.type)) throw new Error('交易类型不正确')
+      if (!isCurrency(draft.currency)) throw new Error('币种不正确')
+      if (!isIsoDate(draft.date)) throw new Error('日期格式不正确')
+      const ledger = db(ctx)
+      const txn = await ledger.mutateTxns((txns, state) => {
+        const existing = txns.find((item) => item.id === (draft.id ?? ''))
+        const record = buildTxnRecord(draft, existing, state.meta)
+        const index = txns.findIndex((item) => item.id === record.id)
+        if (index >= 0) txns.splice(index, 1, record)
+        else txns.push(record)
+        return record
+      })
+
+      // 只有新建记录才更新「上次使用值」，编辑或撤销不改变默认值
+      if (!draft.id) {
+        try {
+          await ledger.mutateMeta((meta) => {
+            meta.settings.lastCurrency = draft.currency
+            if (draft.categoryId) meta.settings.lastCategoryId = draft.categoryId
+          })
+        } catch {
+          /* 忽略「上次使用值」的落盘失败 */
+        }
+      }
+
+      return txn
+    }
+  }),
+
+  deleteTxn: defineHandler({
+    input: (raw) => readIdArg(raw, 'deleteTxn'),
+    run: async ({ id }, ctx) =>
+      db(ctx).mutateTxns((txns) => {
+        const index = txns.findIndex((item) => item.id === id)
+        if (index >= 0) txns.splice(index, 1)
+      })
+  }),
+
+  /** 大额支出写入独立文件，账户扣减规则与常规支出一致 */
+  saveLargeTxn: defineHandler({
+    input: (raw) => readTxnDraft(raw, 'saveLargeTxn'),
+    run: async (draft, ctx) => {
+      if (draft.type !== 'expense') throw new Error('大额记录只支持支出')
+      if (!isCurrency(draft.currency)) throw new Error('币种不正确')
+      if (!isIsoDate(draft.date)) throw new Error('日期格式不正确')
+      return db(ctx).mutateLargeTxns((largeTxns, state) => {
+        const existing = largeTxns.find((item) => item.id === (draft.id ?? ''))
+        const record = buildTxnRecord(draft, existing, state.meta, true)
+        const index = largeTxns.findIndex((item) => item.id === record.id)
+        if (index >= 0) largeTxns.splice(index, 1, record)
+        else largeTxns.push(record)
+        return record
+      })
+    }
+  }),
+
+  deleteLargeTxn: defineHandler({
+    input: (raw) => readIdArg(raw, 'deleteLargeTxn'),
+    run: async ({ id }, ctx) =>
+      db(ctx).mutateLargeTxns((largeTxns) => {
+        const index = largeTxns.findIndex((item) => item.id === id)
+        if (index >= 0) largeTxns.splice(index, 1)
+      })
+  }),
+
+  saveAccount: defineHandler({
+    input: (raw) => readAccountDraft(raw, 'saveAccount'),
+    run: async (draft, ctx): Promise<Account> => {
+      const name = draft.name?.trim()
+      if (!name) throw new Error('请填写账户名称')
+      if (!isAccountType(draft.type)) throw new Error('账户类型不正确')
+      if (draft.initial) {
+        for (const [currency, value] of Object.entries(draft.initial)) {
+          if (!isCurrency(currency)) throw new Error('期初余额币种不正确')
+          if (!isNumber(value) || !Number.isInteger(value)) {
+            throw new Error(`期初余额格式不正确：${currency}`)
+          }
+        }
+      }
+      return db(ctx).mutateMeta((meta) => {
+        const existing = draft.id ? meta.accounts.find((item) => item.id === draft.id) : undefined
+        const nameChanged = !existing || existing.name !== name
+        const duplicate =
+          nameChanged &&
+          meta.accounts.some((item) => item.id !== existing?.id && !item.deleted && item.name === name)
+        if (duplicate) throw new Error('同名账户已存在')
+        if (existing) {
+          existing.name = name
+          existing.type = draft.type
+          existing.initial = draft.initial ?? {}
+          if (typeof draft.archived === 'boolean') existing.archived = draft.archived
+          if (existing.archived && meta.settings.defaultAccountId === existing.id) {
+            const fallback = meta.accounts.find(
+              (item) => item.id !== existing.id && !item.deleted && !item.archived
+            )
+            meta.settings.defaultAccountId = fallback?.id ?? ''
+          }
+          return existing
+        }
+        const account: Account = {
+          id: draft.id ?? newId('acc'),
+          name,
+          type: draft.type,
+          initial: draft.initial ?? {},
+          archived: Boolean(draft.archived),
+          order: meta.accounts.reduce((max, item) => Math.max(max, item.order), -1) + 1
+        }
+        meta.accounts.push(account)
+        if (!meta.settings.defaultAccountId) meta.settings.defaultAccountId = account.id
+        return account
+      })
+    }
+  }),
+
+  reorderAccounts: defineHandler({
+    input: (raw) => readIdsArg(raw, 'reorderAccounts'),
+    run: async ({ ids }, ctx): Promise<Account[]> => {
+      if (!Array.isArray(ids) || !ids.length) return []
+      return db(ctx).mutateMeta((meta) => {
+        // 只接受已有账户的 id，缺失的账户按原相对顺序补到末尾
+        const known = new Set(meta.accounts.map((item) => item.id))
+        const ordered = ids.filter((id, index) => known.has(id) && ids.indexOf(id) === index)
+        for (const account of meta.accounts) {
+          if (!ordered.includes(account.id)) ordered.push(account.id)
+        }
+        const next = ordered.map((id) => meta.accounts.find((item) => item.id === id) as Account)
+        next.forEach((account, index) => {
+          account.order = index
+        })
+        meta.accounts = next
+        return meta.accounts
+      })
+    }
+  }),
+
+  deleteAccount: defineHandler({
+    input: (raw) => readIdArg(raw, 'deleteAccount'),
+    run: async ({ id }, ctx) => {
+      const ledger = db(ctx)
+      const state = await ledger.snapshotState()
+      const target = state.meta.accounts.find((item) => item.id === id)
+      if (!target || target.deleted) return { ok: false, reason: '账户不存在' }
+      // 软删除：保留账户记录供历史流水引用，仅从界面与选择器中隐藏
+      await ledger.mutateMeta((meta) => {
+        const account = meta.accounts.find((item) => item.id === id)
+        if (account) account.deleted = true
+        if (meta.settings.defaultAccountId === id) {
+          const fallback =
+            meta.accounts.find((item) => item.id !== id && !item.deleted && !item.archived) ??
+            meta.accounts.find((item) => item.id !== id && !item.deleted)
+          meta.settings.defaultAccountId = fallback?.id ?? ''
+        }
+      })
+      return { ok: true }
+    }
+  }),
+
+  saveCategory: defineHandler({
+    input: (raw) => readCategoryDraft(raw, 'saveCategory'),
+    run: async (draft, ctx) => {
+      const name = (draft.name ?? '').trim()
+      if (!name) throw new Error('请填写标签名称')
+      if (draft.type !== 'expense' && draft.type !== 'income' && draft.type !== 'large') {
+        throw new Error('分类类型不正确')
+      }
+      return db(ctx).mutateMeta((meta) => {
+        const existing = draft.id ? meta.categories.find((item) => item.id === draft.id) : undefined
+        const parent = draft.parentId
+          ? meta.categories.find((item) => item.id === draft.parentId)
+          : null
+        if (draft.parentId && !parent) throw new Error('上级分类不存在')
+        if (parent && parent.type !== draft.type) throw new Error('分类类型不一致')
+        if (parent && parent.parentId) throw new Error('不支持三级分类')
+        const duplicate = meta.categories.some(
+          (item) =>
+            item.id !== existing?.id &&
+            item.name === name &&
+            item.parentId === draft.parentId &&
+            item.type === draft.type
+        )
+        if (duplicate) throw new Error('同名标签已存在')
+        if (existing) {
+          existing.name = name
+          existing.parentId = draft.parentId
+          existing.type = draft.type
+          return existing
+        }
+        const category: Category = {
+          id: draft.id ?? newId('cat'),
+          name,
+          parentId: draft.parentId,
+          type: draft.type,
+          order: meta.categories.reduce((max, item) => Math.max(max, item.order), -1) + 1,
+          archived: false
+        }
+        meta.categories.push(category)
+        return category
+      })
+    }
+  }),
+
+  /** 删除分类：引用记录迁移到同类型的「其他」，返回迁移笔数 */
+  deleteCategory: defineHandler({
+    input: (raw) => readDeleteCategoryArg(raw, 'deleteCategory'),
+    run: async ({ id, cascade }, ctx) => {
+      const ledger = db(ctx)
+      const snapshot = await ledger.snapshotState()
+      const target = snapshot.meta.categories.find((item) => item.id === id)
+      if (!target) return { ok: false, reason: '标签不存在' }
+
+      const children = snapshot.meta.categories.filter((item) => item.parentId === id)
+      if (children.length && !cascade) {
+        return { ok: false, reason: '该标签下还有同级标签，请先删除其标签', childCount: children.length }
+      }
+      // 一级分类至少要保留一个，否则录入时没有可选分类
+      if (!target.parentId) {
+        const siblings = snapshot.meta.categories.filter(
+          (item) => item.type === target.type && !item.parentId && item.id !== id
+        )
+        if (!siblings.length) return { ok: false, reason: '该类型至少需要保留一个一级分类' }
+      }
+
+      // 流水迁移与分类删除放在同一次写盘事务里，避免出现只完成一半的状态
+      return ledger.mutateState((state) => {
+        const current = state.meta.categories.find((item) => item.id === id)
+        if (!current) return { ok: false, reason: '标签不存在' }
+        const currentChildren = state.meta.categories.filter((item) => item.parentId === id)
+        if (currentChildren.length && !cascade) {
+          return { ok: false, reason: '该标签下还有同级标签，请先删除其标签', childCount: currentChildren.length }
+        }
+
+        const removed = new Set<string>([id, ...currentChildren.map((item) => item.id)])
+        const parentFallback = state.meta.categories.find(
+          (item) =>
+            item.type === current.type && !item.parentId && item.name === '其他' && !removed.has(item.id)
+        )
+        const fallback =
+          parentFallback ??
+          state.meta.categories.find(
+            (item) => item.type === current.type && !item.parentId && !removed.has(item.id)
+          )
+        const fallbackId = fallback?.id ?? null
+        // 删除二级标签时停留在原一级分类；删除一级分类时落到迁移目标，避免界面停留在已删除项
+        const stayId = current.parentId ?? fallbackId ?? ''
+
+        let moved = 0
+        const migrate = (list: Txn[]): void => {
+          for (const txn of list) {
+            if (txn.categoryId && removed.has(txn.categoryId)) {
+              txn.categoryId = fallbackId
+              moved += 1
+            }
+          }
+        }
+        // 大额与常规标签各自独立，只迁移引用被删分类的那一侧流水
+        if (current.type === 'large') migrate(state.largeTxns)
+        else migrate(state.txns)
+        state.meta.categories = state.meta.categories.filter((item) => !removed.has(item.id))
+        if (state.meta.settings.lastCategoryId && removed.has(state.meta.settings.lastCategoryId)) {
+          state.meta.settings.lastCategoryId = stayId
+        }
+        return { ok: true, moved, fallbackId, stayId }
+      })
+    }
+  }),
+
+  /** 一级分类排序：只重排这些分类在数组中的占位，二级分类与其他类型的位置保持不变 */
+  reorderCategories: defineHandler({
+    input: (raw) => readIdsArg(raw, 'reorderCategories'),
+    run: async ({ ids }, ctx): Promise<Category[]> => {
+      if (!Array.isArray(ids) || !ids.length) return []
+      return db(ctx).mutateMeta((meta) => {
+        const known = new Set(meta.categories.map((item) => item.id))
+        const ordered = ids.filter((id, index) => known.has(id) && ids.indexOf(id) === index)
+        if (ordered.length !== ids.length) return meta.categories
+        const targets = ordered.map((id) => meta.categories.find((item) => item.id === id) as Category)
+        if (targets.some((item) => item.parentId)) return meta.categories
+        if (new Set(targets.map((item) => item.type)).size !== 1) return meta.categories
+
+        const positions: number[] = []
+        meta.categories.forEach((item, index) => {
+          if (ordered.includes(item.id)) positions.push(index)
+        })
+        if (positions.length !== ordered.length) return meta.categories
+        const categories = [...meta.categories]
+        positions.forEach((position, index) => {
+          categories[position] = targets[index]
+        })
+        meta.categories = categories
+        return meta.categories
+      })
+    }
+  }),
+
+  saveSettings: defineHandler({
+    input: (raw) => readSettingsPatch(raw, 'saveSettings'),
+    run: async (patch, ctx) => {
+      const ledger = db(ctx)
+      if (patch.baseCurrency === undefined) {
+        return ledger.mutateMeta((meta) => {
+          validateSettingsPatch(meta, patch)
+          meta.settings = { ...meta.settings, ...patch }
+          return meta.settings
+        })
+      }
+      // 切换本位币时把历史快照换算到新本位币，保证汇总与导出口径一致
+      return ledger.mutateState((state) => {
+        validateSettingsPatch(state.meta, patch)
+        const nextBase = patch.baseCurrency as Currency
+        const oldBase = state.meta.settings.baseCurrency
+        if (nextBase !== oldBase) {
+          const newBaseRate = cnyRate(state.meta, nextBase)
+          if (!newBaseRate && (state.txns.length || state.largeTxns.length)) {
+            throw new Error(`缺少 ${nextBase} 汇率，无法切换本位币`)
+          }
+          const oldBaseRate = cnyRate(state.meta, oldBase)
+          // 先算完所有汇率再写回，避免中途失败留下换算到一半的内存状态
+          const all = [...state.txns, ...state.largeTxns]
+          const rates = all.map((txn) => {
+            const rateToCny =
+              txn.rateToCny && txn.rateToCny > 0
+                ? txn.rateToCny
+                : oldBaseRate > 0
+                  ? txn.rateToBase * oldBaseRate
+                  : 0
+            if (!rateToCny) throw new Error(`缺少 ${oldBase} 的历史汇率，无法换算现有记录`)
+            return rateToCny
+          })
+          all.forEach((txn, index) => {
+            const rateToCny = rates[index]
+            txn.rateToCny = rateToCny
+            txn.rateToBase = rateToCny / newBaseRate
+            txn.baseAmount = round(txn.amount * txn.rateToBase)
+          })
+          state.meta.settings.baseCurrency = nextBase
+        }
+        const rest = { ...patch }
+        delete rest.baseCurrency
+        state.meta.settings = { ...state.meta.settings, ...rest }
+        return state.meta.settings
+      })
+    }
+  }),
+
+  refreshRates: defineHandler({
+    run: async (_args: unknown, ctx) => {
+      const ledger = db(ctx)
+      try {
+        const { map } = await fetchCnyRates()
+        // 接口返回的可能是上一交易日，统一落到本地今天，确保最新点覆盖当天手填值
+        const date = today()
+        const saved = await ledger.mutateMeta((meta) => {
+          upsertRate(meta, date, map)
+          meta.ratesFetchedAt = Date.now()
+          meta.settings.rateUpdatedAt = Date.now()
+          return { date, map }
+        })
+        return { ok: true, ...saved }
+      } catch (err) {
+        const state = await ledger.snapshotState()
+        const cached = latestRates(state.meta)
+        return {
+          ok: false,
+          date: cached?.date ?? '',
+          map: cached?.map ?? {},
+          error: err instanceof Error ? err.message : '汇率获取失败'
+        }
+      }
+    }
+  }),
+
+  saveRate: defineHandler({
+    input: (raw) => readRateArgs(raw, 'saveRate'),
+    run: async ({ currency, value }, ctx) => {
+      if (!isCurrency(currency)) throw new Error('币种不正确')
+      if (currency === 'CNY') throw new Error('本位币为 CNY 时无需设置')
+      if (!Number.isFinite(value) || value <= 0) throw new Error('汇率需要大于 0')
+      return db(ctx).mutateMeta((meta) => {
+        const date = today()
+        // 以最近一次汇率为底，避免只改一个币种时其余币种在当日变成缺失
+        const carried: Partial<Record<Currency, number>> = { CNY: 1, ...(latestRates(meta)?.map ?? {}) }
+        upsertRate(meta, date, { ...carried, [currency]: value })
+        meta.settings.rateUpdatedAt = Date.now()
+        return { date, map: latestRates(meta)?.map ?? {} }
+      })
+    }
+  }),
+
+  export: defineHandler({
+    input: (raw) => readExportArgs(raw, 'export'),
+    run: async (request, ctx) => {
+      const scope = request.scope === 'large' ? 'large' : 'regular'
+      const ledger = db(ctx)
+      const { txns, largeTxns, meta } = await ledger.snapshotState()
+      // 两个界面各自导出自己的账本，不交叉包含
+      const rows =
+        scope === 'large'
+          ? buildRows(largeTxns, request, meta, true)
+          : buildRows(txns, request, meta)
+      const count = rows.length
+      const base = request.fileBase || request.from
+      const fileBase = scope === 'large' ? `large-${base}` : base
+
+      if (request.format === 'csv') {
+        const content = buildCsv(rows)
+        const saved = await ctx.saveFile(`ledger-${fileBase}.csv`, content, [
+          { name: 'CSV', extensions: ['csv'] }
+        ])
+        return { path: saved, count, scope }
+      }
+
+      if (request.format === 'md') {
+        const content =
+          scope === 'large'
+            ? buildLargeMarkdown(rows, request, meta)
+            : buildMarkdown(rows, request, meta)
+        const saved = await ctx.saveFile(`ledger-${fileBase}.md`, content, [
+          { name: 'Markdown', extensions: ['md'] }
+        ])
+        return { path: saved, count, scope }
+      }
+
+      const workbook = scope === 'large' ? buildLargeWorkbook(rows, meta) : buildWorkbook(rows, meta)
+      const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' }) as Buffer
+      const directory = await ctx.pickDirectory()
+      if (!directory) return { path: null, count, scope }
+      const target = await uniqueXlsxTarget(ctx, directory, fileBase)
+      await writeBinaryAt(ctx, target, buffer)
+      await ctx.openPath(directory)
+      return { path: target, count, scope }
+    }
+  }),
+
+  /** 账户页导出：各账户各币种余额按原币种列出，总剩余统一折合本位币 */
+  exportAccounts: defineHandler({
+    input: (raw) => readExportAccountsArgs(raw, 'exportAccounts'),
+    run: async ({ format }, ctx) => {
+      if (format !== 'csv' && format !== 'xlsx') throw new Error('导出格式不正确')
+      const { txns, largeTxns, meta } = await db(ctx).snapshotState()
+      const data = buildAccountExportData(txns, largeTxns, meta)
+      const count = data.accounts.length
+      const fileBase = `accounts-${today()}`
+
+      if (format === 'csv') {
+        const saved = await ctx.saveFile(`ledger-${fileBase}.csv`, buildAccountCsv(data), [
+          { name: 'CSV', extensions: ['csv'] }
+        ])
+        return { path: saved, count }
+      }
+
+      const workbook = buildAccountWorkbook(data)
+      const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' }) as Buffer
+      const directory = await ctx.pickDirectory()
+      if (!directory) return { path: null, count }
+      const target = await uniqueXlsxTarget(ctx, directory, fileBase)
+      await writeBinaryAt(ctx, target, buffer)
+      await ctx.openPath(directory)
+      return { path: target, count }
+    }
+  }),
+
+  openDataFolder: defineHandler({
+    run: async (_args: unknown, ctx) => {
+      const dir = ctx.dataPath
+      await ctx.fs.mkdir('.')
+      await ctx.openPath(dir)
+      return { path: dir }
+    }
+  }),
+
+  backup: defineHandler({
+    run: async (_args: unknown, ctx) => {
+      const { txns, largeTxns, meta } = await db(ctx).snapshotState()
+      const payload = JSON.stringify(
+        { exportedAt: new Date().toISOString(), txns, largeTxns, meta },
+        null,
+        2
+      )
+      const saved = await ctx.saveFile(
+        `ledger-backup-${today()}.json`,
+        payload,
+        [{ name: 'JSON', extensions: ['json'] }]
+      )
+      return { path: saved }
+    }
+  }),
+
+  /** 选择并预检备份文件，不写入任何数据 */
+  pickImport: defineHandler({
+    run: async (_args: unknown, ctx): Promise<ImportPreview | null> => {
+      const picked = await ctx.pickFile([{ name: 'JSON', extensions: ['json'] }])
+      if (!picked) return null
+      const backup = await readBackup(ctx, picked)
+      return {
+        path: picked,
+        exportedAt: backup.exportedAt,
+        txnCount: backup.txns.length,
+        largeTxnCount: backup.largeTxns.length,
+        accountCount: backup.meta.accounts.length,
+        categoryCount: backup.meta.categories.length
+      }
+    }
+  }),
+
+  /** 导入恢复：先另存当前整库，再用备份内容整体替换 */
+  importBackup: defineHandler({
+    input: (raw) => readImportPathArg(raw, 'importBackup'),
+    run: async ({ path: source }, ctx): Promise<ImportResult> => {
+      if (!source) throw new Error('缺少导入文件路径')
+      const raw = await readBackupRaw(ctx, source)
+      const report = validateBackupIntegrity(raw)
+      if (!report.ok) {
+        throw new Error(`备份校验未通过，已拒绝导入：${report.issues.join('；')}`)
+      }
+      const backup = parseBackup(raw)
+      const ledger = db(ctx)
+      let safetyPath: string | null = null
+      // 当前账本损坏时无法另存整库，改为在替换前把损坏文件改名保留
+      const current = await ledger.snapshotState().catch(() => null)
+      if (current) {
+        safetyPath = await writeBeforeImportBackup(ctx, current.txns, current.largeTxns, current.meta)
+      } else {
+        await renameCorruptDataFiles(ctx)
+      }
+      await ledger.replaceAll(backup.txns, backup.largeTxns, backup.meta)
+      return { txnCount: backup.txns.length + backup.largeTxns.length, safetyPath }
+    }
+  }),
+
+  /** 全局数据导出：整库纯数据，结构与整库备份一致，不含任何路径 */
+  portableExport: defineHandler({
+    run: async (_args: unknown, ctx): Promise<PortableLedgerData> => {
+      const { txns, largeTxns, meta } = await db(ctx).snapshotState()
+      // 返回独立副本，避免主进程序列化前被后续写入改动
+      return JSON.parse(JSON.stringify({ txns, largeTxns, meta })) as PortableLedgerData
+    }
+  }),
+
+  /** 全局导入：沿用整库恢复的校验、导入前备份与整库替换流程，输入为内存载荷 */
+  portableImport: defineHandler({
+    input: (raw) => readPortablePayload(raw, 'portableImport'),
+    run: async (payload, ctx): Promise<ImportResult> => {
+      const report = validateBackupIntegrity(payload)
+      if (!report.ok) {
+        throw new Error(`备份校验未通过，已拒绝导入：${report.issues.join('；')}`)
+      }
+      const backup = parseBackup(payload)
+      const ledger = db(ctx)
+      let safetyPath: string | null = null
+      // 当前账本损坏时无法另存整库，改为在替换前把损坏文件改名保留
+      const current = await ledger.snapshotState().catch(() => null)
+      if (current) {
+        safetyPath = await writeBeforeImportBackup(ctx, current.txns, current.largeTxns, current.meta)
+      } else {
+        await renameCorruptDataFiles(ctx)
+      }
+      await ledger.replaceAll(backup.txns, backup.largeTxns, backup.meta)
+      return { txnCount: backup.txns.length + backup.largeTxns.length, safetyPath }
+    }
+  })
+}
+
+/**
+ * 把 userData/data 下的历史账本文件复制到 plugin-data/ledger/，保持原文件名，幂等；
+ * 全部成功后写标记。失败时不写标记，下次启动重试；历史文件一律保留。
+ */
+async function migrateLegacyData(ctx: PluginContext): Promise<void> {
+  try {
+    if (await ctx.fs.legacyMigrated()) return
+    const prefix = `${manifest.id}.`
+    const files = await ctx.fs.listLegacy('data')
+    for (const file of files) {
+      if (!file.startsWith(prefix)) continue
+      await ctx.fs.copyLegacyFile(`data/${file}`, file)
+    }
+    await ctx.fs.markLegacyMigrated()
+  } catch (err) {
+    console.error(`[${manifest.id}] 历史数据迁移失败：`, err)
+  }
+}
+
+const lifecycle = { onActivate: migrateLegacyData }
+
+export default definePlugin({ manifest, handlers, lifecycle })

@@ -47,6 +47,8 @@
   --radius-lg: 0px;
   --motion: 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   --motion-slow: 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-plain: 0.18s linear;
+  --sidebar-motion: 0.34s cubic-bezier(0.4, 0, 0.2, 1);
   --sidebar-border: transparent;
   --sidebar-shadow: 12px 0 36px rgba(27, 27, 25, 0.06);
   --panel-shadow: 0 2px 6px rgba(27, 27, 25, 0.05), 0 16px 40px rgba(27, 27, 25, 0.06);
@@ -89,6 +91,7 @@
   --brand-glitch: none;
   --caret-block: block;
   --list-dot: none;
+  --dot-radius: 0;
   --corner-mark: none;
   --scroll-size: 9px;
   --scroll-track: transparent;
@@ -473,18 +476,6 @@
   backdrop-filter: var(--glass-blur-lg);
 }
 
-/* 分组抽屉与拖动副本原本只有半透明面板底，补玻璃/不透明底避免透出下层文字 */
-[data-skin='whirl'] .app-rail-sheet {
-  background: var(--glass-4);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-
-[data-skin='whirl'] .app-drag-ghost,
-[data-skin='whirl'] .app-group-drag-ghost {
-  background: #f6f6f3;
-}
-
 [data-skin='whirl'] .context-menu,
 [data-skin='whirl'] .skin-menu {
   border: 0;
@@ -616,36 +607,6 @@
 
 [data-skin='whirl'] button.titlebar-btn.close:hover:not(:disabled) .titlebar-glyph {
   border-color: currentColor;
-}
-
-/* ---------- 插件界面 ---------- */
-
-/* emoji 面板补齐旋白玻璃材质，避免 44% 透明无边框让下方表单透出 */
-[data-skin='whirl'] .prompt-emoji-panel {
-  border: 0;
-  background: var(--glass-4);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), var(--glass-shadow-lg);
-  -webkit-backdrop-filter: var(--glass-blur-lg);
-  backdrop-filter: var(--glass-blur-lg);
-}
-
-/* 插件以 !important 压掉了全局玻璃，按同表单输入框取值用 !important 压回 */
-[data-skin='whirl'] .prompt-emoji-trigger {
-  background: var(--glass-2) !important;
-  box-shadow: inset 0 0 0 1px rgba(27, 27, 25, 0.14), var(--glass-shadow-sm) !important;
-  -webkit-backdrop-filter: var(--glass-blur-sm);
-  backdrop-filter: var(--glass-blur-sm);
-}
-
-[data-skin='whirl'] .prompt-emoji-trigger:hover:not(:disabled),
-[data-skin='whirl'] .prompt-emoji-trigger:active:not(:disabled) {
-  background: var(--glass-3) !important;
-  box-shadow: inset 0 0 0 1px rgba(27, 27, 25, 0.2), var(--glass-shadow-sm) !important;
-}
-
-/* 撤销条原为 54% 透明底会透出下方账目，改为叠近白后的不透明等效色 */
-[data-skin='whirl'] .ledger-undo {
-  background: #f0f0ec;
 }
 
 /* ---- 外壳与设置页适配 ---- */
@@ -1000,4 +961,18 @@
   backdrop-filter: var(--glass-blur-sm);
   transform: none;
   filter: none;
+}
+
+/* ---------- 外观槽位：供插件按需消费的皮肤微调 ---------- */
+[data-skin='whirl'] {
+  --skin-glass-bg: var(--glass-4);
+  --skin-glass-blur: var(--glass-blur);
+  --skin-ghost-solid: #f6f6f3;
+  --skin-count-spacing: 0.04em;
+  --skin-count-weight: 600;
+  --skin-body-font: var(--font-heading);
+  --skin-body-line-height: 1.75;
+  --skin-outline-ink: var(--pink-hot);
+  --skin-undo-bg: #f0f0ec;
+  --skin-sheet-bg: var(--glass-4);
 }

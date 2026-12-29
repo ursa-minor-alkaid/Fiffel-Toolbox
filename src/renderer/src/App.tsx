@@ -13,7 +13,9 @@ import { flushSync } from 'react-dom'
 import { Settings } from 'lucide-react'
 import { api } from './bridge'
 import { pluginIcon } from './icons'
-import { applySkin, readStoredSkin, type SkinId } from './skins'
+import { PluginIconView } from './plugin-icon'
+import { ensurePluginStyle, loadPluginView } from './plugin-runtime'
+import { applySkin, readStoredSkin, resolveSkinId, skinsFromPlugins, type SkinId } from './skins'
 import WhirlAscii from './skins/WhirlAscii'
 import TitleBar, { toggleMaximize } from './TitleBar'
 import SettingsPage from './settings/SettingsPage'
@@ -28,16 +30,16 @@ import {
   setReduceMotion,
   writeHiddenPlugins
 } from './prefs'
-import type { PluginManifest } from '../../shared/types'
+import type { PluginListEntry } from '../../shared/types'
 
-/** 约定：plugins/<id>/view.tsx 默认导出工具页面组件 */
-const views = import.meta.glob<{ default: ComponentType }>('../../../plugins/*/view.tsx', {
-  eager: true
-})
-
-function resolveView(pluginId: string): ComponentType | undefined {
-  const entry = views[`../../../plugins/${pluginId}/view.tsx`]
-  return entry?.default
+/** 图标能否渲染：字符串与 lucide 走内置图标白名单，svg 与 dataUri 要求内容非空 */
+function hasRenderableIcon(icon: PluginListEntry['icon']): boolean {
+  if (!icon) return false
+  if (typeof icon === 'string') return Boolean(pluginIcon(icon))
+  if (icon.type === 'lucide') return Boolean(pluginIcon(icon.name))
+  if (icon.type === 'svg') return Boolean(icon.svg.trim())
+  if (icon.type === 'dataUri') return /^data:image\//i.test(icon.uri)
+  return false
 }
 
 interface PluginBoundaryProps {
@@ -76,6 +78,65 @@ class PluginBoundary extends Component<PluginBoundaryProps, PluginBoundaryState>
   }
 }
 
+type ViewState =
+  | { status: 'loading' }
+  | { status: 'ready'; Component: ComponentType }
+  | { status: 'error'; message: string }
+
+interface PluginViewProps {
+  plugin: PluginListEntry
+}
+
+/** 按清单注入插件样式并动态加载视图；加载中与失败都只占内容区，不影响外壳 */
+function PluginView({ plugin }: PluginViewProps): JSX.Element {
+  const [state, setState] = useState<ViewState>({ status: 'loading' })
+
+  useEffect(() => {
+    let alive = true
+    setState({ status: 'loading' })
+    ensurePluginStyle(plugin)
+    void loadPluginView(plugin)
+      .then((Component) => {
+        if (!alive) return
+        if (!Component) {
+          setState({ status: 'error', message: '未导出视图组件' })
+          return
+        }
+        setState({ status: 'ready', Component })
+      })
+      .catch((err: unknown) => {
+        if (!alive) return
+        setState({ status: 'error', message: err instanceof Error ? err.message : String(err) })
+      })
+    return () => {
+      alive = false
+    }
+  }, [plugin])
+
+  if (state.status === 'loading') {
+    return (
+      <div className="empty" role="status" aria-busy="true">
+        <span className="empty-mark" aria-hidden="true" />
+        <span>插件加载中…</span>
+      </div>
+    )
+  }
+  if (state.status === 'error') {
+    return (
+      <div className="empty" role="alert">
+        <span className="empty-mark" aria-hidden="true" />
+        <span>插件视图加载失败：{state.message}</span>
+      </div>
+    )
+  }
+  const ActiveComponent = state.Component
+  return (
+    <PluginBoundary>
+      <ActiveComponent />
+    </PluginBoundary>
+  )
+}
+
 const pad = (value: number): string => String(value).padStart(2, '0')
 
 const SIDEBAR_KEY = 'fiffel:sidebar'
@@ -105,7 +166,7 @@ function readOrder(): string[] {
 }
 
 /** 按保存的顺序排列，未记录的新插件排在末尾并保持原有相对顺序 */
-function applyOrder(list: PluginManifest[], order: string[]): PluginManifest[] {
+function applyOrder(list: PluginListEntry[], order: string[]): PluginListEntry[] {
   if (!order.length) return list
   const rank = new Map(order.map((id, index) => [id, index]))
   const indexed = list.map((plugin, index) => ({ plugin, index }))
@@ -127,7 +188,7 @@ function toneOf(id: string): number {
 }
 
 export default function App(): JSX.Element {
-  const [allPlugins, setAllPlugins] = useState<PluginManifest[]>([])
+  const [allPlugins, setAllPlugins] = useState<PluginListEntry[]>([])
   const [loadError, setLoadError] = useState('')
   const [order, setOrder] = useState<string[]>(readOrder)
   const [hidden, setHidden] = useState<string[]>(readHiddenPlugins)
@@ -139,7 +200,7 @@ export default function App(): JSX.Element {
     if (launch === 'collapsed') return true
     return readCollapsed()
   })
-  const [skin, setSkin] = useState<SkinId>(readStoredSkin)
+  const [skin, setSkin] = useState<SkinId>(() => readStoredSkin())
   const [inSettings, setInSettings] = useState(false)
   const [section, setSection] = useState<SectionId>(DEFAULT_SECTION)
   const [version, setVersion] = useState('')
@@ -156,9 +217,17 @@ export default function App(): JSX.Element {
 
   const plugins = useMemo(() => applyOrder(allPlugins, order), [allPlugins, order])
   const visiblePlugins = useMemo(
-    () => plugins.filter((plugin) => !hidden.includes(plugin.id)),
+    () =>
+      plugins.filter(
+        (plugin) =>
+          plugin.kind !== 'skin' && plugin.enabled !== false && !hidden.includes(plugin.id)
+      ),
     [plugins, hidden]
   )
+  // 皮肤清单在插件列表就绪后生成；就绪前沿用本地记录的 id，避免首屏被兜底皮肤覆盖
+  const skins = useMemo(() => skinsFromPlugins(allPlugins), [allPlugins])
+  const skinsReady = allPlugins.length > 0
+  const resolvedSkin = skinsReady ? resolveSkinId(skins, skin) : skin
 
   useEffect(() => {
     let alive = true
@@ -167,7 +236,10 @@ export default function App(): JSX.Element {
       .then((list) => {
         if (!alive) return
         setAllPlugins(list)
-        setActive((current) => current || list[0]?.id || '')
+        setActive(
+          (current) =>
+            current || list.find((plugin) => plugin.kind !== 'skin' && plugin.enabled !== false)?.id || ''
+        )
       })
       .catch((err: unknown) => {
         if (!alive) return
@@ -192,8 +264,13 @@ export default function App(): JSX.Element {
   }, [hidden])
 
   useEffect(() => {
-    applySkin(skin)
-  }, [skin])
+    applySkin(resolvedSkin, skins)
+  }, [resolvedSkin, skins])
+
+  // 记录的皮肤不可用（被禁用或已删除）时，对齐到清单里的可用项
+  useEffect(() => {
+    if (skinsReady && resolvedSkin !== skin) setSkin(resolvedSkin)
+  }, [skinsReady, resolvedSkin, skin])
 
   useEffect(() => {
     setReduceMotion(readReduceMotion())
@@ -227,7 +304,6 @@ export default function App(): JSX.Element {
     visiblePlugins.findIndex((plugin) => plugin.id === active)
   )
   const activePlugin = visiblePlugins[activeIndex]
-  const ActiveView = activePlugin ? resolveView(activePlugin.id) : undefined
 
   const sectionLabel =
     SETTINGS_SECTIONS.find((item: { id: SectionId; label: string }) => item.id === section)
@@ -423,7 +499,6 @@ export default function App(): JSX.Element {
             ref={navRef}
           >
             {visiblePlugins.map((plugin, index) => {
-              const Icon = pluginIcon(plugin.icon)
               return (
                 <button
                   key={plugin.id}
@@ -457,8 +532,8 @@ export default function App(): JSX.Element {
                   title={collapsed ? plugin.name : (plugin.description ?? plugin.name)}
                 >
                   <span className="nav-tile" aria-hidden="true">
-                    {Icon ? (
-                      <Icon size={15} strokeWidth={1.7} />
+                    {hasRenderableIcon(plugin.icon) ? (
+                      <PluginIconView icon={plugin.icon} size={15} />
                     ) : (
                       plugin.name.slice(0, 1)
                     )}
@@ -497,7 +572,7 @@ export default function App(): JSX.Element {
 
         <main className="main">
           <WhirlAscii />
-          <div className="pasture-stars" aria-hidden="true">
+          <div className="sky-stars" aria-hidden="true">
             <i />
             <i />
             <i />
@@ -508,7 +583,8 @@ export default function App(): JSX.Element {
             <SettingsPage
               section={section}
               onSectionChange={setSection}
-              skin={skin}
+              skin={resolvedSkin}
+              skins={skins}
               onSkinChange={setSkin}
               plugins={plugins}
               hidden={hidden}
@@ -531,17 +607,15 @@ export default function App(): JSX.Element {
                 <span className="plate-rule" />
               </header>
 
-              <div className="page" key={active || 'empty'}>
-                <PluginBoundary>
-                  {ActiveView ? (
-                    <ActiveView />
-                  ) : (
-                    <div className="empty">
-                      <span className="empty-mark" aria-hidden="true" />
-                      <span>在 plugins 目录新增工具即可扩展</span>
-                    </div>
-                  )}
-                </PluginBoundary>
+              <div className="page" key={active || 'empty'} data-plugin={activePlugin?.id}>
+                {activePlugin ? (
+                  <PluginView plugin={activePlugin} />
+                ) : (
+                  <div className="empty">
+                    <span className="empty-mark" aria-hidden="true" />
+                    <span>在 plugins 目录新增工具即可扩展</span>
+                  </div>
+                )}
               </div>
             </>
           )}

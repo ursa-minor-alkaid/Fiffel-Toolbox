@@ -67,6 +67,7 @@
   --motion: 0.16s ease-out;
   --motion-slow: 0.24s ease-out;
   --motion-plain: 0.2s ease-out;
+  --sidebar-motion: 0.34s cubic-bezier(0.4, 0, 0.2, 1);
 
   --sidebar-border: var(--paper-line);
   --sidebar-shadow: none;
@@ -213,8 +214,7 @@ html[data-skin='paper'] {
 
 /* 所有外框与内阴影一律清零，边界只交给暖墨线；透明光晕变量仍会留下模糊阴影 */
 [data-skin='paper'] .preview,
-[data-skin='paper'] .empty-mark,
-[data-skin='paper'] .ledger-chip-drop {
+[data-skin='paper'] .empty-mark {
   box-shadow: none;
 }
 
@@ -223,11 +223,6 @@ html[data-skin='paper'] {
 [data-skin='paper'] .preview,
 [data-skin='paper'] .list-pane,
 [data-skin='paper'] .editor,
-[data-skin='paper'] .webapp-pane,
-[data-skin='paper'] .app-rail-sheet,
-[data-skin='paper'] button.app-rail-trigger,
-[data-skin='paper'] .app-group-drag-ghost,
-[data-skin='paper'] .app-drag-ghost,
 [data-skin='paper'] .modal,
 [data-skin='paper'] .context-menu,
 [data-skin='paper'] .skin-menu {
@@ -264,13 +259,6 @@ html[data-skin='paper'] {
 
 [data-skin='paper'] .preview-head {
   border-bottom-style: solid;
-}
-
-[data-skin='paper'] button.app-rail-trigger:hover:not(:disabled),
-[data-skin='paper'] button.app-rail-trigger:focus-visible {
-  background: var(--paper-lift);
-  border-color: var(--paper-line-strong);
-  color: var(--paper-ink-1);
 }
 
 /* ---------- 导航与列表：激活 = 纸面微染朱砂 + 2px 朱丝栏 ---------- */
@@ -467,27 +455,6 @@ html[data-skin='paper'] {
   font-family: var(--font-heading);
   font-size: 11px;
   letter-spacing: 0.32em;
-}
-
-/* ---------- 插件：纸本压平与暖墨发丝线 ---------- */
-/* 记账标签删除徽标与落点指示条压平 */
-[data-skin='paper'] .ledger-chip-x,
-[data-skin='paper'] .ledger-chip-drop {
-  border-radius: 0;
-}
-
-/* 表情格子被插件固定为 4px 圆角，纸本一律压平 */
-[data-skin='paper'] .prompt-emoji-cell {
-  border-radius: 0 !important;
-}
-
-/* 表情触发器边框与同排输入框统一为暖墨线 */
-[data-skin='paper'] .prompt-emoji-trigger {
-  border-color: var(--paper-line-edge) !important;
-}
-
-[data-skin='paper'] .prompt-emoji-trigger:hover:not(:disabled) {
-  border-color: rgba(58, 52, 44, 0.62) !important;
 }
 
 /* ---- 外壳与设置页适配 ---- */
@@ -811,4 +778,22 @@ html[data-skin='paper'] {
   filter: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+/* ---------- 外观槽位：供插件按需消费的皮肤微调 ---------- */
+[data-skin='paper'] {
+  --skin-ink-border: var(--paper-line);
+  --skin-flat-radius: 0;
+  --skin-chip-font: var(--font-heading);
+  --skin-body-font: var(--font-heading);
+  --skin-body-line-height: 1.9;
+  --skin-input-border-ink: var(--paper-line-edge);
+  --skin-input-border-bottom-ink: var(--pink);
+  --skin-panel-border-ink: var(--cyan);
+  --skin-chip-shadow: none;
+  --skin-trigger-border-ink: var(--paper-line-edge);
+  --skin-ghost-border: var(--paper-line);
+  --skin-trigger-hover-bg: var(--paper-lift);
+  --skin-trigger-hover-ink: var(--paper-ink-1);
+  --skin-trigger-hover-border: var(--paper-line-strong);
 }

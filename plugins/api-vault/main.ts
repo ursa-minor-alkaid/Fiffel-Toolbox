@@ -1,6 +1,15 @@
-import { promises as fs } from 'node:fs'
-import path from 'node:path'
-import type { PluginContext, PluginMainModule } from '../../src/shared/types'
+import {
+  defineHandler,
+  defineManifest,
+  definePlugin,
+  expectArray,
+  expectBoolean,
+  expectObject,
+  expectString,
+  optionalStringValue
+} from '@fiffel/sdk/main'
+import type { PluginContext } from '@fiffel/sdk/main'
+import manifestJson from './plugin.json'
 import type { ApiEntry, ApiVaultData, ExportResult } from './types'
 
 interface StoredApiState {
@@ -66,10 +75,7 @@ function normalize(entry: LegacyApi): ApiEntry {
 /** 读取拆分前 vault.vault.json 里的 API 列表，文件不存在时返回空数组 */
 async function readLegacyApis(ctx: PluginContext): Promise<ApiEntry[]> {
   try {
-    const raw = await fs.readFile(
-      path.join(ctx.userDataPath, 'data', 'vault.vault.json'),
-      'utf-8'
-    )
+    const raw = await ctx.fs.readText('legacy/vault.vault.json')
     const parsed = JSON.parse(raw) as LegacyVault
     return Array.isArray(parsed.apis) ? parsed.apis.map(normalize) : []
   } catch {
@@ -119,16 +125,16 @@ interface DecryptOutcome {
   value: string
 }
 
-function buildMarkdown(
+async function buildMarkdown(
   apis: ApiEntry[],
   includeSecrets: boolean,
-  decrypt: (cipher: string) => DecryptOutcome
-): string {
+  decrypt: (cipher: string) => Promise<DecryptOutcome>
+): Promise<string> {
   const lines: string[] = ['# API 配置备份', '', `导出时间：${new Date().toISOString()}`, '']
   lines.push(`## API 配置（${apis.length}）`, '')
 
   for (const api of apis) {
-    const secret = decrypt(api.keyCipher)
+    const secret = await decrypt(api.keyCipher)
     let keyText: string
     if (!secret.ok) keyText = '密钥解密失败，密文已原样保留'
     else keyText = includeSecrets ? secret.value : maskKey(secret.value)
@@ -144,40 +150,77 @@ function buildMarkdown(
   return lines.join('\n')
 }
 
-const mod: PluginMainModule = {
-  manifest: {
-    id: 'api-vault',
-    name: 'API 配置',
-    icon: 'key-round',
-    description: '保存 API 配置与密钥，支持一键导出',
-    version: '0.2.0',
-    portability: {
-      export: 'portableExport',
-      import: 'portableImport',
-      description: '导出与恢复 API 配置，密钥不随数据迁移'
-    }
-  },
+interface SaveApiInput {
+  id?: string
+  name?: string
+  provider?: string
+  baseUrl?: string
+  models?: string[]
+  note?: string
+  plainKey?: string
+}
 
-  handlers: {
-    async load(_args, ctx): Promise<ApiVaultData> {
+interface IdInput {
+  id: string
+}
+
+interface ExportAllInput {
+  format: 'md' | 'json'
+  includeSecrets: boolean
+}
+
+interface PortableImportInput {
+  apis: ApiEntry[]
+}
+
+/** 入参缺省视为空对象，其余必须是对象 */
+function argsObject(raw: unknown, label: string): Record<string, unknown> {
+  if (raw === undefined || raw === null) return {}
+  return expectObject(raw, label)
+}
+
+const manifest = defineManifest(manifestJson)
+
+const handlers = {
+  load: defineHandler({
+    input: () => undefined,
+    run: async (_args, ctx): Promise<ApiVaultData> => {
       const apis = await readApis(ctx)
       return { apis, encryptionAvailable: ctx.secrets.available() }
-    },
+    }
+  }),
 
-    async saveApi(args, ctx): Promise<ApiVaultData> {
-      const payload = (args ?? {}) as Partial<ApiEntry> & { plainKey?: string }
+  saveApi: defineHandler({
+    input: (raw): SaveApiInput => {
+      const label = 'api-vault.saveApi 入参'
+      const payload = argsObject(raw, label)
+      const models =
+        payload.models === undefined || payload.models === null
+          ? undefined
+          : expectArray(payload.models, `${label}.models`).map((value) =>
+              String(value).trim()
+            )
+      return {
+        id: optionalStringValue(payload.id, `${label}.id`),
+        name: optionalStringValue(payload.name, `${label}.name`),
+        provider: optionalStringValue(payload.provider, `${label}.provider`),
+        baseUrl: optionalStringValue(payload.baseUrl, `${label}.baseUrl`),
+        models,
+        note: optionalStringValue(payload.note, `${label}.note`),
+        plainKey: optionalStringValue(payload.plainKey, `${label}.plainKey`)
+      }
+    },
+    run: async (payload, ctx): Promise<ApiVaultData> => {
       const apis = await readApis(ctx)
-      const id = typeof payload.id === 'string' && payload.id ? payload.id : newId('api')
+      const id = payload.id ? payload.id : newId('api')
       const existing = apis.find((item) => item.id === id)
-      const models = Array.isArray(payload.models)
-        ? payload.models.map((value) => String(value).trim())
-        : (existing?.models ?? [])
+      const models = payload.models ?? existing?.models ?? []
 
       // 未填写新密钥时沿用已有密文；加密失败直接抛错，绝不写入空串或明文
       let keyCipher = existing?.keyCipher ?? ''
       if (payload.plainKey !== undefined && payload.plainKey !== '') {
         try {
-          keyCipher = ctx.secrets.encrypt(payload.plainKey)
+          keyCipher = await ctx.secrets.encrypt(payload.plainKey)
         } catch (err) {
           throw err instanceof Error ? err : new Error('密钥加密失败，已保留原有密文')
         }
@@ -199,23 +242,35 @@ const mod: PluginMainModule = {
         : [entry, ...apis]
       await writeApis(ctx, next)
       return { apis: next, encryptionAvailable: ctx.secrets.available() }
-    },
+    }
+  }),
 
-    async deleteApi(args, ctx): Promise<ApiVaultData> {
-      const { id } = (args ?? {}) as { id: string }
+  deleteApi: defineHandler({
+    input: (raw): IdInput => {
+      const label = 'api-vault.deleteApi 入参'
+      const payload = expectObject(raw, label)
+      return { id: expectString(payload.id, `${label}.id`) }
+    },
+    run: async ({ id }, ctx): Promise<ApiVaultData> => {
       const apis = await readApis(ctx)
       const next = apis.filter((item) => item.id !== id)
       await writeApis(ctx, next)
       return { apis: next, encryptionAvailable: ctx.secrets.available() }
-    },
+    }
+  }),
 
-    async revealApiKey(args, ctx): Promise<{ ok: boolean; value: string; error?: string }> {
-      const { id } = (args ?? {}) as { id: string }
+  revealApiKey: defineHandler({
+    input: (raw): IdInput => {
+      const label = 'api-vault.revealApiKey 入参'
+      const payload = expectObject(raw, label)
+      return { id: expectString(payload.id, `${label}.id`) }
+    },
+    run: async ({ id }, ctx): Promise<{ ok: boolean; value: string; error?: string }> => {
       const apis = await readApis(ctx)
       const entry = apis.find((item) => item.id === id)
       if (!entry || !entry.keyCipher) return { ok: false, value: '' }
       try {
-        const value = ctx.secrets.decrypt(entry.keyCipher)
+        const value = await ctx.secrets.decrypt(entry.keyCipher)
         return { ok: Boolean(value), value }
       } catch (err) {
         return {
@@ -224,19 +279,30 @@ const mod: PluginMainModule = {
           error: err instanceof Error ? err.message : '密钥解密失败，密文已原样保留'
         }
       }
-    },
+    }
+  }),
 
-    async exportAll(args, ctx): Promise<ExportResult> {
-      const { format = 'md', includeSecrets = false } = (args ?? {}) as {
-        format?: 'md' | 'json'
-        includeSecrets?: boolean
+  exportAll: defineHandler({
+    input: (raw): ExportAllInput => {
+      const label = 'api-vault.exportAll 入参'
+      const payload = argsObject(raw, label)
+      const format = optionalStringValue(payload.format, `${label}.format`)
+      if (format && format !== 'md' && format !== 'json') {
+        throw new Error(`${label}.format 只能是 md 或 json`)
       }
+      const includeSecrets =
+        payload.includeSecrets === undefined || payload.includeSecrets === null
+          ? false
+          : expectBoolean(payload.includeSecrets, `${label}.includeSecrets`)
+      return { format: format === 'json' ? 'json' : 'md', includeSecrets }
+    },
+    run: async ({ format, includeSecrets }, ctx): Promise<ExportResult> => {
       const apis = await readApis(ctx)
       const stamp = new Date().toISOString().slice(0, 10)
       let decryptFailed = 0
-      const decryptKey = (cipher: string): DecryptOutcome => {
+      const decryptKey = async (cipher: string): Promise<DecryptOutcome> => {
         try {
-          return { ok: true, value: ctx.secrets.decrypt(cipher) }
+          return { ok: true, value: await ctx.secrets.decrypt(cipher) }
         } catch {
           decryptFailed += 1
           return { ok: false, value: '' }
@@ -246,20 +312,22 @@ const mod: PluginMainModule = {
       if (format === 'json') {
         const payload = {
           exportedAt: new Date().toISOString(),
-          apis: apis.map(({ keyCipher, ...rest }) => {
-            const secret = decryptKey(keyCipher)
-            const key = secret.ok
-              ? includeSecrets
-                ? secret.value
-                : maskKey(secret.value)
-              : '密钥解密失败，密文已原样保留'
-            return {
-              ...rest,
-              models: rest.models.filter(Boolean),
-              key,
-              ...(secret.ok ? {} : { keyDecryptFailed: true })
-            }
-          })
+          apis: await Promise.all(
+            apis.map(async ({ keyCipher, ...rest }) => {
+              const secret = await decryptKey(keyCipher)
+              const key = secret.ok
+                ? includeSecrets
+                  ? secret.value
+                  : maskKey(secret.value)
+                : '密钥解密失败，密文已原样保留'
+              return {
+                ...rest,
+                models: rest.models.filter(Boolean),
+                key,
+                ...(secret.ok ? {} : { keyDecryptFailed: true })
+              }
+            })
+          )
         }
         const saved = await ctx.saveFile(`fiffel-apis-${stamp}.json`, JSON.stringify(payload, null, 2), [
           { name: 'JSON', extensions: ['json'] }
@@ -267,42 +335,46 @@ const mod: PluginMainModule = {
         return { savedTo: saved, apiCount: apis.length, decryptFailed }
       }
 
-      const markdown = buildMarkdown(apis, includeSecrets, decryptKey)
+      const markdown = await buildMarkdown(apis, includeSecrets, decryptKey)
       const saved = await ctx.saveFile(`fiffel-apis-${stamp}.md`, markdown, [
         { name: 'Markdown', extensions: ['md'] }
       ])
       return { savedTo: saved, apiCount: apis.length, decryptFailed }
-    },
+    }
+  }),
 
-    /** 全局数据导出：只输出配置字段，密钥属于本机绑定内容不导出 */
-    async portableExport(_args, ctx): Promise<PortableApiData> {
+  /** 全局数据导出：只输出配置字段，密钥属于本机绑定内容不导出 */
+  portableExport: defineHandler({
+    input: () => undefined,
+    run: async (_args, ctx): Promise<PortableApiData> => {
       const apis = await readApis(ctx)
       return { apis: apis.map(toPortableApi) }
-    },
+    }
+  }),
 
-    /** 全局导入：整库覆盖 API 配置，密钥一律清空，保留本机旧库迁移标记 */
-    async portableImport(args, ctx): Promise<PortableApiData> {
-      const payload = (args ?? {}) as { apis?: unknown }
-      if (
-        !payload ||
-        typeof payload !== 'object' ||
-        Array.isArray(payload) ||
-        !Array.isArray(payload.apis)
-      ) {
-        throw new Error('导入数据格式不正确：缺少 apis 数组')
+  /** 全局导入：整库覆盖 API 配置，密钥一律清空，保留本机旧库迁移标记 */
+  portableImport: defineHandler({
+    input: (raw): PortableImportInput => {
+      const label = 'api-vault.portableImport 入参'
+      const payload =
+        raw && typeof raw === 'object' && !Array.isArray(raw)
+          ? (raw as Record<string, unknown>)
+          : {}
+      if (!Array.isArray(payload.apis)) {
+        throw new Error(`${label}：导入数据格式不正确：缺少 apis 数组`)
       }
       const seen = new Set<string>()
       const apis: ApiEntry[] = []
       for (const item of payload.apis) {
         if (!item || typeof item !== 'object' || Array.isArray(item)) {
-          throw new Error('导入数据格式不正确：API 条目不是对象')
+          throw new Error(`${label}：导入数据格式不正确：API 条目不是对象`)
         }
         const entry = item as Record<string, unknown>
         if (typeof entry.id !== 'string' || !entry.id.trim()) {
-          throw new Error('导入数据格式不正确：API 配置缺少 id')
+          throw new Error(`${label}：导入数据格式不正确：API 配置缺少 id`)
         }
         if (seen.has(entry.id)) {
-          throw new Error(`导入数据格式不正确：API 配置 id 重复（${entry.id}）`)
+          throw new Error(`${label}：导入数据格式不正确：API 配置 id 重复（${entry.id}）`)
         }
         if (
           typeof entry.name !== 'string' ||
@@ -314,7 +386,7 @@ const mod: PluginMainModule = {
           typeof entry.updatedAt !== 'number' ||
           !Number.isFinite(entry.updatedAt)
         ) {
-          throw new Error('导入数据格式不正确：API 配置字段缺失或类型错误')
+          throw new Error(`${label}：导入数据格式不正确：API 配置字段缺失或类型错误`)
         }
         seen.add(entry.id)
         apis.push({
@@ -329,12 +401,39 @@ const mod: PluginMainModule = {
           updatedAt: entry.updatedAt as number
         })
       }
+      return { apis }
+    },
+    run: async ({ apis }, ctx): Promise<PortableApiData> => {
       const stored = await ctx.storage.get<StoredApiState>(STORE_KEY, { apis: [] })
       // 保留本机已完成的旧库迁移标记；首次使用也视为已初始化，避免导入后再从旧合并仓库迁移
       await ctx.storage.set(STORE_KEY, { apis, legacyImported: stored.legacyImported ?? true })
       return { apis: apis.map(toPortableApi) }
     }
+  })
+}
+
+/**
+ * 把 userData 下的历史数据复制到插件数据目录，幂等；全部成功后写标记。
+ * 失败时不写标记，下次启动重试；历史文件一律保留。
+ */
+async function migrateLegacyData(ctx: PluginContext): Promise<void> {
+  try {
+    if (await ctx.fs.legacyMigrated()) return
+    await ctx.fs.copyLegacyFile('data/vault.vault.json', 'legacy/vault.vault.json')
+    const prefix = `${manifest.id}.`
+    const files = await ctx.fs.listLegacy('data')
+    for (const file of files) {
+      if (!file.startsWith(prefix) || !file.endsWith('.json')) continue
+      const key = file.slice(prefix.length, -'.json'.length)
+      if (!key) continue
+      await ctx.fs.copyLegacyFile(`data/${file}`, `store/${key}.json`)
+    }
+    await ctx.fs.markLegacyMigrated()
+  } catch (err) {
+    console.error(`[${manifest.id}] 历史数据迁移失败：`, err)
   }
 }
 
-export default mod
+const lifecycle = { onActivate: migrateLegacyData }
+
+export default definePlugin({ manifest, handlers, lifecycle })

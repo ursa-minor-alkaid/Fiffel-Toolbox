@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { usePlugin, formatTime } from '../../src/renderer/src/utils'
+import { usePlugin, formatTime } from '@fiffel/sdk/renderer'
 import type { ApiEntry, ApiVaultData } from './types'
 import './api-vault.css'
 

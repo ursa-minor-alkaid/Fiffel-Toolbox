@@ -7,11 +7,10 @@ import { JsonStore } from './store'
 import type { AppInfo, AppSettings, CloseAction, LoginItemState, StorageEntry } from '../shared/types'
 
 /** 默认设置必须与历史行为一致：关闭按钮收进托盘 */
-export const DEFAULT_APP_SETTINGS: AppSettings = { closeAction: 'tray' }
+export const DEFAULT_APP_SETTINGS: AppSettings = { closeAction: 'tray', disabledPlugins: [] }
 
 const NS = 'app.settings'
 const LICENSE_MAX_BYTES = 64 * 1024
-const STORAGE_DIRS = ['data', 'webapp-data'] as const
 
 const store = new JsonStore()
 
@@ -32,13 +31,28 @@ function isCloseAction(value: unknown): value is CloseAction {
   return value === 'tray' || value === 'quit'
 }
 
+function isPluginIdList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.every((item) => typeof item === 'string' && item.length > 0)
+  )
+}
+
+function cloneSettings(settings: AppSettings): AppSettings {
+  return { ...settings, disabledPlugins: [...settings.disabledPlugins] }
+}
+
 /** 清洗落盘内容：非对象整体回退默认，非法取值回退默认，未知字段丢弃 */
 function normalizeSettings(value: unknown): AppSettings {
-  if (!isRecord(value)) return { ...DEFAULT_APP_SETTINGS }
+  if (!isRecord(value)) return cloneSettings(DEFAULT_APP_SETTINGS)
+  const disabledPlugins = isPluginIdList(value.disabledPlugins)
+    ? [...new Set(value.disabledPlugins)]
+    : []
   return {
     closeAction: isCloseAction(value.closeAction)
       ? value.closeAction
-      : DEFAULT_APP_SETTINGS.closeAction
+      : DEFAULT_APP_SETTINGS.closeAction,
+    disabledPlugins
   }
 }
 
@@ -48,10 +62,10 @@ function normalizeSettings(value: unknown): AppSettings {
  */
 export async function loadAppSettings(): Promise<AppSettings> {
   try {
-    const raw = await store.read<unknown>(NS, { ...DEFAULT_APP_SETTINGS })
+    const raw = await store.read<unknown>(NS, cloneSettings(DEFAULT_APP_SETTINGS))
     cached = normalizeSettings(raw)
     loadError = null
-    return { ...cached }
+    return cloneSettings(cached)
   } catch (err) {
     loadError = err instanceof Error ? err.message : String(err)
     throw err
@@ -59,7 +73,7 @@ export async function loadAppSettings(): Promise<AppSettings> {
 }
 
 export function getAppSettings(): AppSettings {
-  return { ...cached }
+  return cloneSettings(cached)
 }
 
 /** 渲染层读取设置前调用：加载失败时抛错给页面，不能把默认值当成真实设置 */
@@ -67,7 +81,7 @@ export function requireAppSettings(): AppSettings {
   if (loadError !== null) {
     throw new Error(`应用设置文件不可读或已损坏（${loadError}）`)
   }
-  return { ...cached }
+  return cloneSettings(cached)
 }
 
 /** 只接受白名单键，非法取值直接报错；写入成功后更新缓存 */
@@ -76,14 +90,20 @@ export async function updateAppSettings(patch: unknown): Promise<AppSettings> {
     throw new Error('应用设置文件不可读或已损坏，已停止写入以避免覆盖数据')
   }
   if (!isRecord(patch)) throw new Error('设置更新参数必须是对象')
-  const next: AppSettings = { ...cached }
+  const next: AppSettings = cloneSettings(cached)
   if (Object.hasOwn(patch, 'closeAction')) {
     if (!isCloseAction(patch.closeAction)) throw new Error('关闭行为只能是 tray 或 quit')
     next.closeAction = patch.closeAction
   }
+  if (Object.hasOwn(patch, 'disabledPlugins')) {
+    if (!isPluginIdList(patch.disabledPlugins)) {
+      throw new Error('disabledPlugins 必须是插件 id 字符串数组')
+    }
+    next.disabledPlugins = [...new Set(patch.disabledPlugins)]
+  }
   await store.write(NS, next)
   cached = next
-  return { ...cached }
+  return cloneSettings(cached)
 }
 
 export function readLoginItem(): LoginItemState {
@@ -120,25 +140,23 @@ async function pathSize(target: string): Promise<number | null> {
   return total
 }
 
-/** 只读统计 data 与 webapp-data 两个目录下每个直接子项的占用，按字节数降序 */
+/** 只读统计 plugin-data 下每个插件目录的占用，按字节数降序 */
 export async function measureStorageUsage(): Promise<StorageEntry[]> {
   const root = app.getPath('userData')
-  const entries: StorageEntry[] = []
+  const pluginsDir = path.join(root, 'plugin-data')
+  let children: Dirent[]
+  try {
+    children = await fs.readdir(pluginsDir, { withFileTypes: true })
+  } catch {
+    // 目录不存在或无法读取，没有插件数据需要统计
+    return []
+  }
 
-  for (const dir of STORAGE_DIRS) {
-    const dirPath = path.join(root, dir)
-    let children: Dirent[]
-    try {
-      children = await fs.readdir(dirPath, { withFileTypes: true })
-    } catch {
-      // 目录不存在或无法读取，跳过
-      continue
-    }
-    for (const child of children) {
-      const bytes = await pathSize(path.join(dirPath, child.name))
-      if (bytes === null) continue
-      entries.push({ name: `${dir}/${child.name}`, bytes })
-    }
+  const entries: StorageEntry[] = []
+  for (const child of children) {
+    const bytes = await pathSize(path.join(pluginsDir, child.name))
+    if (bytes === null) continue
+    entries.push({ name: `plugin-data/${child.name}`, bytes })
   }
 
   entries.sort((a, b) => b.bytes - a.bytes)

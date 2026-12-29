@@ -5,14 +5,17 @@ import type {
   DataImportPreview,
   DataImportResult,
   LoginItemState,
-  PluginManifest,
+  PluginListEntry,
   StorageEntry
 } from '../../shared/types'
 
 declare global {
   interface Window {
     fiffel: {
-      listPlugins(): Promise<PluginManifest[]>
+      listPlugins(): Promise<PluginListEntry[]>
+      setPluginEnabled(id: string, enabled: boolean): Promise<void>
+      uninstallPlugin(id: string): Promise<void>
+      reloadPlugin(id: string): Promise<void>
       invoke<T = unknown>(pluginId: string, method: string, args?: unknown): Promise<T>
       windowAction(action: 'minimize' | 'maximize' | 'close'): Promise<void>
       setWindowBg(color: string): Promise<void>
@@ -44,7 +47,7 @@ export const api = {
   invoke<T = unknown>(pluginId: string, method: string, args?: unknown): Promise<T> {
     return window.fiffel.invoke<T>(pluginId, method, args)
   },
-  listPlugins(): Promise<PluginManifest[]> {
+  listPlugins(): Promise<PluginListEntry[]> {
     return window.fiffel.listPlugins()
   }
 }

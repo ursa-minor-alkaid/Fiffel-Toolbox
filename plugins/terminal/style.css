@@ -49,6 +49,8 @@
   --radius-lg: 0px;
   --motion: 0.08s linear;
   --motion-slow: 0.14s linear;
+  --motion-plain: 0.18s linear;
+  --sidebar-motion: 0.34s cubic-bezier(0.4, 0, 0.2, 1);
 
   --sidebar-border: var(--cyan-deep);
   --sidebar-shadow: none;
@@ -96,6 +98,7 @@
   --brand-glitch: none;
   --caret-block: block;
   --list-dot: none;
+  --dot-radius: 0;
   --corner-mark: none;
 
   --scroll-size: 10px;
@@ -146,8 +149,8 @@
     radial-gradient(ellipse 110% 80% at 50% 50%, transparent 38%, rgba(0, 0, 0, 0.62) 100%);
 }
 
-/* 终端绿：按钮一律方角窄排，悬停反白；危险按钮排除在外，用 :where 冻结特异性避免压过下方导航项规则 */
-[data-skin='terminal'] button:not(.ghost):not(.webapp-restore):not(:where(.ledger-danger, .ledger-row-del)):not(.foot-settings):not(.skin-trigger):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):hover:not(:disabled) {
+/* 终端绿：按钮一律方角窄排，悬停反白；带 data-skin-exempt 的按钮排除在外 */
+[data-skin='terminal'] button:not(.ghost):not([data-skin-exempt]):not(.foot-settings):not(.skin-trigger):not(.settings-nav-item):not(.segmented-item):not(.skin-card):not(.switch):hover:not(:disabled) {
   background: var(--cyan);
   color: #04120a;
 }
@@ -157,13 +160,6 @@
 [data-skin='terminal'] .skin-menu-item:hover:not(:disabled) .skin-menu-hint,
 [data-skin='terminal'] .skin-trigger:hover:not(:disabled) .skin-trigger-caret {
   color: var(--primary-ink);
-}
-
-/* 终端绿：侧栏竖条反白时角标同步改深墨，去掉亮色底边 */
-[data-skin='terminal'] .app-rail-trigger:hover:not(:disabled) .app-rail-count {
-  color: var(--primary-ink);
-  background: transparent;
-  border-color: var(--primary-ink);
 }
 
 /* 终端绿：导航项只在图标块上反白，条目本身保持暗底 */
@@ -441,4 +437,14 @@
 [data-skin='terminal'] .settings .banner,
 [data-skin='terminal'] .settings .table-wrap {
   border-radius: 0;
+}
+
+/* ---------- 外观槽位：供插件按需消费的皮肤微调 ---------- */
+[data-skin='terminal'] {
+  --skin-count-ink: var(--green);
+  --skin-count-glow: var(--green-glow-text);
+  --skin-caret: var(--green);
+  --skin-pill-hover-ink: var(--primary-ink);
+  --skin-pill-hover-bg: transparent;
+  --skin-pill-hover-border: var(--primary-ink);
 }

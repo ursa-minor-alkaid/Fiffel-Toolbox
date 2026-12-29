@@ -4,13 +4,27 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://localhost:* http://localhost:*; frame-src tbx:"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' fiffel-plugin:; style-src 'self' 'unsafe-inline' fiffel-plugin:; img-src 'self' data: fiffel-plugin:; font-src 'self' fiffel-plugin:; connect-src 'self' ws://localhost:* http://localhost:*; frame-src 'none'"
     />
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "fiffel-plugin://__sdk__/react.js",
+          "react/jsx-runtime": "fiffel-plugin://__sdk__/react-jsx-runtime.js",
+          "react-dom": "fiffel-plugin://__sdk__/react-dom.js",
+          "react-dom/client": "fiffel-plugin://__sdk__/react-dom-client.js",
+          "@fiffel/sdk/renderer": "fiffel-plugin://__sdk__/sdk-renderer.js",
+          "@fiffel/sdk/theme": "fiffel-plugin://__sdk__/sdk-theme.js",
+          "@fiffel/sdk/paths": "fiffel-plugin://__sdk__/sdk-paths.js"
+        }
+      }
+    </script>
     <meta name="color-scheme" content="dark light" />
     <title>Fiffel</title>
+    <!-- skin-boot:start -->
     <script>
       try {
-        var known = ['plain', 'terminal', 'cosmos', 'frost', 'paper', 'whirl', 'pasture']
+        var known = ["cosmos","frost","paper","pasture","plain","terminal","whirl"]
         var stored = localStorage.getItem('fiffel:skin') || localStorage.getItem('toolbox:skin')
         if (known.indexOf(stored) < 0) {
           var legacy = localStorage.getItem('toolbox:theme')
@@ -29,10 +43,6 @@
       body {
         background: #06050d;
       }
-      html[data-skin='terminal'],
-      html[data-skin='terminal'] body {
-        background: #030805;
-      }
       html[data-skin='cosmos'],
       html[data-skin='cosmos'] body {
         background: #06070c;
@@ -45,10 +55,6 @@
       html[data-skin='paper'] body {
         background: #f5f1e7;
       }
-      html[data-skin='whirl'],
-      html[data-skin='whirl'] body {
-        background: #f1f1ee;
-      }
       html[data-skin='pasture'],
       html[data-skin='pasture'] body {
         background: #f3ecdc;
@@ -57,7 +63,16 @@
       html[data-skin='plain'] body {
         background: #f8f8f8;
       }
+      html[data-skin='terminal'],
+      html[data-skin='terminal'] body {
+        background: #030805;
+      }
+      html[data-skin='whirl'],
+      html[data-skin='whirl'] body {
+        background: #f1f1ee;
+      }
     </style>
+    <!-- skin-boot:end -->
   </head>
   <body>
     <div id="root"></div>

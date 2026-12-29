@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PluginManifest } from '../../../../shared/types'
-import { pluginIcon } from '../../icons'
+import { PluginIconView } from '../../plugin-icon'
 import { Switch } from '../controls'
 
 export interface ToolsSectionProps {
@@ -45,7 +45,6 @@ export default function Tools({
           <p className="set-empty">未发现可管理的工具</p>
         ) : (
           plugins.map((plugin, index) => {
-            const Icon = pluginIcon(plugin.icon)
             const visible = !hidden.includes(plugin.id)
             const lastVisible = visible && visibleCount <= 1
             const description = plugin.description ?? '本地工具'
@@ -56,8 +55,8 @@ export default function Tools({
                   <span className="set-row-text">
                     <span className="set-row-title">
                       <span className="set-tool-icon" aria-hidden="true">
-                        {Icon ? (
-                          <Icon size={14} strokeWidth={1.75} />
+                        {plugin.icon ? (
+                          <PluginIconView icon={plugin.icon} size={14} />
                         ) : (
                           plugin.name.slice(0, 1)
                         )}

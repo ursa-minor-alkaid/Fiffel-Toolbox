@@ -8,17 +8,76 @@ export interface PluginDataPortability {
   description?: string
 }
 
+/** 插件可声明的能力权限；manifest.permissions 必填，未声明的能力一律拒绝 */
+export type PluginPermission =
+  | 'storage'
+  | 'fs:own'
+  | 'fs:any'
+  | 'exec'
+  | 'dialog'
+  | 'secrets'
+  | 'protocol'
+
+export type PluginKind = 'tool' | 'skin'
+
+/** 插件自带图标：lucide 名、SVG 源码或 data URI */
+export type PluginIcon =
+  | { type: 'lucide'; name: string }
+  | { type: 'svg'; svg: string }
+  | { type: 'dataUri'; uri: string }
+
+/** 插件产物文件名，缺省为 main.cjs / view.js / style.css */
+export interface PluginEntry {
+  main: string
+  view: string
+  style?: string
+}
+
+/** 插件贡献的设置面板，export 为 view.js 中的具名导出名 */
+export interface PluginSettingsContribution {
+  title: string
+  export: string
+}
+
+export type PluginSource = 'builtin' | 'user'
+
 export interface PluginManifest {
   id: string
   name: string
-  /** 侧边栏图标名，取值见 renderer/src/icons.ts 的 PLUGIN_ICONS */
-  icon?: string
+  /** 侧边栏图标：字符串为框架内置图标名，对象为插件自带图标 */
+  icon?: string | PluginIcon
   description?: string
   version?: string
+  /** 插件类型，缺省为 tool */
+  kind?: PluginKind
+  /** 皮肤窗口底色（#rrggbb），缺省时渲染层回退到计算样式 */
+  windowBg?: string
+  /** 皮肤预览色块：底色、主描边、强调色 */
+  swatch?: string[]
+  /** 产物入口文件名，缺省见 PluginEntry */
+  entry?: PluginEntry
+  /** 插件贡献的设置面板 */
+  settings?: PluginSettingsContribution
   /** 需要在 app ready 之前以特权方式注册的自定义协议 */
   protocols?: PluginProtocol[]
   /** 可选；声明参与全局数据导入导出的处理器，未声明的插件不出现在列表里 */
   portability?: PluginDataPortability
+  /** 插件需要的权限；必填，只放行已声明的能力，未声明的能力调用直接拒绝 */
+  permissions?: PluginPermission[]
+  /** 单次 handler 调用超时（毫秒），缺省 30000；含对话框或长探测的插件需要放宽 */
+  timeoutMs?: number
+}
+
+/** 插件列表条目：清单字段 + 运行时状态，向后兼容既有 PluginManifest 字段 */
+export interface PluginListEntry extends PluginManifest {
+  kind: PluginKind
+  entry: PluginEntry
+  enabled: boolean
+  source: PluginSource
+  /** 运行期状态：子进程启动或调用失败时为 failed，仅内存态，不写入 disabledPlugins */
+  status: 'ok' | 'failed'
+  /** status 为 failed 时的错误摘要 */
+  error?: string
 }
 
 export interface PluginProtocol {
@@ -37,32 +96,80 @@ export interface ExecResult {
   code: number
 }
 
+export interface FileFilter {
+  name: string
+  extensions: string[]
+}
+
+export interface FileStat {
+  size: number
+  mtimeMs: number
+  isDirectory: boolean
+}
+
 /** 插件在主进程侧可用的能力白名单 */
 export interface PluginContext {
   storage: {
     get<T>(key: string, fallback: T): Promise<T>
     set(key: string, value: unknown): Promise<void>
+    update<T extends Record<string, unknown>>(key: string, mutator: (current: T) => T): Promise<T>
+  }
+  fs: {
+    /** 以下方法路径相对 plugin-data/<id>/；越界（..、绝对路径）抛错 */
+    readText(rel: string): Promise<string>
+    writeText(rel: string, text: string): Promise<void>
+    readJson<T>(rel: string): Promise<T>
+    writeJson(rel: string, value: unknown): Promise<void>
+    exists(rel: string): Promise<boolean>
+    list(rel: string): Promise<string[]>
+    mkdir(rel: string): Promise<void>
+    remove(rel: string): Promise<void>
+    rename(from: string, to: string): Promise<void>
+    copy(from: string, to: string): Promise<void>
+    stat(rel: string): Promise<FileStat>
+    readBytes(rel: string): Promise<Uint8Array<ArrayBuffer>>
+    writeBytes(rel: string, bytes: Uint8Array): Promise<void>
+    /** 以下方法需要 fs:any，参数为绝对路径 */
+    readTextAt(abs: string): Promise<string>
+    writeTextAt(abs: string, text: string): Promise<void>
+    readBytesAt(abs: string): Promise<Uint8Array<ArrayBuffer>>
+    writeBytesAt(abs: string, bytes: Uint8Array): Promise<void>
+    listAt(abs: string): Promise<string[]>
+    statAt(abs: string): Promise<FileStat>
+    mkdirAt(abs: string): Promise<void>
+    removeAt(abs: string): Promise<void>
+    renameAt(from: string, to: string): Promise<void>
+    copyAt(from: string, to: string): Promise<void>
+    /** 历史数据只读访问，路径相对 userData（如 data/vault.vault.json、webapp-data）；新代码不得使用 */
+    readLegacy(relToUserData: string): Promise<string | null>
+    listLegacy(relToUserData: string): Promise<string[]>
+    copyLegacyFile(relToUserData: string, relTarget: string): Promise<boolean>
+    copyLegacyDir(relToUserData: string, relTarget: string): Promise<boolean>
+    legacyMigrated(): Promise<boolean>
+    markLegacyMigrated(): Promise<void>
   }
   secrets: {
+    /** 是否可用：子进程启动时由宿主下发快照 */
     available(): boolean
-    encrypt(plain: string): string
-    decrypt(cipher: string): string
+    encrypt(plain: string): Promise<string>
+    decrypt(cipher: string): Promise<string>
   }
   exec(file: string, args: string[], timeoutMs?: number): Promise<ExecResult>
+  /** 需要 exec：启动外部程序且不等待结果；宿主侧执行，启动失败时抛错 */
+  spawn(file: string, args: string[]): Promise<void>
   openPath(target: string): Promise<string>
-  saveFile(
-    defaultName: string,
-    content: string,
-    filters?: { name: string; extensions: string[] }[]
-  ): Promise<string | null>
-  pickFile(filters?: { name: string; extensions: string[] }[]): Promise<string | null>
+  saveFile(defaultName: string, content: string, filters?: FileFilter[]): Promise<string | null>
+  pickFile(filters?: FileFilter[]): Promise<string | null>
   pickDirectory(): Promise<string | null>
-  userDataPath: string
+  /** 随机标识，替代 node:crypto 的 randomBytes */
+  randomId(bytes?: number): string
+  /** 插件数据目录绝对路径 */
+  dataPath: string
   /** 应用根目录，用于定位随程序分发的外部工具 */
   appPath: string
 }
 
-export type PluginHandler = (args: any, ctx: PluginContext) => Promise<unknown> | unknown
+export type PluginHandler = (args: unknown, ctx: PluginContext) => Promise<unknown> | unknown
 
 /** 自定义协议处理函数，返回 Web Response */
 export type ProtocolHandler = (request: Request, ctx: PluginContext) => Promise<Response>
@@ -73,6 +180,11 @@ export interface PluginMainModule {
   handlers: Record<string, PluginHandler>
   /** scheme 需同时出现在 manifest.protocols 中 */
   protocolHandlers?: Record<string, ProtocolHandler>
+  lifecycle?: {
+    onActivate?(ctx: PluginContext): void | Promise<void>
+    onDeactivate?(ctx: PluginContext): void | Promise<void>
+    onWindowClose?(ctx: PluginContext): void | Promise<void>
+  }
 }
 
 /** 点关闭按钮时的行为：收进托盘或直接退出 */
@@ -81,6 +193,8 @@ export type CloseAction = 'tray' | 'quit'
 /** 应用级设置，由主进程持久化：关闭窗口等行为要在渲染层参与之前就生效 */
 export interface AppSettings {
   closeAction: CloseAction
+  /** 被禁用的插件 id；禁用后不加载、不注册协议 */
+  disabledPlugins: string[]
 }
 
 export interface LoginItemState {
@@ -89,7 +203,7 @@ export interface LoginItemState {
 
 /** 存储占用按一个文件或一个子目录汇总 */
 export interface StorageEntry {
-  /** 相对用户数据目录的展示名，如 data/ledger.ledger.txns.json */
+  /** 相对用户数据目录的展示名，如 data/example.json */
   name: string
   bytes: number
 }

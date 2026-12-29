@@ -260,44 +260,21 @@ export async function previewDataImport(): Promise<DataImportPreview | null> {
   return { filePath, exportedAt: bundle.exportedAt, schemaVersion: bundle.schemaVersion, plugins }
 }
 
-/** 收集需要备份的项：data 下以 `<pluginId>.` 开头的文件与 `<pluginId>-data/` 目录 */
+/** 收集需要备份的项：本次涉及插件的 plugin-data/<id>/ 整个目录 */
 async function collectBackupItems(pluginIds: string[]): Promise<BackupItem[]> {
   const root = app.getPath('userData')
-  const dataDir = path.join(root, 'data')
   const items: BackupItem[] = []
 
-  let names: string[] = []
-  try {
-    names = await fs.readdir(dataDir)
-  } catch {
-    // data 目录不存在或不可读，没有数据文件需要备份
-  }
-
   for (const pluginId of pluginIds) {
-    const prefix = `${pluginId}.`
-    for (const name of names) {
-      if (!name.startsWith(prefix)) continue
-      const from = path.join(dataDir, name)
-      try {
-        const stat = await fs.lstat(from)
-        if (!stat.isFile()) continue
-      } catch {
-        continue
-      }
-      items.push({ from, relative: path.join('data', name), directory: false })
-    }
-  }
-
-  for (const pluginId of pluginIds) {
-    const dirName = `${pluginId}-data`
-    const from = path.join(root, dirName)
+    const relative = path.join('plugin-data', pluginId)
+    const from = path.join(root, relative)
     try {
       const stat = await fs.lstat(from)
       if (!stat.isDirectory()) continue
     } catch {
       continue
     }
-    items.push({ from, relative: dirName, directory: true })
+    items.push({ from, relative, directory: true })
   }
 
   return items

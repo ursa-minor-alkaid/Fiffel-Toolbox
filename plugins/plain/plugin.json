@@ -1,0 +1,12 @@
+{
+  "id": "plain",
+  "name": "素白",
+  "description": "中性灰 · 细线分隔 · 系统字体",
+  "kind": "skin",
+  "entry": {
+    "style": "style.css"
+  },
+  "permissions": [],
+  "windowBg": "#f8f8f8",
+  "swatch": ["#f8f8f8", "#8c8c8c", "#111111"]
+}

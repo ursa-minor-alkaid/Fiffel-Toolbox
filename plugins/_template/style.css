@@ -1,0 +1,41 @@
+/* 插件模板页：只用主题契约变量，颜色随皮肤切换 */
+
+.template-demo-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 16px 18px;
+  border: var(--bd) solid var(--cyan-deep);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--panel-shadow);
+}
+
+.template-demo-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.template-demo-label {
+  flex: 0 0 72px;
+  color: var(--muted);
+}
+
+.template-demo-value {
+  color: var(--cream);
+  word-break: break-all;
+}
+
+.template-demo-result {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: var(--bd) solid var(--cyan-deep);
+  border-radius: var(--radius);
+  background: var(--screen);
+  color: var(--green);
+  font-family: var(--font-heading);
+}

@@ -7,7 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent
 } from 'react'
 import { flushSync } from 'react-dom'
-import { usePlugin, formatTime } from '../../src/renderer/src/utils'
+import { usePlugin, formatTime } from '@fiffel/sdk/renderer'
 import EmojiPicker from './emoji-picker'
 import type { PromptEntry, PromptVaultData } from './types'
 import './prompt-vault.css'

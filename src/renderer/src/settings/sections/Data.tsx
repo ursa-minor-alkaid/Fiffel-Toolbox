@@ -7,7 +7,7 @@ import type {
   PluginManifest,
   StorageEntry
 } from '../../../../shared/types'
-import { pluginIcon } from '../../icons'
+import { PluginIconView } from '../../plugin-icon'
 import { readPortablePlugins, writePortablePlugins } from '../../prefs'
 import { formatError, Switch } from '../controls'
 
@@ -387,7 +387,6 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
           <p className="set-empty">当前没有可导入导出的插件</p>
         ) : (
           portablePlugins.map((plugin, index) => {
-            const Icon = pluginIcon(plugin.icon)
             const enabled = isPortableEnabled(plugin.id)
             return (
               <div key={plugin.id}>
@@ -396,8 +395,8 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
                   <span className="set-row-text">
                     <span className="set-row-title">
                       <span className="set-tool-icon" aria-hidden="true">
-                        {Icon ? (
-                          <Icon size={14} strokeWidth={1.75} />
+                        {plugin.icon ? (
+                          <PluginIconView icon={plugin.icon} size={14} />
                         ) : (
                           plugin.name.slice(0, 1)
                         )}
