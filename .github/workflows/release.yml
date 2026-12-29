@@ -96,6 +96,25 @@ jobs:
           [System.IO.File]::WriteAllText($target, "$hash  $name`n")
           Write-Host "$hash  $name"
 
+      # 从 docs/CHANGELOG.md 提取当前版本的变更段作为 Release 说明
+      - name: 提取变更日志
+        shell: bash
+        env:
+          TAG_VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          NOTES="release-notes.md"
+          awk -v ver="$TAG_VERSION" '
+            index($0, "## [" ver "]") == 1 { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' docs/CHANGELOG.md | sed '/./,$!d' > "$NOTES"
+          if [ ! -s "$NOTES" ]; then
+            echo "::error::docs/CHANGELOG.md 中未找到版本 $TAG_VERSION 的变更段"
+            exit 1
+          fi
+          echo "已提取 $TAG_VERSION 的变更日志"
+          cat "$NOTES"
+
       - name: 创建或更新 GitHub Release
         shell: bash
         env:
@@ -105,12 +124,14 @@ jobs:
         run: |
           EXE="dist/Fiffel-${TAG_VERSION}-win-x64-setup.exe"
           SHA="${EXE}.sha256"
-          if [ ! -f "$EXE" ] || [ ! -f "$SHA" ]; then
-            echo "::error::缺少发布产物：$EXE 或 $SHA"
+          NOTES="release-notes.md"
+          if [ ! -f "$EXE" ] || [ ! -f "$SHA" ] || [ ! -f "$NOTES" ]; then
+            echo "::error::缺少发布产物或变更日志：$EXE、$SHA 或 $NOTES"
             exit 1
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Fiffel ${TAG_VERSION}" --notes-file "$NOTES" --latest
             gh release upload "$TAG" "$EXE" "$SHA" --clobber
           else
-            gh release create "$TAG" "$EXE" "$SHA" --title "Fiffel ${TAG_VERSION}" --generate-notes
+            gh release create "$TAG" "$EXE" "$SHA" --title "Fiffel ${TAG_VERSION}" --notes-file "$NOTES" --latest
           fi
