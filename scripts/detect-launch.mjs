@@ -1,5 +1,5 @@
 /**
- * start.cmd 的启动源探测：读取当前源码版本、dist 下各打包产物版本与时间，输出 key=value 行。
+ * 打包版启动源探测：读取当前源码版本、dist 下各打包产物版本与时间，输出 key=value 行。
  * 用法：node scripts/detect-launch.mjs [--root <仓库根>]
  * 输出：
  *   DIST_DIR_NAME=<dist 下的目录名，没有可用打包版时为空>
@@ -9,7 +9,7 @@
  *   DIST_VERSION=<所选打包版的 ProductVersion，取不到时为空>
  *   VERSION_MATCH=0|1
  *   TIME_FRESH=0|1（打包 exe 不早于 out/main/index.js 时为 1）
- * 退出码始终为 0；读取失败时输出空值，由 start.cmd 回落。
+ * 退出码始终为 0；读取失败时输出空值，供手动打包或外部脚本参考。
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
 import {
   readDensity,
@@ -31,6 +31,32 @@ const DENSITY_OPTIONS: SegmentedOption<Density>[] = [
   { value: 'loose', label: '宽松' }
 ]
 
+type SkinCategoryId = 'light' | 'dark' | 'style'
+
+interface SkinCategory {
+  id: SkinCategoryId
+  label: string
+  description: string
+}
+
+const SKIN_CATEGORIES: SkinCategory[] = [
+  { id: 'light', label: '浅色', description: '明亮底色，简洁清爽的基础外观' },
+  { id: 'dark', label: '深色', description: '深色底面，适合暗光环境使用' },
+  { id: 'style', label: '风格', description: '具有独立配色与视觉特征的主题外观' }
+]
+
+const SKIN_CATEGORY_ORDER: Record<SkinCategoryId, string[]> = {
+  light: ['plain', 'whirl'],
+  dark: ['terminal', 'cosmos'],
+  style: ['frost', 'paper', 'pasture']
+}
+
+function skinCategoryOf(id: SkinId): SkinCategoryId {
+  if (id === 'plain' || id === 'whirl') return 'light'
+  if (id === 'terminal' || id === 'cosmos') return 'dark'
+  return 'style'
+}
+
 /** 根据缩略图底色亮度选线条墨色，保证每种皮肤下都可见 */
 function lineInk(background: string): string {
   const raw = background.replace('#', '')
@@ -59,6 +85,45 @@ export default function Appearance({
   const [reduceMotion, setReduceMotionState] = useState<boolean>(readReduceMotion)
   const [sidebarLaunch, setSidebarLaunchState] = useState<SidebarLaunch>(readSidebarLaunch)
   const [density, setDensityState] = useState<Density>(readDensity)
+  const [skinCategory, setSkinCategory] = useState<SkinCategoryId>(() =>
+    skins.some((item) => item.id === skin) ? skinCategoryOf(skin) : 'light'
+  )
+
+  useEffect(() => {
+    if (skins.some((item) => item.id === skin)) setSkinCategory(skinCategoryOf(skin))
+  }, [skin, skins])
+
+  const currentCategory =
+    SKIN_CATEGORIES.find((item) => item.id === skinCategory) ?? SKIN_CATEGORIES[0]
+  const preferredOrder = SKIN_CATEGORY_ORDER[currentCategory.id]
+  const visibleSkins = skins
+    .filter((item) => skinCategoryOf(item.id) === currentCategory.id)
+    .sort((a, b) => {
+      const aIndex = preferredOrder.indexOf(a.id)
+      const bIndex = preferredOrder.indexOf(b.id)
+      return (aIndex === -1 ? preferredOrder.length : aIndex) -
+        (bIndex === -1 ? preferredOrder.length : bIndex)
+    })
+  const activeSkin = skins.find((item) => item.id === skin)
+
+  const handleCategoryKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+    const focusedIndex = tabs.indexOf(event.target as HTMLButtonElement)
+    const selectedIndex = SKIN_CATEGORIES.findIndex((item) => item.id === currentCategory.id)
+    const index = focusedIndex >= 0 ? focusedIndex : selectedIndex
+    let nextIndex = index
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % SKIN_CATEGORIES.length
+    else if (event.key === 'ArrowLeft')
+      nextIndex = (index - 1 + SKIN_CATEGORIES.length) % SKIN_CATEGORIES.length
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = SKIN_CATEGORIES.length - 1
+    else return
+
+    event.preventDefault()
+    const nextCategory = SKIN_CATEGORIES[nextIndex]
+    setSkinCategory(nextCategory.id)
+    tabs[nextIndex]?.focus()
+  }
 
   const changeReduceMotion = (enabled: boolean): void => {
     setReduceMotion(enabled)
@@ -83,64 +148,110 @@ export default function Appearance({
             <span className="set-row-title">皮肤</span>
             <span className="set-row-desc">切换界面外观，立即生效</span>
           </span>
+          <span className="set-row-control skin-category-control">
+            <div
+              className="segmented skin-category-tabs"
+              role="tablist"
+              aria-label="皮肤分类"
+              onKeyDown={handleCategoryKeyDown}
+            >
+              {SKIN_CATEGORIES.map((category) => {
+                const selected = category.id === currentCategory.id
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    role="tab"
+                    id={`skin-tab-${category.id}`}
+                    className={`segmented-item skin-category-tab${selected ? ' active' : ''}`}
+                    aria-selected={selected}
+                    aria-controls={`skin-panel-${category.id}`}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => setSkinCategory(category.id)}
+                  >
+                    {category.label}
+                  </button>
+                )
+              })}
+            </div>
+          </span>
         </div>
         <span className="set-divider" aria-hidden="true" />
         <div className="set-row">
-          <div className="skin-grid" role="group" aria-label="皮肤选择">
-            {skins.map((item) => {
-              const active = item.id === skin
-              const line = lineInk(item.swatch[0])
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`skin-card${active ? ' active' : ''}`}
-                  aria-pressed={active}
-                  title={item.hint}
-                  onClick={() => onSkinChange(item.id)}
-                >
-                  <span
-                    className="skin-card-thumb"
-                    aria-hidden="true"
-                    style={{ backgroundColor: item.swatch[0] }}
-                  >
-                    <span
-                      className="skin-card-bar"
-                      style={{ backgroundColor: item.swatch[1] }}
-                    />
-                    <span
-                      className="skin-card-side"
-                      style={{ backgroundColor: item.swatch[1] }}
-                    />
-                    <span
-                      className="skin-card-dot"
-                      style={{ backgroundColor: item.swatch[2] }}
-                    />
-                    <span className="skin-card-line" style={{ backgroundColor: line }} />
-                    <span className="skin-card-line" style={{ backgroundColor: line }} />
-                    <span className="skin-card-line" style={{ backgroundColor: line }} />
-                  </span>
-                  <span className="skin-card-label">
-                    <span
-                      className="skin-card-swatch"
-                      aria-hidden="true"
-                      style={{
-                        backgroundColor: item.swatch[0],
-                        borderColor: item.swatch[1],
-                        boxShadow: `inset 0 0 0 2px ${item.swatch[2]}`
-                      }}
-                    />
-                    <span className="skin-card-name">{item.name}</span>
-                    <span className="skin-card-hint">{item.hint}</span>
-                    {active && (
-                      <span className="skin-card-check" aria-hidden="true">
-                        <Check size={14} strokeWidth={1.75} />
+          <div
+            className="skin-category-panel"
+            role="tabpanel"
+            id={`skin-panel-${currentCategory.id}`}
+            aria-labelledby={`skin-tab-${currentCategory.id}`}
+          >
+            <div className="skin-category-meta">
+              <span className="skin-category-desc">{currentCategory.description}</span>
+              {activeSkin && (
+                <span className="skin-category-current">
+                  当前皮肤：<span className="skin-category-current-name">{activeSkin.name}</span>
+                </span>
+              )}
+            </div>
+            {visibleSkins.length > 0 ? (
+              <div className="skin-grid" role="group" aria-label={`${currentCategory.label}皮肤选择`}>
+                {visibleSkins.map((item) => {
+                  const active = item.id === skin
+                  const line = lineInk(item.swatch[0])
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`skin-card${active ? ' active' : ''}`}
+                      aria-pressed={active}
+                      title={item.hint}
+                      onClick={() => onSkinChange(item.id)}
+                    >
+                      <span
+                        className="skin-card-thumb"
+                        aria-hidden="true"
+                        style={{ backgroundColor: item.swatch[0] }}
+                      >
+                        <span
+                          className="skin-card-bar"
+                          style={{ backgroundColor: item.swatch[1] }}
+                        />
+                        <span
+                          className="skin-card-side"
+                          style={{ backgroundColor: item.swatch[1] }}
+                        />
+                        <span
+                          className="skin-card-dot"
+                          style={{ backgroundColor: item.swatch[2] }}
+                        />
+                        <span className="skin-card-line" style={{ backgroundColor: line }} />
+                        <span className="skin-card-line" style={{ backgroundColor: line }} />
+                        <span className="skin-card-line" style={{ backgroundColor: line }} />
                       </span>
-                    )}
-                  </span>
-                </button>
-              )
-            })}
+                      <span className="skin-card-label">
+                        <span
+                          className="skin-card-swatch"
+                          aria-hidden="true"
+                          style={{
+                            backgroundColor: item.swatch[0],
+                            borderColor: item.swatch[1],
+                            boxShadow: `inset 0 0 0 2px ${item.swatch[2]}`
+                          }}
+                        />
+                        <span className="skin-card-name">{item.name}</span>
+                        <span className="skin-card-hint">{item.hint}</span>
+                        {active && (
+                          <span className="skin-card-check" aria-hidden="true">
+                            <Check size={14} strokeWidth={1.75} />
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="set-empty">该分类暂无已启用的皮肤</p>
+            )}
           </div>
         </div>
       </div>

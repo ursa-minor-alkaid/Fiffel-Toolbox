@@ -1,7 +1,7 @@
 @echo off
-chcp 65001 >nul
+chcp 936 >nul
 setlocal
-rem Fiffel å¯åŠ¨è„šæœ¬ï¼šæŒ‰ç‰ˆæœ¬ä¸æ–°é²œåº¦é€‰æ‹© distã€out æˆ–å¼€å‘æ¨¡å¼
+rem Fiffel Æô¶¯½Å±¾£ºÃ¿´ÎÖØĞÂ¹¹½¨×îĞÂÔ´Âë¡¢ÍË³ö²ĞÁô¾ÉÊµÀı²¢Æô¶¯ out ²úÎï
 title Fiffel
 
 set "REPO_DIR=%~dp0"
@@ -11,192 +11,196 @@ if not "%REPO_DIR:#=%"=="%REPO_DIR%" set "HAS_HASH=1"
 
 echo.
 echo ============================================================
-echo   Fiffel å¯åŠ¨è„šæœ¬
+echo   Fiffel Æô¶¯½Å±¾
 echo ============================================================
-echo ä»“åº“ç›®å½•ï¼š%REPO_DIR%
+echo ²Ö¿âÄ¿Â¼£º%REPO_DIR%
 echo.
 
 if exist "%REPO_DIR%\package.json" goto :repo_ok
-echo [é”™è¯¯] åœ¨è„šæœ¬æ‰€åœ¨ç›®å½•æœªæ‰¾åˆ° package.jsonï¼š%REPO_DIR%
-echo [å»ºè®®] è¯·æŠŠ start.cmd æ”¾åœ¨ä»“åº“æ ¹ç›®å½•åå†åŒå‡»è¿è¡Œã€‚
+echo [´íÎó] ÔÚ½Å±¾ËùÔÚÄ¿Â¼Î´ÕÒµ½ package.json£º%REPO_DIR%
+echo [½¨Òé] Çë°Ñ start.cmd ·ÅÔÚ²Ö¿â¸ùÄ¿Â¼ºóÔÙË«»÷ÔËĞĞ¡£
 set "EXIT_CODE=1"
 goto :fail_pause
 
 :repo_ok
 cd /d "%REPO_DIR%"
 if not errorlevel 1 goto :cd_ok
-echo [é”™è¯¯] æ— æ³•åˆ‡æ¢åˆ°ä»“åº“ç›®å½•ï¼š%REPO_DIR%
-echo [å»ºè®®] æ£€æŸ¥ç›®å½•æ˜¯å¦å­˜åœ¨ä»¥åŠå½“å‰è´¦æˆ·æ˜¯å¦æœ‰è®¿é—®æƒé™ã€‚
+echo [´íÎó] ÎŞ·¨ÇĞ»»µ½²Ö¿âÄ¿Â¼£º%REPO_DIR%
+echo [½¨Òé] ¼ì²éÄ¿Â¼ÊÇ·ñ´æÔÚÒÔ¼°µ±Ç°ÕË»§ÊÇ·ñÓĞ·ÃÎÊÈ¨ÏŞ¡£
 set "EXIT_CODE=1"
 goto :fail_pause
 
 :cd_ok
 set "RUN_ROOT=%REPO_DIR%"
-if not defined HAS_HASH goto :detect_sources
+if not defined HAS_HASH goto :build_latest
 
-echo [è·¯å¾„] æ£€æµ‹åˆ°ä»“åº“è·¯å¾„åŒ…å« # å­—ç¬¦ï¼Œå°è¯•ç”¨ subst æ˜ å°„åˆ°ç©ºé—²ç›˜ç¬¦ã€‚
+echo [Â·¾¶] ¼ì²âµ½²Ö¿âÂ·¾¶°üº¬ # ×Ö·û£¬Ê¹ÓÃ subst ÅÌ·ûÓ³ÉäÈÆ¹ı Vite Â·¾¶ÏŞÖÆ¡£
 call :do_subst
 if errorlevel 1 goto :fail_pause
 cd /d "%SUBST_DRIVE%\"
 if not errorlevel 1 goto :subst_cd_ok
-echo [é”™è¯¯] æ— æ³•åˆ‡æ¢åˆ° subst ç›˜ç¬¦ç›®å½•ï¼š%SUBST_DRIVE%\
-echo [å»ºè®®] æ‰‹åŠ¨æ‰§è¡Œ subst åä»å¯¹åº”ç›˜ç¬¦è¿›å…¥ä»“åº“ç›®å½•å†è¿è¡Œã€‚
+echo [´íÎó] ÎŞ·¨ÇĞ»»µ½ subst ÅÌ·ûÄ¿Â¼£º%SUBST_DRIVE%\
+echo [½¨Òé] ÊÖ¶¯Ö´ĞĞ subst ºó´Ó¶ÔÓ¦ÅÌ·û½øÈë²Ö¿âÄ¿Â¼ÔÙÔËĞĞ¡£
 set "EXIT_CODE=1"
 goto :fail_pause
 
 :subst_cd_ok
 set "RUN_ROOT=%SUBST_DRIVE%"
-echo [è·¯å¾„] åç»­ä» %SUBST_DRIVE%\ æ‰§è¡Œã€‚
-call :ensure_verify_config
-if errorlevel 1 goto :fail_pause
+echo [Â·¾¶] ºóĞø´Ó %SUBST_DRIVE%\ Ö´ĞĞ¡£
 
-:detect_sources
-set "DIST_DIR_NAME="
-set "DIST_EXE="
-set "DIST_EXISTS="
-set "OUT_EXISTS="
-set "PKG_VERSION="
-set "DIST_VERSION="
-set "VERSION_MATCH="
-set "TIME_FRESH="
-call :read_versions
-if not defined PKG_VERSION set "PKG_VERSION=æœªçŸ¥"
-if not defined DIST_VERSION set "DIST_VERSION=æœªçŸ¥"
-if defined DIST_DIR_NAME set "DIST_EXE=%RUN_ROOT%\dist\%DIST_DIR_NAME%\Fiffel.exe"
-if "%DIST_EXISTS%"=="1" goto :has_dist
-if "%OUT_EXISTS%"=="1" goto :run_out
-goto :dev_mode
-
-:has_dist
-if "%VERSION_MATCH%"=="1" if "%TIME_FRESH%"=="1" goto :start_dist_fresh
-if not "%OUT_EXISTS%"=="1" goto :stale_dist_fallback
-echo [æç¤º] dist æ‰“åŒ…ç‰ˆä¸æ˜¯æœ€æ–°ï¼ˆdist ç‰ˆæœ¬ %DIST_VERSION%ï¼Œæºç ç‰ˆæœ¬ %PKG_VERSION%ï¼‰ã€‚
-echo [æç¤º] æ”¹ä¸ºå¯åŠ¨ out æ„å»ºäº§ç‰©ï¼›éœ€è¦æœ€æ–°æ‰“åŒ…ç‰ˆå¯æ‰§è¡Œ node scripts/build-exe.mjsã€‚
-goto :run_out
-
-:start_dist_fresh
-echo [å¯åŠ¨] å¯åŠ¨æ¥æºï¼šdist æ‰“åŒ…ç‰ˆï¼ˆç‰ˆæœ¬ %DIST_VERSION%ï¼‰ã€‚
-goto :launch_dist
-
-:stale_dist_fallback
-echo [æç¤º] dist æ‰“åŒ…ç‰ˆä¸æ˜¯æœ€æ–°ï¼ˆdist ç‰ˆæœ¬ %DIST_VERSION%ï¼Œæºç ç‰ˆæœ¬ %PKG_VERSION%ï¼‰ï¼Œ
-echo        ä½†ä¹Ÿæœªæ‰¾åˆ° out\main\index.jsï¼Œåªèƒ½å›è½åˆ° distã€‚
-echo [æç¤º] å¯å…ˆæ‰§è¡Œ npm run build æˆ– node scripts/build-exe.mjs æ›´æ–°åå†è¿è¡Œã€‚
-echo [å¯åŠ¨] å¯åŠ¨æ¥æºï¼šdist æ‰“åŒ…ç‰ˆï¼ˆæ—§ç‰ˆæœ¬ %DIST_VERSION%ï¼‰ã€‚
-goto :launch_dist
-
-:launch_dist
-echo [å¯åŠ¨] å‘ç°å·²æ‰“åŒ…ç¨‹åºï¼š%DIST_EXE%
-echo [å¯åŠ¨] æ­£åœ¨å¯åŠ¨ï¼Œæœ¬çª—å£éšåå…³é—­ã€‚
-start "" "%DIST_EXE%"
-if not errorlevel 1 exit /b 0
-echo [é”™è¯¯] å¯åŠ¨å·²æ‰“åŒ…ç¨‹åºå¤±è´¥ï¼š%DIST_EXE%
-echo [å»ºè®®] ç¡®è®¤ dist\Fiffel-ç‰ˆæœ¬å· ä¸‹ exe ä¸ resources ç›®å½•é½å…¨ï¼Œ
-echo        æˆ–é‡æ–°æ‰§è¡Œ node scripts/build-exe.mjs æ‰“åŒ…ã€‚
-set "EXIT_CODE=1"
-goto :fail_pause
-
-:run_out
-echo [å¯åŠ¨] å¯åŠ¨æ¥æºï¼šout æ„å»ºäº§ç‰©ï¼ˆç‰ˆæœ¬ %PKG_VERSION%ï¼‰ã€‚
-echo [å¯åŠ¨] å‘ç° out\main\index.jsï¼Œä½¿ç”¨ npx electron . è¿è¡Œã€‚
-where npx >nul 2>nul
-if not errorlevel 1 goto :run_out_go
-echo [é”™è¯¯] æœªæ‰¾åˆ° npx å‘½ä»¤ï¼Œæ— æ³•ç”¨ Electron è¿è¡Œæ„å»ºäº§ç‰©ã€‚
-echo [å»ºè®®] å®‰è£… Node.js 22 å¹¶ç¡®è®¤ npx åœ¨ PATH ä¸­ï¼Œæˆ–å…ˆæ‰“åŒ…å†è¿è¡Œ dist ä¸‹çš„ exeã€‚
-set "EXIT_CODE=1"
-goto :fail_pause
-
-:run_out_go
-call npx electron .
-set "EXIT_CODE=%ERRORLEVEL%"
-if "%EXIT_CODE%"=="0" goto :done_pause
-echo [é”™è¯¯] npx electron . é€€å‡ºï¼Œé€€å‡ºç  %EXIT_CODE%ã€‚
-echo [å»ºè®®] å…ˆæ‰§è¡Œ npm run build é‡æ–°æ„å»ºï¼Œæˆ–åˆ é™¤ out åé‡æ–°è¿è¡Œæœ¬è„šæœ¬ã€‚
-goto :fail_pause
-
-:dev_mode
-echo [å¯åŠ¨] å¯åŠ¨æ¥æºï¼šå¼€å‘æ¨¡å¼ï¼ˆç‰ˆæœ¬ %PKG_VERSION%ï¼‰ã€‚
+:build_latest
 echo.
-echo [å¯åŠ¨] æœªå‘ç°å¯ç”¨çš„æ‰“åŒ…ç¨‹åºä¸ out\main\index.jsï¼Œè¿›å…¥å¼€å‘æ¨¡å¼ã€‚
+echo [¹¹½¨] Ã¿´ÎÆô¶¯Ç°ÖØĞÂ¹¹½¨×îĞÂÔ´Âëµ½ out£¬²»Ê¹ÓÃ dist ´ò°üÄ¿Â¼¡£
+where node >nul 2>nul
+if errorlevel 1 goto :no_node
 where npm >nul 2>nul
-if not errorlevel 1 goto :dev_npm_ok
-echo [é”™è¯¯] æœªæ‰¾åˆ° npm å‘½ä»¤ï¼Œæ— æ³•å®‰è£…ä¾èµ–æˆ–å¯åŠ¨å¼€å‘æ¨¡å¼ã€‚
-echo [å»ºè®®] å®‰è£… Node.js 22 å¹¶ç¡®è®¤ npm åœ¨ PATH ä¸­ï¼Œæˆ–å…ˆæ‰§è¡Œ npm run buildã€‚
-set "EXIT_CODE=1"
-goto :fail_pause
+if errorlevel 1 goto :no_node
 
-:dev_npm_ok
-if exist "%RUN_ROOT%\node_modules" goto :deps_ok
-echo [ä¾èµ–] æœªæ‰¾åˆ° node_modulesï¼Œå…ˆæ‰§è¡Œ npm installï¼ˆé¦–æ¬¡å¯èƒ½è¾ƒæ…¢ï¼‰ã€‚
+if exist "%RUN_ROOT%\node_modules" goto :deps_ready
+echo [ÒÀÀµ] Î´ÕÒµ½ node_modules£¬ÏÈÖ´ĞĞ npm install¡£
 call npm install
-if errorlevel 1 goto :err_npm_install
-if not exist "%RUN_ROOT%\node_modules" goto :err_npm_install
+if errorlevel 1 goto :build_fail
+if not exist "%RUN_ROOT%\node_modules" goto :build_fail
 
-:deps_ok
-if defined HAS_HASH goto :dev_hash
-echo [å¯åŠ¨] æ‰§è¡Œ npm run devã€‚
-call npm run dev
-set "EXIT_CODE=%ERRORLEVEL%"
-if "%EXIT_CODE%"=="0" goto :done_pause
-echo [é”™è¯¯] npm run dev é€€å‡ºï¼Œé€€å‡ºç  %EXIT_CODE%ã€‚
-echo [å»ºè®®] æŸ¥çœ‹ä¸Šæ–¹æ—¥å¿—ï¼Œæˆ–å…ˆæ‰§è¡Œ npm run build / npm run typecheckã€‚
-goto :fail_pause
+:deps_ready
+cd /d "%RUN_ROOT%\"
+if errorlevel 1 goto :build_fail
+if defined HAS_HASH call :ensure_verify_config
+if defined HAS_HASH if errorlevel 1 goto :fail_pause
 
-:dev_hash
-echo [å¯åŠ¨] æ‰§è¡Œ npm run dev -- --config .tmp/electron.vite.verify.config.tsã€‚
-call npm run dev -- --config .tmp/electron.vite.verify.config.ts
-set "EXIT_CODE=%ERRORLEVEL%"
-if "%EXIT_CODE%"=="0" goto :done_pause
-echo [é”™è¯¯] å¼€å‘æ¨¡å¼é€€å‡ºï¼Œé€€å‡ºç  %EXIT_CODE%ã€‚
-echo [å»ºè®®] æ£€æŸ¥æ ¡éªŒé…ç½®ä¸ subst æ˜ å°„ %SUBST_DRIVE% æ˜¯å¦æœ‰æ•ˆï¼Œ
-echo        æˆ–æŠŠä»“åº“ç›®å½•æ”¹åå»æ‰ # åé‡è¯•ã€‚
-goto :fail_pause
+echo [1/4] ¹¹½¨È«²¿²å¼ş...
+call npm run build:plugins
+if errorlevel 1 goto :build_fail
 
-:err_npm_install
-echo [é”™è¯¯] npm install å¤±è´¥ï¼Œä¾èµ–æœªå®‰è£…å®Œæˆã€‚
-echo [å»ºè®®] æ£€æŸ¥ç½‘ç»œä¸ä»£ç†ã€Node.js ç‰ˆæœ¬ï¼ˆéœ€è¦ Node 22ï¼‰åé‡è¯•ï¼Œ
-echo        ä¹Ÿå¯åœ¨å‘½ä»¤è¡Œæ‰‹åŠ¨æ‰§è¡Œ npm install æŸ¥çœ‹è¯¦ç»†æŠ¥é”™ã€‚
+echo [2/4] Éú³ÉÆ¤·ôÔ¤ÖÃÓë¹²Ïí SDK Ä£¿é...
+call npm run build:skin-boot
+if errorlevel 1 goto :build_fail
+node scripts/build-sdk-modules.mjs
+if errorlevel 1 goto :build_fail
+
+echo [3/4] ¹¹½¨Ö÷½ø³Ì¡¢Ô¤¼ÓÔØÓëäÖÈ¾²ã...
+if defined HAS_HASH goto :build_electron_hash
+call npx electron-vite build
+if errorlevel 1 goto :build_fail
+goto :build_electron_done
+
+:build_electron_hash
+call npx electron-vite build --config .tmp\electron.vite.verify.config.ts
+if errorlevel 1 goto :build_fail
+
+:build_electron_done
+echo [4/4] ¹¹½¨²å¼şÒıµ¼Èë¿Ú...
+call npm run build:bootstrap
+if errorlevel 1 goto :build_fail
+
+if not exist "%RUN_ROOT%\out\main\index.js" goto :build_fail
+if not exist "%RUN_ROOT%\out\renderer\index.html" goto :build_fail
+if not exist "%RUN_ROOT%\node_modules\electron\dist\electron.exe" goto :build_fail
+
+:close_existing
+echo.
+echo [ÇåÀí] ÍË³öºóÌ¨ÈÔÔÚÔËĞĞµÄ Fiffel ÊµÀı£¬ÊÍ·Åµ¥ÊµÀıËø¡£
+set "FIFFEL_REPO=%REPO_DIR%"
+set "FIFFEL_RUN_ROOT=%RUN_ROOT%\"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='SilentlyContinue'; function Test-Target($p){ if($p.Name -ieq 'Fiffel.exe'){ return $true }; if($p.Name -ine 'electron.exe'){ return $false }; $exe=[string]$p.ExecutablePath; $c=[string]$p.CommandLine; foreach($r in @($env:FIFFEL_REPO,$env:FIFFEL_RUN_ROOT)){ if($r -and ($exe.IndexOf($r,[System.StringComparison]::OrdinalIgnoreCase) -ge 0 -or $c.IndexOf($r,[System.StringComparison]::OrdinalIgnoreCase) -ge 0)){ return $true } }; if($c -match '(?i)user-data-dir' -and $c -match '(?i)Fiffel'){ return $true }; return $false }; $all=Get-CimInstance Win32_Process; $ids=@($all | Where-Object { Test-Target $_ } | ForEach-Object { [int]$_.ProcessId }); $parentIds=@($all | Where-Object { $ids -contains [int]$_.ProcessId } | ForEach-Object { [int]$_.ParentProcessId }); $mainIds=@($all | Where-Object { $parentIds -contains [int]$_.ProcessId -and $_.Name -ieq 'electron.exe' } | ForEach-Object { [int]$_.ProcessId }); $ids=@($ids + $mainIds | Select-Object -Unique); for($i=0;$i -lt 3;$i++){ $kids=@($all | Where-Object { $ids -contains [int]$_.ParentProcessId -and $ids -notcontains [int]$_.ProcessId } | ForEach-Object { [int]$_.ProcessId }); if($kids.Count -eq 0){ break }; $ids=@($ids + $kids | Select-Object -Unique) }; if($ids.Count -gt 0){ Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 1500 }; $left=@(Get-CimInstance Win32_Process | Where-Object { Test-Target $_ }); if($left.Count -gt 0){ exit 1 }"
+if errorlevel 1 goto :close_fail
+
+set "ELECTRON_EXE=%RUN_ROOT%\node_modules\electron\dist\electron.exe"
+echo [Æô¶¯] Æô¶¯×îĞÂ out ¹¹½¨£¬±¾´°¿ÚËæºó¹Ø±Õ¡£
+start "" "%ELECTRON_EXE%" .
+if errorlevel 1 goto :launch_fail
+powershell -NoProfile -Command "Start-Sleep -Seconds 2"
+exit /b 0
+
+:no_node
+echo [´íÎó] Î´ÕÒµ½ node »ò npm ÃüÁî¡£
+echo [½¨Òé] °²×° Node.js 22 ²¢È·ÈÏÒÑ¼ÓÈë PATH ºóÖØĞÂÔËĞĞ¡£
 set "EXIT_CODE=1"
 goto :fail_pause
 
-:done_pause
+:build_fail
 echo.
-echo [å®Œæˆ] è¿›ç¨‹å·²æ­£å¸¸ç»“æŸã€‚
-pause
-exit /b 0
+echo [´íÎó] ¹¹½¨Ê§°Ü£¬Î´Æô¶¯Ó¦ÓÃ£¬±ÜÃâ¾É´°¿Ú»ò¾É²úÎïÎóµ¼¡£
+echo [½¨Òé] ²é¿´ÉÏ·½±¨´íĞÅÏ¢²¢ĞŞ¸´ºó£¬ÔÙ´ÎË«»÷ start.cmd¡£
+set "EXIT_CODE=1"
+goto :fail_pause
+
+:close_fail
+echo [´íÎó] ¾É°æ Fiffel ½ø³ÌÎ´ÄÜÍêÈ«ÍË³ö£¬Îª±ÜÃâµ¥ÊµÀıËø¼¤»î¾É´°¿Ú£¬±¾´ÎÎ´Æô¶¯¡£
+echo [½¨Òé] ÔÚÏµÍ³ÍĞÅÌÓÒ¼ü Fiffel Í¼±êÑ¡ÔñÍË³ö£¬»òÔÚÈÎÎñ¹ÜÀíÆ÷½áÊø Fiffel.exe / electron.exe ºóÖØÊÔ¡£
+set "EXIT_CODE=1"
+goto :fail_pause
+
+:launch_fail
+echo [´íÎó] Electron Æô¶¯Ê§°Ü£º%ELECTRON_EXE%
+set "EXIT_CODE=1"
+goto :fail_pause
 
 :fail_pause
 echo.
 if not defined EXIT_CODE set "EXIT_CODE=1"
-echo [å¤±è´¥] å¯åŠ¨æµç¨‹ä¸­æ–­ï¼Œé€€å‡ºç  %EXIT_CODE%ã€‚è¯·æŒ‰ä¸Šæ–¹å»ºè®®å¤„ç†åé‡è¯•ã€‚
+echo [Ê§°Ü] Æô¶¯Á÷³ÌÖĞ¶Ï£¬ÍË³öÂë %EXIT_CODE%¡£Çë°´ÉÏ·½½¨Òé´¦ÀíºóÖØÊÔ¡£
 pause
 exit /b %EXIT_CODE%
 
 :do_subst
-set "SUBST_TARGET=%REPO_DIR%"
+set "SUBST_PS1=%REPO_DIR%\.tmp\ensure-subst.ps1"
 set "SUBST_OUT=%REPO_DIR%\.tmp\start-subst-drive.txt"
-set "SUBST_DRIVE="
-if exist "%REPO_DIR%\.tmp" goto :subst_tmp_ok
-mkdir "%REPO_DIR%\.tmp"
+if not exist "%REPO_DIR%\.tmp" mkdir "%REPO_DIR%\.tmp"
 if errorlevel 1 goto :subst_manual
-
-:subst_tmp_ok
-if exist "%SUBST_OUT%" del /q "%SUBST_OUT%" >nul 2>nul
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $t=$env:SUBST_TARGET; $o=$env:SUBST_OUT; $d=$null; foreach($l in (subst)){ if($l -match '^\s*([A-Za-z]):\\: => (.+)$'){ if($Matches[2].Trim() -ieq $t){ $d=$Matches[1].ToUpper()+':'; break } } }; if(-not $d){ $used=(Get-PSDrive -PSProvider FileSystem).Name; foreach($c in @('W','V','U','T','S','R','Q','P','O','N','M','L','K','J','I','H','G','F','E')){ if($used -notcontains $c){ $d=$c+':'; break } } }; if(-not $d){ exit 2 }; $name=$d.Substring(0,1); if(-not (Get-PSDrive -Name $name -ErrorAction SilentlyContinue)){ subst $d $t | Out-Null; if($LASTEXITCODE -ne 0){ exit 3 } }; Set-Content -LiteralPath $o -Value $d -Encoding ASCII"
+call :ensure_subst_script
+if errorlevel 1 goto :subst_manual
+set "SUBST_DRIVE="
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SUBST_PS1%" "%REPO_DIR%" >"%SUBST_OUT%"
 if errorlevel 1 goto :subst_manual
 set /p SUBST_DRIVE=<"%SUBST_OUT%"
-del /q "%SUBST_OUT%" >nul 2>nul
+if exist "%SUBST_OUT%" del /q "%SUBST_OUT%" >nul 2>nul
 if not defined SUBST_DRIVE goto :subst_manual
-echo [è·¯å¾„] å·²æ˜ å°„ %SUBST_DRIVE%\ åˆ° %REPO_DIR%
+echo [Â·¾¶] ¸´ÓÃ»ò´´½¨Ó³Éä %SUBST_DRIVE%\ µ½ %REPO_DIR%
 exit /b 0
 
 :subst_manual
-if exist "%SUBST_OUT%" del /q "%SUBST_OUT%" >nul 2>nul
-echo [é”™è¯¯] æ— æ³•è‡ªåŠ¨åˆ›å»º subst ç›˜ç¬¦ã€‚
-echo [å»ºè®®] è¯·æ‰‹åŠ¨æ‰§è¡Œï¼šsubst W: "%REPO_DIR%"
-echo         å®Œæˆåä» W: ç›˜è¿›å…¥ä»“åº“ç›®å½•å†è¿è¡Œ start.cmdã€‚
-echo         æˆ–è€…æŠŠä»“åº“ç›®å½•æ”¹åå»æ‰ # åç›´æ¥é‡æ–°è¿è¡Œã€‚
+echo [´íÎó] ÎŞ·¨×Ô¶¯´´½¨ subst ÅÌ·û¡£
+echo [½¨Òé] ÇëÊÖ¶¯Ö´ĞĞ£ºsubst W: "%REPO_DIR%"
+echo         Íê³Éºó´Ó W: ÅÌ½øÈë²Ö¿âÄ¿Â¼ÔÙÔËĞĞ start.cmd¡£
+echo         »òÕß°Ñ²Ö¿âÄ¿Â¼¸ÄÃûÈ¥µô # ºóÖ±½ÓÖØĞÂÔËĞĞ¡£
 set "EXIT_CODE=1"
+exit /b 1
+
+:ensure_subst_script
+if exist "%SUBST_PS1%" del /q "%SUBST_PS1%" >nul 2>nul
+>"%SUBST_PS1%" echo param([string]$Target)
+>>"%SUBST_PS1%" echo $ErrorActionPreference = 'Stop'
+>>"%SUBST_PS1%" echo $q = [char]34
+>>"%SUBST_PS1%" echo $sig = '[DllImport(' + $q + 'kernel32.dll' + $q + ', CharSet=CharSet.Unicode, SetLastError=true)] public static extern uint QueryDosDevice(string lpDeviceName, System.Text.StringBuilder lpTargetPath, uint ucchMax);'
+>>"%SUBST_PS1%" echo Add-Type -MemberDefinition $sig -Name FiffelDosDevice -Namespace Win32Sub -ErrorAction SilentlyContinue
+>>"%SUBST_PS1%" echo $want = '\??\' + $Target.TrimEnd('\')
+>>"%SUBST_PS1%" echo $letters = @('W','V','U','T','S','R','Q','P','O','N','M','L','K','J','I','H','G','F','E')
+>>"%SUBST_PS1%" echo $used = @((Get-PSDrive -PSProvider FileSystem).Name)
+>>"%SUBST_PS1%" echo function Get-SubstTarget([string]$letter) {
+>>"%SUBST_PS1%" echo   $sb = New-Object System.Text.StringBuilder 1024
+>>"%SUBST_PS1%" echo   $n = [Win32Sub.FiffelDosDevice]::QueryDosDevice($letter + ':', $sb, 1024)
+>>"%SUBST_PS1%" echo   if ($n -eq 0) { return '' }
+>>"%SUBST_PS1%" echo   return $sb.ToString()
+>>"%SUBST_PS1%" echo }
+>>"%SUBST_PS1%" echo $pick = $null
+>>"%SUBST_PS1%" echo foreach ($c in $letters) {
+>>"%SUBST_PS1%" echo   $cur = Get-SubstTarget $c
+>>"%SUBST_PS1%" echo   if ($cur -and ($cur.TrimEnd('\') -ieq $want)) { $pick = $c + ':'; break }
+>>"%SUBST_PS1%" echo }
+>>"%SUBST_PS1%" echo if (-not $pick) {
+>>"%SUBST_PS1%" echo   foreach ($c in $letters) {
+>>"%SUBST_PS1%" echo     $cur = Get-SubstTarget $c
+>>"%SUBST_PS1%" echo     if (-not $cur -and ($used -notcontains $c)) { $pick = $c + ':'; break }
+>>"%SUBST_PS1%" echo   }
+>>"%SUBST_PS1%" echo }
+>>"%SUBST_PS1%" echo if (-not $pick) { exit 2 }
+>>"%SUBST_PS1%" echo if (-not (Get-SubstTarget ($pick.Substring(0, 1)))) {
+>>"%SUBST_PS1%" echo   subst $pick $Target ^| Out-Null
+>>"%SUBST_PS1%" echo   if ($LASTEXITCODE -ne 0) { exit 3 }
+>>"%SUBST_PS1%" echo }
+>>"%SUBST_PS1%" echo Write-Output $pick
+if exist "%SUBST_PS1%" exit /b 0
 exit /b 1
 
 :ensure_verify_config
@@ -207,8 +211,8 @@ mkdir "%RUN_ROOT%\.tmp"
 if errorlevel 1 goto :evc_fail
 
 :evc_tmp_ok
-echo [é…ç½®] ç”Ÿæˆ .tmp\electron.vite.verify.config.tsï¼ˆå¼€å¯ preserveSymlinksï¼‰ã€‚
->"%VERIFY_CFG%" echo // start.cmd ç”Ÿæˆï¼šä¸‰ä¸ªå…¥å£å¼€å¯ preserveSymlinks
+echo [ÅäÖÃ] Éú³É .tmp\electron.vite.verify.config.ts£¨¿ªÆô preserveSymlinks£©¡£
+>"%VERIFY_CFG%" echo // start.cmd Éú³É£ºÈı¸öÈë¿Ú¿ªÆô preserveSymlinks
 >>"%VERIFY_CFG%" echo import base from '../electron.vite.config'
 >>"%VERIFY_CFG%" echo.
 >>"%VERIFY_CFG%" echo type Entry = Record^<string, unknown^>
@@ -231,35 +235,13 @@ if exist "%VERIFY_CFG%" goto :evc_ok
 goto :evc_fail
 
 :evc_exists
-echo [é…ç½®] å¤ç”¨å·²æœ‰ .tmp\electron.vite.verify.config.ts
+echo [ÅäÖÃ] ¸´ÓÃÒÑÓĞ .tmp\electron.vite.verify.config.ts
 
 :evc_ok
 exit /b 0
 
 :evc_fail
-echo [é”™è¯¯] æ— æ³•å†™å…¥æ ¡éªŒé…ç½®ï¼š%VERIFY_CFG%
-echo [å»ºè®®] æ£€æŸ¥ .tmp ç›®å½•æ˜¯å¦å¯å†™ï¼Œæˆ–æ‰‹åŠ¨åˆ›å»ºè¯¥æ–‡ä»¶åé‡è¯•ã€‚
+echo [´íÎó] ÎŞ·¨Ğ´ÈëĞ£ÑéÅäÖÃ£º%VERIFY_CFG%
+echo [½¨Òé] ¼ì²é .tmp Ä¿Â¼ÊÇ·ñ¿ÉĞ´£¬»òÊÖ¶¯´´½¨¸ÃÎÄ¼şºóÖØÊÔ¡£
 set "EXIT_CODE=1"
 exit /b 1
-
-:read_versions
-if exist "%RUN_ROOT%\out\main\index.js" set "OUT_EXISTS=1"
-where node >nul 2>nul
-if errorlevel 1 goto :rv_fallback
-for /f "usebackq tokens=1,* delims==" %%A in (`node "%RUN_ROOT%\scripts\detect-launch.mjs" --root "%RUN_ROOT%"`) do set "%%A=%%B"
-if defined PKG_VERSION goto :rv_done
-goto :rv_fallback
-
-:rv_done
-exit /b 0
-
-:rv_fallback
-echo [æç¤º] æœªèƒ½è¯»å–ç‰ˆæœ¬ä¿¡æ¯ï¼ŒæŒ‰æœªçŸ¥ç‰ˆæœ¬å¤„ç†ã€‚
-if defined DIST_DIR_NAME goto :rv_fb_done
-for /d %%D in ("%RUN_ROOT%\dist\*") do if exist "%%D\Fiffel.exe" if not defined DIST_DIR_NAME set "DIST_DIR_NAME=%%~nxD"
-if defined DIST_DIR_NAME set "DIST_EXISTS=1"
-set "VERSION_MATCH=0"
-if not defined TIME_FRESH set "TIME_FRESH=1"
-
-:rv_fb_done
-exit /b 0

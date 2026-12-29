@@ -4,12 +4,14 @@
 
 ### Added
 
-- Windows 启动脚本 `start.cmd` 与启动源探测脚本 `scripts/detect-launch.mjs`：按版本匹配与产物新鲜度在打包版、`out/` 与开发模式之间选择启动源。
+- 启动源探测脚本 `scripts/detect-launch.mjs`：读取源码版本与 `dist` 打包产物的版本、修改时间，输出版本匹配与产物新鲜度信息。
 - GitHub Actions 发布工作流 `.github/workflows/release.yml`：推送 `v*` 标签或手动触发时校验标签与 `package.json` 版本一致，在 `windows-latest` 上构建并通过 electron-builder 生成 NSIS 安装包，计算 SHA256 后创建或更新 GitHub Release。
 - `package.json` 新增 `build` 字段（electron-builder 配置）：产出 `Fiffel-<version>-win-x64-setup.exe`，附带 `bin/es.exe`。
 
 ### Changed
 
+- Windows 启动脚本 `start.cmd` 每次运行都重新构建最新 `out` 产物，并在启动前退出残留的旧版 Fiffel 进程；不再自动选择 `dist` 打包版或回落到旧产物，构建失败时暂停报错。
+- 设置外观页的皮肤选择改为「浅色、深色、风格」三个分段选项卡，并显示当前生效的皮肤名称。
 - 三份 README 的打包产物路径改为占位写法，不再写死版本号。
 
 ## [0.3.0] - 2026-12-29
