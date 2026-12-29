@@ -320,15 +320,6 @@ export default function App(): JSX.Element {
     }
   }
 
-  const resetOrder = (): void => {
-    setOrder([])
-    try {
-      localStorage.removeItem(ORDER_KEY)
-    } catch {
-      /* 隐私模式下忽略持久化失败 */
-    }
-  }
-
   /** 顺序变化后让受影响的条目滑到新位置，和提示词列表保持同一手感 */
   const flipNavItems = (first: Map<string, number>): void => {
     const nav = navRef.current
@@ -587,9 +578,6 @@ export default function App(): JSX.Element {
               skins={skins}
               onSkinChange={setSkin}
               plugins={plugins}
-              hidden={hidden}
-              onHiddenChange={setHidden}
-              onResetOrder={resetOrder}
             />
           ) : (
             <>

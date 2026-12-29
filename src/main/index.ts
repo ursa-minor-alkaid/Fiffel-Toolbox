@@ -1,5 +1,6 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, shell, Tray } from 'electron'
-import { promises as fs } from 'node:fs'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell, Tray } from 'electron'
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, promises as fs, realpathSync } from 'node:fs'
 import path from 'node:path'
 import {
   attachIpc,
@@ -256,8 +257,97 @@ function quitApp(): void {
   app.quit()
 }
 
-/** 重启：先登记新的实例，再走正常退出流程，避免托盘图标残留 */
+let restartStarted = false
+
+/** 仓库路径含 # 或中文时，优先复用或新建一个不含特殊字符的 subst 盘符供 Vite 构建 */
+function findCleanBuildRoot(appDir: string): string | null {
+  const letters = [
+    'W', 'V', 'U', 'T', 'S', 'R', 'Q', 'P', 'O', 'N',
+    'M', 'L', 'K', 'J', 'I', 'H', 'G', 'F', 'E'
+  ]
+  try {
+    if (!appDir.includes('#') && /^[\x20-\x7e]+$/.test(appDir)) return appDir
+    const realRoot = realpathSync(appDir)
+    for (const letter of letters) {
+      try {
+        const driveRoot = `${letter}:\\`
+        if (
+          existsSync(path.join(driveRoot, 'package.json')) &&
+          realpathSync(driveRoot) === realRoot
+        ) {
+          return driveRoot
+        }
+      } catch {
+        /* 盘符未映射时忽略 */
+      }
+    }
+    for (const letter of letters) {
+      try {
+        const driveRoot = `${letter}:\\`
+        if (!existsSync(driveRoot)) {
+          execFileSync('subst', [`${letter}:`, realRoot], { windowsHide: true })
+          if (existsSync(path.join(driveRoot, 'package.json'))) return driveRoot
+        }
+      } catch {
+        /* 换下一个盘符 */
+      }
+    }
+  } catch (err) {
+    console.error('查找无 # 构建盘符失败', err)
+  }
+  return null
+}
+
+function runSourceRebuild(cleanRoot: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const script = path.join(cleanRoot, 'scripts', 'rebuild-source.mjs')
+    const child = spawn(process.execPath, [script, '--root', cleanRoot], {
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe']
+    })
+    let output = ''
+    const append = (chunk: Buffer): void => {
+      output = (output + chunk.toString('utf8')).slice(-6000)
+    }
+    child.stdout?.on('data', append)
+    child.stderr?.on('data', append)
+    child.on('error', reject)
+    child.on('close', (code) => {
+      if (code === 0) resolve()
+      else reject(new Error(output.trim() || `构建进程退出码 ${code}`))
+    })
+  })
+}
+
+/**
+ * 重启：源码目录从 out 运行时先静默重新构建 out，成功后再重开并退出当前实例；
+ * 构建失败只弹出错误提示并保留当前应用，不闪退。
+ * 打包版与 electron-vite dev 模式仍走 Electron 自带的重开流程。
+ */
 function restartApp(): void {
+  if (restartStarted) return
+  restartStarted = true
+
+  if (!app.isPackaged && !process.env.ELECTRON_RENDERER_URL) {
+    void (async () => {
+      const cleanRoot = findCleanBuildRoot(app.getAppPath())
+      try {
+        if (!cleanRoot) throw new Error('未找到可用于构建的无 # 字符盘符路径')
+        await runSourceRebuild(cleanRoot)
+      } catch (err) {
+        restartStarted = false
+        const message = err instanceof Error ? err.message : String(err)
+        console.error('重启前重新构建失败', err)
+        dialog.showErrorBox('重启失败：构建未通过', message)
+        return
+      }
+      app.relaunch({ execPath: process.execPath, args: [cleanRoot.replace(/\\/g, '/')] })
+      quitApp()
+    })()
+    return
+  }
+
   app.relaunch()
   quitApp()
 }

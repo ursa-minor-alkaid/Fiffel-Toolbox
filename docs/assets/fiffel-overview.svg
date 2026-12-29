@@ -23,7 +23,7 @@
   <text x="64" y="156" class="item">无边框窗口 · 自绘标题栏</text>
   <text x="64" y="184" class="item">托盘 · 单实例 · 开机自启</text>
   <text x="64" y="212" class="item">托盘显示 / 重启 / 退出</text>
-  <text x="64" y="240" class="item">页面式设置（6 类）</text>
+  <text x="64" y="240" class="item">页面式设置（5 类）</text>
   <text x="64" y="268" class="item">插件数据 plugin-data/&lt;id&gt;</text>
   <text x="64" y="296" class="item">safeStorage 加密 · 导入导出</text>
   <text x="64" y="324" class="item">插件宿主：清单扫描 · 子进程 RPC</text>

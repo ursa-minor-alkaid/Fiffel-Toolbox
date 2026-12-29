@@ -12,6 +12,12 @@ import {
 } from '../../prefs'
 import type { Skin, SkinId } from '../../skins'
 import { Segmented, Switch, type SegmentedOption } from '../controls'
+import {
+  SKIN_CATEGORIES,
+  skinCategoryOf,
+  sortSkinsInCategory,
+  type SkinCategoryId
+} from '../skin-categories'
 
 export interface AppearanceSectionProps {
   skin: SkinId
@@ -30,32 +36,6 @@ const DENSITY_OPTIONS: SegmentedOption<Density>[] = [
   { value: 'normal', label: '普通' },
   { value: 'loose', label: '宽松' }
 ]
-
-type SkinCategoryId = 'light' | 'dark' | 'style'
-
-interface SkinCategory {
-  id: SkinCategoryId
-  label: string
-  description: string
-}
-
-const SKIN_CATEGORIES: SkinCategory[] = [
-  { id: 'light', label: '浅色', description: '明亮底色，简洁清爽的基础外观' },
-  { id: 'dark', label: '深色', description: '深色底面，适合暗光环境使用' },
-  { id: 'style', label: '风格', description: '具有独立配色与视觉特征的主题外观' }
-]
-
-const SKIN_CATEGORY_ORDER: Record<SkinCategoryId, string[]> = {
-  light: ['plain', 'whirl'],
-  dark: ['terminal', 'cosmos'],
-  style: ['frost', 'paper', 'pasture']
-}
-
-function skinCategoryOf(id: SkinId): SkinCategoryId {
-  if (id === 'plain' || id === 'whirl') return 'light'
-  if (id === 'terminal' || id === 'cosmos') return 'dark'
-  return 'style'
-}
 
 /** 根据缩略图底色亮度选线条墨色，保证每种皮肤下都可见 */
 function lineInk(background: string): string {
@@ -95,15 +75,7 @@ export default function Appearance({
 
   const currentCategory =
     SKIN_CATEGORIES.find((item) => item.id === skinCategory) ?? SKIN_CATEGORIES[0]
-  const preferredOrder = SKIN_CATEGORY_ORDER[currentCategory.id]
-  const visibleSkins = skins
-    .filter((item) => skinCategoryOf(item.id) === currentCategory.id)
-    .sort((a, b) => {
-      const aIndex = preferredOrder.indexOf(a.id)
-      const bIndex = preferredOrder.indexOf(b.id)
-      return (aIndex === -1 ? preferredOrder.length : aIndex) -
-        (bIndex === -1 ? preferredOrder.length : bIndex)
-    })
+  const visibleSkins = sortSkinsInCategory(skins, currentCategory.id)
   const activeSkin = skins.find((item) => item.id === skin)
 
   const handleCategoryKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {

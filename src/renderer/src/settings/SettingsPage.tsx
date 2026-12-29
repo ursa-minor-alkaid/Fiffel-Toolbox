@@ -1,11 +1,10 @@
-import { Blocks, Boxes, Database, Info, Palette, SlidersHorizontal } from 'lucide-react'
+import { Boxes, Database, Info, Palette, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { PluginListEntry } from '../../../shared/types'
 import type { Skin, SkinId } from '../skins'
 import { SETTINGS_SECTIONS, type SectionId } from './categories'
 import Appearance from './sections/Appearance'
 import General from './sections/General'
-import Tools from './sections/Tools'
 import Plugins from './sections/Plugins'
 import Data from './sections/Data'
 import About from './sections/About'
@@ -17,15 +16,11 @@ export interface SettingsPageProps {
   skins: Skin[]
   onSkinChange(skin: SkinId): void
   plugins: PluginListEntry[]
-  hidden: string[]
-  onHiddenChange(ids: string[]): void
-  onResetOrder(): void
 }
 
 const NAV_ICONS: Record<SectionId, LucideIcon> = {
   appearance: Palette,
   general: SlidersHorizontal,
-  tools: Blocks,
   plugins: Boxes,
   data: Database,
   about: Info
@@ -37,10 +32,7 @@ export default function SettingsPage({
   skin,
   skins,
   onSkinChange,
-  plugins,
-  hidden,
-  onHiddenChange,
-  onResetOrder
+  plugins
 }: SettingsPageProps): JSX.Element {
   const current = SETTINGS_SECTIONS.find((item) => item.id === section) ?? SETTINGS_SECTIONS[0]
   const titleId = `settings-title-${current.id}`
@@ -76,14 +68,6 @@ export default function SettingsPage({
             <Appearance skin={skin} skins={skins} onSkinChange={onSkinChange} />
           )}
           {current.id === 'general' && <General />}
-          {current.id === 'tools' && (
-            <Tools
-              plugins={plugins.filter((plugin) => plugin.kind !== 'skin')}
-              hidden={hidden}
-              onHiddenChange={onHiddenChange}
-              onResetOrder={onResetOrder}
-            />
-          )}
           {current.id === 'plugins' && <Plugins plugins={plugins} />}
           {current.id === 'data' && <Data plugins={plugins} />}
           {current.id === 'about' && <About />}

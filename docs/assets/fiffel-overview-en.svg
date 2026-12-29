@@ -23,7 +23,7 @@
   <text x="64" y="156" class="item">Frameless window · custom title bar</text>
   <text x="64" y="184" class="item">Tray · single instance · login launch</text>
   <text x="64" y="212" class="item">Tray show / restart / quit</text>
-  <text x="64" y="240" class="item">Page-based settings (6 groups)</text>
+  <text x="64" y="240" class="item">Page-based settings (5 groups)</text>
   <text x="64" y="268" class="item">Plugin data in plugin-data/&lt;id&gt;</text>
   <text x="64" y="296" class="item">safeStorage secrets · data import/export</text>
   <text x="64" y="324" class="item">Plugin host: manifest scan · utilityProcess RPC</text>

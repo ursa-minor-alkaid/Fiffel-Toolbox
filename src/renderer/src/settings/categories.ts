@@ -1,5 +1,5 @@
 /** 设置页分类：顺序即左侧导航顺序 */
-export type SectionId = 'appearance' | 'general' | 'tools' | 'plugins' | 'data' | 'about'
+export type SectionId = 'appearance' | 'general' | 'plugins' | 'data' | 'about'
 
 export interface SettingsSection {
   id: SectionId
@@ -19,14 +19,9 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     description: '设置开机自启、关闭窗口行为与重启应用'
   },
   {
-    id: 'tools',
-    label: '工具管理',
-    description: '控制侧边栏中工具的显示与排列顺序'
-  },
-  {
     id: 'plugins',
     label: '插件',
-    description: '管理已安装的插件，调整插件启用状态与插件设置'
+    description: '管理工具插件与皮肤插件，调整启用状态、重载与插件设置'
   },
   {
     id: 'data',

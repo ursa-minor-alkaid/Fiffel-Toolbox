@@ -164,6 +164,34 @@
 
 /* ---------- 设置分组与行 ---------- */
 
+.settings .set-block {
+  margin: 0 0 28px;
+}
+
+.settings .set-block:last-child {
+  margin-bottom: 0;
+}
+
+.settings .set-block-head {
+  margin: 0 0 10px;
+}
+
+.settings .set-block-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--cream);
+}
+
+.settings .set-block-desc {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
 .settings .set-group {
   margin: 0 0 max(8px, calc(16px + var(--density-group-delta)));
   padding: max(8px, calc(16px + var(--density-group-delta))) 14px;

@@ -734,27 +734,38 @@
   box-shadow: 1px 1px 0 rgba(154, 118, 40, 0.16);
 }
 
-/* 设置页压在星星装饰层之上；左栏半透明沿用插画，开关与分段为像素方角 */
+/* 设置页压在星星装饰层之上；控件沿用外页胶囊与圆角纸卡手法 */
 [data-skin='pasture'] .settings {
-  --switch-radius: 0px;
+  --switch-radius: 999px;
   position: relative;
   z-index: 1;
 }
 
 [data-skin='pasture'] .settings-nav {
-  border-right-color: #dcd3b8;
-  background: rgba(251, 247, 236, 0.86);
+  border-right-color: var(--sidebar-border);
+  background: rgba(251, 247, 236, 0.92);
   -webkit-backdrop-filter: blur(4px) saturate(1.05);
   backdrop-filter: blur(4px) saturate(1.05);
 }
 
 [data-skin='pasture'] .settings .settings-nav-item {
   border-radius: 14px;
+  letter-spacing: 0.05em;
+}
+
+/* 分类图标套外页导航的色块底托，激活项与外页一样压成深青底浅字 */
+[data-skin='pasture'] .settings .settings-nav-item svg {
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  border-radius: var(--tile-radius);
+  background: #e6efe0;
+  color: #2f6f7e;
 }
 
 [data-skin='pasture'] .settings .settings-nav-item:hover:not(:disabled):not(.active) {
-  background: #f2f6ea;
-  border-color: #cddcc2;
+  background: var(--nav-hover-bg);
+  border-color: var(--nav-hover-border);
   transform: none;
 }
 
@@ -765,31 +776,61 @@
   transform: none;
 }
 
-/* 设置页正文：分组延续纸卡 + 点纹 + 硬投影 */
-[data-skin='pasture'] .settings-section-head h2 {
-  font-family: var(--font-heading);
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  color: #2b3730;
+[data-skin='pasture'] .settings .settings-nav-item.active svg {
+  background: #37545a;
+  color: #f7f2e4;
 }
 
+/* 页首对齐外页 .plate：像素大标题 + 草地绿荧光笔 + 三色分隔条 */
+[data-skin='pasture'] .settings .settings-section-head h2 {
+  display: inline-block;
+  padding: 0 2px;
+  font-family: var(--font-heading);
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  line-height: 1.4;
+  letter-spacing: var(--heading-tracking);
+  color: var(--cream);
+  text-shadow: none;
+  background-image: linear-gradient(
+    180deg,
+    transparent 58%,
+    rgba(157, 187, 99, 0.5) 58%,
+    rgba(157, 187, 99, 0.5) 90%,
+    transparent 90%
+  );
+}
+
+[data-skin='pasture'] .settings .settings-section-head p {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+[data-skin='pasture'] .settings .settings-section-head::after {
+  height: var(--plate-rule-height);
+  margin-top: 14px;
+  background: var(--plate-rule-bg);
+}
+
+/* 设置分组对齐外页编辑器与列表卡：奶油纸面、青灰描边、暖色硬投影 */
 [data-skin='pasture'] .settings .set-group {
-  border-color: #e1d8be;
-  border-radius: 14px;
-  background-color: rgba(254, 252, 244, 0.9);
-  background-image: radial-gradient(rgba(94, 140, 96, 0.1) 1px, transparent 1.4px);
-  background-size: 20px 20px;
-  box-shadow: 3px 3px 0 rgba(122, 105, 60, 0.12);
+  border-color: var(--cyan-dim);
+  border-radius: var(--radius-lg);
+  background-color: var(--panel-2);
+  background-image: none;
+  box-shadow: var(--panel-shadow);
 }
 
 [data-skin='pasture'] .settings .set-divider {
   height: 1px;
-  background: linear-gradient(90deg, #cdd8c4 0 26px, #e7dfc8 26px 100%);
+  background: var(--hairline);
 }
 
 [data-skin='pasture'] .settings .set-row-title {
+  font-size: 13px;
+  font-weight: 400;
   color: #2b3730;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
 }
 
 [data-skin='pasture'] .settings .set-row-desc,
@@ -799,44 +840,55 @@
   color: #75776a;
 }
 
-/* 开关：像素方轨 + 双层斜面，开为深青实心 */
+[data-skin='pasture'] .settings .set-path,
+[data-skin='pasture'] .settings .set-license-text {
+  font-family: var(--font-ui);
+}
+
+/* 设置页输入框沿用外页插件消费的斜面与双层投影令牌 */
+[data-skin='pasture'] .settings input:not(.switch-input):not([type='checkbox']),
+[data-skin='pasture'] .settings select,
+[data-skin='pasture'] .settings textarea {
+  border-width: var(--skin-input-border-width);
+  border-color: var(--skin-input-border-ink);
+  box-shadow: var(--skin-input-shadow);
+}
+
+/* 开关：胶囊纸轨配圆滑块，关闭浅米、开启草甸绿，保证滑块与轨道分明 */
 [data-skin='pasture'] .settings .switch-track {
-  border-radius: 0;
   border-color: #a98f57;
   background: #fbf5e2;
-  box-shadow:
-    inset 1px 1px 0 #fffdf3,
-    inset -1px -1px 0 #ddcba6;
+  box-shadow: inset 1px 1px 0 rgba(255, 253, 243, 0.9);
 }
 
 [data-skin='pasture'] .settings .switch-thumb {
-  border-radius: 0;
-  background: #fdf7e6;
-  box-shadow: inset 0 0 0 1px #a98f57;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #a98f57;
+  border-radius: 50%;
+  background: #fffdf3;
+  box-shadow: none;
 }
 
 [data-skin='pasture'] .settings .switch-input:checked + .switch-track {
-  border-color: #17424b;
-  background: #2f6f7e;
-  box-shadow:
-    inset 1px 1px 0 #5f9daa,
-    inset -1px -1px 0 #1c4a55;
+  border-color: #46682d;
+  background: #6f9a4e;
+  box-shadow: inset 1px 1px 0 rgba(157, 187, 99, 0.65);
 }
 
 [data-skin='pasture'] .settings .switch-input:checked + .switch-track .switch-thumb {
-  background: #fdf7e6;
-  box-shadow: inset 0 0 0 1px #17424b;
+  border-color: #46682d;
+  background: #fffdf3;
+  box-shadow: none;
 }
 
-/* 分段：方角纸槽，激活项深青底浅字 */
+/* 分段：胶囊纸槽，激活项沿用主按钮深青底与内斜面 */
 [data-skin='pasture'] .settings .segmented {
-  border-radius: 0;
   border-color: #d6cbb0;
   background: #fbf5e2;
 }
 
 [data-skin='pasture'] .settings .segmented-item {
-  border-radius: 0;
   color: #57655a;
 }
 
