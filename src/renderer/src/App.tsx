@@ -189,6 +189,7 @@ function toneOf(id: string): number {
 
 export default function App(): JSX.Element {
   const [allPlugins, setAllPlugins] = useState<PluginListEntry[]>([])
+  const [manifestState, setManifestState] = useState<'pending' | 'ready' | 'failed'>('pending')
   const [loadError, setLoadError] = useState('')
   const [order, setOrder] = useState<string[]>(readOrder)
   const [hidden, setHidden] = useState<string[]>(readHiddenPlugins)
@@ -224,9 +225,9 @@ export default function App(): JSX.Element {
       ),
     [plugins, hidden]
   )
-  // 皮肤清单在插件列表就绪后生成；就绪前沿用本地记录的 id，避免首屏被兜底皮肤覆盖
+  // 皮肤清单在插件列表就绪后生成；就绪前不写入 data-skin，沿用首屏脚本的取值
   const skins = useMemo(() => skinsFromPlugins(allPlugins), [allPlugins])
-  const skinsReady = allPlugins.length > 0
+  const skinsReady = manifestState === 'ready' && skins.length > 0
   const resolvedSkin = skinsReady ? resolveSkinId(skins, skin) : skin
 
   useEffect(() => {
@@ -236,6 +237,7 @@ export default function App(): JSX.Element {
       .then((list) => {
         if (!alive) return
         setAllPlugins(list)
+        setManifestState('ready')
         setActive(
           (current) =>
             current || list.find((plugin) => plugin.kind !== 'skin' && plugin.enabled !== false)?.id || ''
@@ -244,6 +246,7 @@ export default function App(): JSX.Element {
       .catch((err: unknown) => {
         if (!alive) return
         setLoadError(err instanceof Error ? err.message : String(err))
+        setManifestState('failed')
       })
     return () => {
       alive = false
@@ -264,8 +267,17 @@ export default function App(): JSX.Element {
   }, [hidden])
 
   useEffect(() => {
+    if (manifestState === 'pending') return
+    if (manifestState === 'failed') {
+      console.error('皮肤清单加载失败，保持当前皮肤')
+      return
+    }
+    if (!skins.length) {
+      console.error('没有可用的皮肤插件，保持当前皮肤')
+      return
+    }
     applySkin(resolvedSkin, skins)
-  }, [resolvedSkin, skins])
+  }, [manifestState, resolvedSkin, skins])
 
   // 记录的皮肤不可用（被禁用或已删除）时，对齐到清单里的可用项
   useEffect(() => {

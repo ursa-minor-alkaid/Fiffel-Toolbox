@@ -179,6 +179,10 @@
   --titlebar-close-ink: #f6e3da;
   --titlebar-glyph-weight: 1px;
   --titlebar-glyph-radius: 0;
+  --nav-drag-bg: #0b0d15;
+  --step-1: steps(1, end);
+  --titlebar-h: 40px;
+  --switch-radius: 1px;
 }
 
 /* ---------- 深空底：星云、星点、暗角 ---------- */

@@ -145,6 +145,14 @@
   --glass-shadow-sm: 0 1px 2px rgba(27, 27, 25, 0.07), 0 7px 18px rgba(27, 27, 25, 0.09);
   --glass-shadow: 0 1px 3px rgba(27, 27, 25, 0.08), 0 16px 38px rgba(27, 27, 25, 0.13);
   --glass-shadow-lg: 0 2px 5px rgba(27, 27, 25, 0.1), 0 30px 76px rgba(27, 27, 25, 0.22);
+  --nav-drag-bg: #f4f4f1;
+  --step-1: steps(1, end);
+  --titlebar-h: 40px;
+  --nav-radius: var(--radius);
+  --tile-radius: 10px;
+  --switch-radius: 999px;
+  --titlebar-glyph-weight: 1px;
+  --titlebar-glyph-radius: 0;
 }
 
 [data-skin='whirl'] .sidebar {

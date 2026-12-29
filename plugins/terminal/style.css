@@ -147,6 +147,14 @@
   --overlay:
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 3px),
     radial-gradient(ellipse 110% 80% at 50% 50%, transparent 38%, rgba(0, 0, 0, 0.62) 100%);
+  --nav-drag-bg: #051007;
+  --step-1: steps(1, end);
+  --titlebar-h: 40px;
+  --nav-radius: var(--radius);
+  --tile-radius: 0px;
+  --switch-radius: 0px;
+  --titlebar-glyph-weight: 1px;
+  --titlebar-glyph-radius: 0;
 }
 
 /* 终端绿：按钮一律方角窄排，悬停反白；带 data-skin-exempt 的按钮排除在外 */

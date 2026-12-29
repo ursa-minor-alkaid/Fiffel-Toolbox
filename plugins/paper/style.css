@@ -185,6 +185,10 @@
   --titlebar-close-ink: #fdfbf6;
   --titlebar-glyph-weight: 1px;
   --titlebar-glyph-radius: 0;
+  --nav-drag-bg: #f4eee0;
+  --step-1: steps(1, end);
+  --titlebar-h: 40px;
+  --switch-radius: 0px;
 }
 
 /* styles.css 顶部的 :root 选择器带有多余 BOM 字符而未生效，

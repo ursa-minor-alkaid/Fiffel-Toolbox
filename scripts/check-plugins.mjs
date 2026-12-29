@@ -7,6 +7,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { THEME_SOURCE, auditSkinStyle, loadThemeContract } from './theme-contract.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PLUGINS_DIR = path.join(ROOT, 'plugins')
@@ -20,8 +21,7 @@ const FRAMEWORK_STYLE_FILES = [
   path.join(ROOT, 'src/renderer/src/settings.css')
 ]
 const FRAMEWORK_SKINS_DIR = path.join(ROOT, 'src/renderer/src/skins')
-// 主题变量契约来源；变量名清单从 THEME_VARS 导出块解析，必须与 src/sdk/theme.ts 保持同步
-const THEME_SOURCE = path.join(ROOT, 'src/sdk/theme.ts')
+// 主题变量契约来源与解析由 scripts/theme-contract.mjs 统一提供，必须与 src/sdk/theme.ts 保持同步
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/
 const KNOWN_PERMISSIONS = new Set(['storage', 'fs:own', 'fs:any', 'exec', 'dialog', 'secrets', 'protocol'])
@@ -210,40 +210,6 @@ function extractCssClasses(css) {
     segStart = i + 1
   }
   return classes
-}
-
-// 从 src/sdk/theme.ts 的 THEME_VARS 导出块解析变量名
-function loadThemeVars() {
-  if (!fs.existsSync(THEME_SOURCE)) return []
-  const text = fs.readFileSync(THEME_SOURCE, 'utf8')
-  const start = text.indexOf('export const THEME_VARS')
-  if (start === -1) return []
-  const end = text.indexOf('} as const', start)
-  const block = text.slice(start, end === -1 ? undefined : end)
-  const vars = []
-  const re = /['"](--[a-z0-9-]+)['"]\s*:/gi
-  let m
-  while ((m = re.exec(block))) {
-    if (!vars.includes(m[1])) vars.push(m[1])
-  }
-  return vars
-}
-
-// 从 src/sdk/theme.ts 的 SKIN_SLOTS 导出块解析槽位变量名
-function loadSkinSlots() {
-  if (!fs.existsSync(THEME_SOURCE)) return []
-  const text = fs.readFileSync(THEME_SOURCE, 'utf8')
-  const start = text.indexOf('export const SKIN_SLOTS')
-  if (start === -1) return []
-  const end = text.indexOf('} as const', start)
-  const block = text.slice(start, end === -1 ? undefined : end)
-  const vars = []
-  const re = /['"](--[a-z0-9-]+)['"]\s*:/gi
-  let m
-  while ((m = re.exec(block))) {
-    if (!vars.includes(m[1])) vars.push(m[1])
-  }
-  return vars
 }
 
 // 从框架样式中收集框架定义的共享类名
@@ -491,8 +457,15 @@ function main() {
     }
   }
   const sharedClasses = collectFrameworkClasses()
-  const themeVars = loadThemeVars()
-  const skinSlots = loadSkinSlots()
+  // 规则 13 的允许集合只包含 THEME_VARS 与 SKIN_SLOTS，SKIN_REQUIRED_VARS 不进入工具插件的允许集合
+  let contract = null
+  try {
+    contract = loadThemeContract()
+  } catch (err) {
+    add('skin-vars', 'error', THEME_SOURCE, 1, `主题契约解析失败: ${err instanceof Error ? err.message : String(err)}`)
+  }
+  const themeVars = contract ? contract.themeVars : []
+  const skinSlots = contract ? contract.skinSlots : []
   const allowedVars = new Set([...themeVars, ...skinSlots])
   for (const id of plugins) {
     const isSkin = skinIds.has(id)
@@ -502,22 +475,55 @@ function main() {
     }
   }
 
-  // 12. 皮肤变量完整：皮肤插件样式必须定义 THEME_VARS 中的全部变量（与 scripts/build-plugins.mjs 的皮肤校验同一口径）
-  if (themeVars.length === 0) {
-    add('skin-vars', 'error', THEME_SOURCE, 1, '无法从 src/sdk/theme.ts 解析 THEME_VARS 变量清单')
-  } else {
+  // 12. 皮肤变量完整：皮肤插件样式必须定义 THEME_VARS 与 SKIN_REQUIRED_VARS 的全部变量，
+  //     且均需定义在皮肤根块 [data-skin='<id>'] 或 html[data-skin='<id>'] 内；不得定义 mustNotDefine 变量
+  //     （与 scripts/build-plugins.mjs 的皮肤校验共用 scripts/theme-contract.mjs，同一口径）
+  if (contract) {
     for (const id of skinIds) {
       const styleName = skinStyleName(manifests.get(id))
       const file = path.join(PLUGINS_DIR, id, styleName)
       if (!fs.existsSync(file)) continue
-      const text = stripCssComments(fs.readFileSync(file, 'utf8'))
-      const defined = new Set()
-      const varRe = /(--[A-Za-z0-9-]+)\s*:/g
-      let m
-      while ((m = varRe.exec(text))) defined.add(m[1])
-      const missing = themeVars.filter((name) => !defined.has(name))
-      if (missing.length) {
-        add('skin-vars', 'error', file, 1, `皮肤 ${id} 样式缺少 THEME_VARS 契约变量: ${missing.join(', ')}`)
+      const audit = auditSkinStyle(fs.readFileSync(file, 'utf8'), id, contract)
+      const rootHint = `[data-skin='${id}'] 或 html[data-skin='${id}']`
+      if (audit.missingTheme.length) {
+        add(
+          'skin-vars',
+          'error',
+          file,
+          1,
+          `皮肤 ${id} 样式缺少 THEME_VARS 契约变量 ${audit.missingTheme.length} 个: ${audit.missingTheme.join(', ')}`
+        )
+      }
+      if (audit.missingRequired.length) {
+        add(
+          'skin-vars',
+          'error',
+          file,
+          1,
+          `皮肤 ${id} 样式缺少 SKIN_REQUIRED_VARS 契约变量 ${audit.missingRequired.length} 个: ${audit.missingRequired.join(', ')}`
+        )
+      }
+      if (audit.misplaced.length) {
+        const detail = audit.misplaced
+          .map((item) => `${item.name}（第 ${item.line} 行，选择器 ${item.selector}）`)
+          .join('; ')
+        const firstLine = Math.min(...audit.misplaced.map((item) => item.line))
+        add(
+          'skin-vars',
+          'error',
+          file,
+          firstLine,
+          `皮肤 ${id} 以下契约变量未定义在根块 ${rootHint} 内 ${audit.misplaced.length} 个: ${detail}`
+        )
+      }
+      for (const item of audit.forbidden) {
+        add(
+          'skin-vars',
+          'warn',
+          file,
+          item.line,
+          `皮肤 ${id} 不得定义 ${item.name}（warn）: ${item.reason}`
+        )
       }
     }
   }

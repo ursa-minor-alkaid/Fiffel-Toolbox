@@ -49,7 +49,7 @@
 - **应用外壳**：无边框窗口、自绘标题栏、单实例运行、托盘（显示、重启、退出）、开机自启、关闭行为可配置（默认收进托盘），并从旧版 `toolbox` 用户数据目录自动迁移一次。
 - **插件宿主**：主进程先读取内置 `out/plugins` 与用户目录 `userData/plugins` 中的 `plugin.json`（用户目录优先），再为每个启用的工具插件启动独立子进程。设置页支持启用、禁用、重载，以及卸载用户目录插件；插件失败状态只记录在内存中，不影响已保存的启用设置。
 - **插件 SDK 与隔离**：插件只能从 `@fiffel/sdk/main`、`@fiffel/sdk/renderer`、`@fiffel/sdk/theme` 与 `@fiffel/sdk/paths` 导入。渲染层通过 import map 把这些模块与 React 映射到 `fiffel-plugin://__sdk__/*`，外壳与全部插件共用同一份 React 与 SDK 实例。插件样式在构建期作用域化为 `[data-plugin='<id>']`，只能使用共享主题变量与共享类。
-- **皮肤引擎**：皮肤插件声明 `kind: "skin"`，选择器保持 `[data-skin='<id>']`，必须定义 `THEME_VARS` 中的全部变量。首屏预置由 `scripts/build-skin-boot.mjs` 根据插件清单生成。
+- **皮肤引擎**：皮肤插件声明 `kind: "skin"`，选择器保持 `[data-skin='<id>']`，必须在皮肤根块（`[data-skin='<id>']` 或 `html[data-skin='<id>']`）内定义 `THEME_VARS` 与 `SKIN_REQUIRED_VARS` 中的全部变量。首屏预置由 `scripts/build-skin-boot.mjs` 根据插件清单生成。
 - **本地存储**：插件数据位于 `userData/plugin-data/<id>/`；键值存储采用串行写入与原子替换，损坏文件先备份再停止读写。旧版数据在 `lifecycle.onActivate` 中只复制不删除地迁移，并写入 `.legacy-migrated` 标记。密钥按插件命名空间隔离，密文前缀为 `enc:v1:<id>:`，使用系统 `safeStorage` 加密。
 - **设置页**：页面式设置替换主区，包含外观（皮肤、紧凑程度、减少动效、侧栏启动状态）、常规（开机自启、关闭行为、重启应用）、插件（工具插件的启用禁用、重载、卸载用户插件与插件自带设置面板，以及按浅色、深色、风格分类的皮肤插件管理）、数据（数据目录、存储占用，以及按插件开关选择的全局数据导入导出，导入前自动备份）与关于（版本、运行时、许可证）。
 

@@ -17,8 +17,10 @@ const SDK_HOST = '__sdk__'
 /** 插件 id 规则与 plugin-host 的 manifest 校验保持一致 */
 const PLUGIN_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/
 
-/** 插件产物目录允许对外提供的文件 */
-const PLUGIN_FILES = new Set(['plugin.json', 'view.js', 'style.css'])
+/** 插件产物目录允许对外提供的文件；样式文件按清单 entry.style 单独校验 */
+const PLUGIN_FILES = new Set(['plugin.json', 'view.js'])
+/** 清单未声明 entry.style 时的缺省样式文件名 */
+const DEFAULT_STYLE_FILE = 'style.css'
 
 /** 皮肤资产子目录与其允许的静态资源扩展名（字体、图片） */
 const ASSET_DIR = 'assets'
@@ -39,10 +41,37 @@ const ASSET_EXTENSIONS = new Set([
   '.bmp'
 ])
 
-/** 插件产物相对路径白名单：根目录白名单文件，或 assets/ 下白名单扩展名的资源 */
-function isAllowedPluginPath(raw: string): boolean {
+/** 皮肤样式文件名：只允许插件根目录下单层 .css 文件名，禁止路径分隔符与盘符 */
+function isSafeStyleFile(name: string): boolean {
+  if (!name || name.includes('/') || name.includes('\\') || name.includes('%')) return false
+  if (name.includes('..') || name.includes(':')) return false
+  if (path.isAbsolute(name) || name !== path.basename(name)) return false
+  return path.extname(name).toLowerCase() === '.css'
+}
+
+/** 读取已登记插件清单声明的样式文件名；清单不可读或未声明时回落到缺省文件名 */
+async function declaredStyleFile(dir: string): Promise<string> {
+  try {
+    const raw = await fsp.readFile(path.join(dir, 'plugin.json'), 'utf8')
+    const manifest = JSON.parse(raw) as { entry?: { style?: unknown } } | null
+    const style = manifest?.entry?.style
+    if (typeof style === 'string' && style.trim()) {
+      const name = style.trim()
+      if (isSafeStyleFile(name)) return name
+    }
+  } catch {
+    /* 清单不可读时只按缺省样式文件名放行 */
+  }
+  return DEFAULT_STYLE_FILE
+}
+
+/** 插件产物相对路径白名单：根目录清单声明文件，或 assets/ 下白名单扩展名的资源 */
+async function isAllowedPluginPath(raw: string, dir: string): Promise<boolean> {
   if (!raw || raw.includes('%') || raw.includes('\\')) return false
   if (PLUGIN_FILES.has(raw)) return true
+  if (!raw.includes('/') && isSafeStyleFile(raw)) {
+    return raw === (await declaredStyleFile(dir))
+  }
   if (!raw.startsWith(`${ASSET_DIR}/`)) return false
   const segments = raw.split('/')
   for (const segment of segments) {
@@ -154,10 +183,11 @@ async function handleRequest(request: Request): Promise<Response> {
     return serveFile(sdkDir(), raw)
   }
 
-  if (!PLUGIN_ID_PATTERN.test(host) || !isAllowedPluginPath(raw)) return notFound()
+  if (!PLUGIN_ID_PATTERN.test(host)) return notFound()
   if (getAppSettings().disabledPlugins.includes(host)) return notFound()
   const dir = pluginDirOf(host)
   if (!dir) return notFound()
+  if (!(await isAllowedPluginPath(raw, dir))) return notFound()
   return serveFile(dir, raw)
 }
 

@@ -158,6 +158,12 @@
   --titlebar-close-ink: #ffffff;
   --titlebar-glyph-weight: 1px;
   --titlebar-glyph-radius: 0;
+  --nav-drag-bg: #e6f1fb;
+  --step-1: steps(1, end);
+  --titlebar-h: 40px;
+  --nav-radius: var(--radius);
+  --tile-radius: 2px;
+  --switch-radius: 0px;
 }
 
 /* 冰霜：选中项用钴蓝左侧竖条，与基类的 tone 竖条合并为一条 */

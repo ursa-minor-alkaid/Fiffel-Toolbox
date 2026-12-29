@@ -17,6 +17,7 @@ import { build } from 'vite'
 import pluginScope from './postcss-plugin-scope.mjs'
 // @ts-ignore 纯 JS 的 Vite 守卫插件没有类型声明
 import forbidNode from './vite-plugin-forbid-node.mjs'
+import { auditSkinStyle, loadThemeContract } from './theme-contract.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PLUGINS_DIR = path.join(ROOT, 'plugins')
@@ -174,8 +175,6 @@ async function buildView(pluginDir) {
   return { code: chunk.code, css: cssText }
 }
 
-/** 主题变量契约来源：皮肤必须定义 THEME_VARS 中的全部变量 */
-const THEME_SOURCE = path.join(ROOT, 'src/sdk/theme.ts')
 /** 皮肤样式相对 url(...) 引用的资产来源目录 */
 const SKIN_ASSETS_DIR = path.join(ROOT, 'src/renderer/src/assets')
 /** 与 fiffel-plugin: 协议放行清单一致：assets/ 下仅字体与图片 */
@@ -200,26 +199,6 @@ function stripCssComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, ' ')
 }
 
-/** 从 src/sdk/theme.ts 的 THEME_VARS 导出块解析变量名，与 check-plugins.mjs 保持一致 */
-function loadThemeVars() {
-  if (!fs.existsSync(THEME_SOURCE)) {
-    throw new Error(`缺少主题变量契约文件：${path.relative(ROOT, THEME_SOURCE)}`)
-  }
-  const text = fs.readFileSync(THEME_SOURCE, 'utf8')
-  const start = text.indexOf('export const THEME_VARS')
-  if (start === -1) throw new Error('无法从 src/sdk/theme.ts 解析 THEME_VARS 变量清单')
-  const end = text.indexOf('} as const', start)
-  const block = text.slice(start, end === -1 ? undefined : end)
-  const vars = []
-  const re = /['"](--[a-z0-9-]+)['"]\s*:/gi
-  let match
-  while ((match = re.exec(block))) {
-    if (!vars.includes(match[1])) vars.push(match[1])
-  }
-  if (!vars.length) throw new Error('无法从 src/sdk/theme.ts 解析 THEME_VARS 变量清单')
-  return vars
-}
-
 function escapeRe(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
@@ -240,19 +219,35 @@ function listPluginIds() {
 
 /**
  * 校验皮肤样式：
- * - 必须定义 THEME_VARS 中的全部变量；
+ * - 必须定义 THEME_VARS 与 SKIN_REQUIRED_VARS 中的全部变量，且必须位于皮肤根块
+ *   [data-skin='<id>'] 或 html[data-skin='<id>'] 内；
+ * - 不得定义 mustNotDefine 变量（密度、--nav-tone、插件私有、运行时），仅记录警告；
  * - 不得出现插件 id 或插件类名选择器（皮肤使用 html[data-skin='<id>']）；
  * - 不得引用其他皮肤 id。
  */
 function validateSkinStyle(id, cssText) {
   const stripped = stripCssComments(cssText)
-  const defined = new Set()
-  const defRe = /(--[A-Za-z0-9-]+)\s*:/g
-  let defMatch
-  while ((defMatch = defRe.exec(stripped))) defined.add(defMatch[1])
-  const missing = loadThemeVars().filter((name) => !defined.has(name))
-  if (missing.length) {
-    throw new Error(`皮肤 ${id} 样式缺少 THEME_VARS 契约变量：${missing.join('、')}`)
+  const audit = auditSkinStyle(cssText, id, loadThemeContract())
+  for (const item of audit.forbidden) {
+    console.warn(
+      `[build:plugins] 皮肤 ${id} 警告：不得定义 ${item.name}（第 ${item.line} 行）：${item.reason}`
+    )
+  }
+  if (audit.missingTheme.length) {
+    throw new Error(`皮肤 ${id} 样式缺少 THEME_VARS 契约变量：${audit.missingTheme.join('、')}`)
+  }
+  if (audit.missingRequired.length) {
+    throw new Error(
+      `皮肤 ${id} 样式缺少 SKIN_REQUIRED_VARS 契约变量：${audit.missingRequired.join('、')}`
+    )
+  }
+  if (audit.misplaced.length) {
+    const detail = audit.misplaced
+      .map((item) => `${item.name}（第 ${item.line} 行，选择器 ${item.selector}）`)
+      .join('、')
+    throw new Error(
+      `皮肤 ${id} 样式以下契约变量未定义在根块 [data-skin='${id}'] 或 html[data-skin='${id}'] 内：${detail}`
+    )
   }
   if (/\[data-plugin\b/.test(stripped)) {
     throw new Error(`皮肤 ${id} 样式不得出现插件作用域选择器 [data-plugin=...]`)

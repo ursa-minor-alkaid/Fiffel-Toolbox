@@ -1,12 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.2] - 2026-12-29
 
 ### Added
 
 - 新增 `docs/皮肤插件开发指南.md`：皮肤插件的构成与硬性规则、四组变量契约、外壳与插件视图的空间覆盖清单、质量标准、常见缺陷与规避、校验与验收步骤，附完整变量表、可填写的 `style.css` 骨架与覆盖自检脚本。
-
-## [0.3.2] - 2026-12-29
+- 皮肤变量契约新增独立导出 `SKIN_REQUIRED_VARS`（81 个框架扩展变量）：皮肤样式必须定义 `THEME_VARS`（54 个）与 `SKIN_REQUIRED_VARS`（81 个）共 135 个变量，且全部位于皮肤根块 `[data-skin='<id>']` 或 `html[data-skin='<id>']` 内。新增 `scripts/theme-contract.mjs` 统一解析主题契约并审计皮肤变量，`check-plugins.mjs` 与 `build-plugins.mjs` 共用同一口径；规则 12 将缺失与位置不符判为 error，禁定义变量（`--density-*-delta`、`--drag-y`、`--plugin-prompt-vault-drag-bg`、`--plugin-webapp-rail-count-tracking`）给 warn；`--nav-tone` 移出禁定义清单，允许在元素级规则覆写。
+- `fiffel-plugin:` 协议改为按清单 `entry.style` 放行插件根目录的单层 `.css` 样式文件（缺省 `style.css`），仍拒绝路径分隔符、`..`、绝对路径、盘符、百分号编码与非 `.css` 名称。
 
 ### Changed
 
@@ -14,6 +14,9 @@
 
 ### Fixed
 
+- 皮肤切换改为原子换肤：新样式表 `load` 成功后才写入 `html[data-skin]`、移除旧样式表、持久化并同步窗口底色；`error` 或 8 秒超时则移除新样式表、保持当前皮肤并记录错误。皮肤清单未就绪时不调用 `applySkin`、不写 `data-skin`；没有可用皮肤时保持当前状态并记录错误，不再回退到 `plain`。旧皮肤键映射统一为 `light → paper`、`dark → terminal`、其他 → `plain`，首屏预置脚本 `scripts/build-skin-boot.mjs` 与运行时一致。
+- 移除 `styles.css` 中按 7 个皮肤 id 硬编码的 `--nav-drag-bg` 块，`:root` 改为 `--nav-drag-bg: var(--panel-2)`，并新增 `--list-active-bar` 默认值 `inset 3px 0 0 var(--nav-accent, var(--pink))`；两者仍是皮肤必填项。
+- 7 套内置皮肤在根块补齐全部 135 个必填变量：`--nav-drag-bg` 取原硬编码值，`--step-1`、`--titlebar-h`、`--nav-radius`、`--titlebar-glyph-weight`、`--titlebar-glyph-radius`、`--switch-radius`、`--tile-radius` 取当前生效值，其中 9 处从嵌套块提升到根块，外观零变化。
 - 托盘右键菜单与设置页的「重启应用」在从源码构建目录运行时改为先静默执行 `scripts/rebuild-source.mjs` 重新构建 `out` 再重开新实例，避免只重开 Electron 而继续加载旧构建产物；构建失败时弹窗提示并保留当前应用。
 
 ## [0.3.1] - 2026-12-29

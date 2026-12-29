@@ -182,6 +182,10 @@
   --titlebar-close-ink: #fff8ec;
   --titlebar-glyph-weight: 1px;
   --titlebar-glyph-radius: 2px;
+  --nav-drag-bg: #fbf7ec;
+  --step-1: steps(1, end);
+  --titlebar-h: 40px;
+  --switch-radius: 999px;
 }
 
 /* 插画只在牧场皮肤下铺进整窗，其余皮肤不受影响 */

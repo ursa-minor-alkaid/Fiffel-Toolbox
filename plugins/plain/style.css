@@ -188,6 +188,8 @@
     rgba(13, 13, 13, 0.08) 0 4px,
     transparent 4px 8px
   );
+  --nav-drag-bg: #ececee;
+  --switch-radius: 999px;
 }
 
 /* ---------- 全局：选中与焦点 ---------- */

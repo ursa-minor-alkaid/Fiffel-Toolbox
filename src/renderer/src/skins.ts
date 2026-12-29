@@ -24,6 +24,8 @@ export const LEGACY_THEME_KEY = 'toolbox:theme'
 
 export const DEFAULT_SKIN: SkinId = 'plain'
 const DEFAULT_STYLE = 'style.css'
+/** 新皮肤样式表的最长等待时间，超时按加载失败回退 */
+const STYLE_LOAD_TIMEOUT = 8000
 /** 清单未就绪或皮肤未给出色块时的兜底配色，与默认皮肤一致 */
 const FALLBACK_SWATCH: [string, string, string] = ['#f8f8f8', '#8c8c8c', '#111111']
 const FALLBACK_WINDOW_BG = '#f8f8f8'
@@ -71,7 +73,7 @@ export function fallbackSkins(): Skin[] {
   ]
 }
 
-/** 从插件清单生成皮肤列表：仅取已启用的皮肤插件，结果为空时回退到默认皮肤 */
+/** 从插件清单生成皮肤列表：仅取已启用的皮肤插件，没有可用项时返回空数组 */
 export function skinsFromPlugins(entries: PluginListEntry[]): Skin[] {
   const list: Skin[] = []
   for (const entry of entries) {
@@ -85,7 +87,7 @@ export function skinsFromPlugins(entries: PluginListEntry[]): Skin[] {
       windowBg: readWindowBg(entry)
     })
   }
-  return list.length ? list : fallbackSkins()
+  return list
 }
 
 export function isSkinId(skins: Skin[], value: unknown): value is SkinId {
@@ -111,7 +113,10 @@ export function readStoredSkin(skins?: Skin[]): SkinId {
   try {
     const stored = localStorage.getItem(SKIN_KEY) ?? localStorage.getItem(LEGACY_SKIN_KEY)
     if (known(stored)) return stored
-    if (localStorage.getItem(LEGACY_THEME_KEY) === 'light') return 'paper'
+    const legacyTheme = localStorage.getItem(LEGACY_THEME_KEY)
+    if (legacyTheme === 'light') return 'paper'
+    if (legacyTheme === 'dark') return 'terminal'
+    if (legacyTheme) return DEFAULT_SKIN
   } catch {
     /* 隐私模式下忽略读取失败 */
   }
@@ -119,21 +124,23 @@ export function readStoredSkin(skins?: Skin[]): SkinId {
   return known(attr) ? attr : DEFAULT_SKIN
 }
 
-/** 按 id 注入或复用皮肤样式表 */
-function ensureSkinLink(skinId: SkinId, style: string): HTMLLinkElement {
-  const existing = document.head.querySelector<HTMLLinkElement>(
-    `link[data-skin-style="${skinId}"]`
-  )
-  if (existing) return existing
-  const link = document.createElement('link')
-  link.rel = 'stylesheet'
-  link.href = `fiffel-plugin://${skinId}/${style}`
-  link.dataset.skinStyle = skinId
-  link.addEventListener('load', () => {
-    link.dataset.skinLoaded = '1'
-  })
-  document.head.appendChild(link)
-  return link
+/** 持久化皮肤选择，并清理旧键 */
+function persistSkin(id: SkinId): void {
+  try {
+    localStorage.setItem(SKIN_KEY, id)
+    localStorage.removeItem(LEGACY_SKIN_KEY)
+    localStorage.removeItem(LEGACY_THEME_KEY)
+  } catch {
+    /* 隐私模式下忽略持久化失败 */
+  }
+}
+
+/** 新样式就绪后再提交皮肤：对齐 data-skin、移除旧样式并同步窗口底色 */
+function commitSkin(id: SkinId, skin: Skin | undefined): void {
+  document.documentElement.dataset.skin = id
+  releaseOtherSkinLinks(id)
+  persistSkin(id)
+  void window.fiffel?.setWindowBg(skin?.windowBg ?? readComputedWindowBg())
 }
 
 /** 切换后移除不再使用的皮肤样式 */
@@ -150,28 +157,56 @@ function readComputedWindowBg(): string {
   return value || FALLBACK_WINDOW_BG
 }
 
+let applyToken = 0
+
 export function applySkin(id: SkinId, skins: Skin[]): void {
-  document.documentElement.dataset.skin = id
-  try {
-    localStorage.setItem(SKIN_KEY, id)
-    localStorage.removeItem(LEGACY_SKIN_KEY)
-    localStorage.removeItem(LEGACY_THEME_KEY)
-  } catch {
-    /* 隐私模式下忽略持久化失败 */
-  }
-
+  const token = ++applyToken
   const skin = findSkin(skins, id)
-  const link = ensureSkinLink(id, skin?.style ?? DEFAULT_STYLE)
-  releaseOtherSkinLinks(id)
-
-  if (skin?.windowBg) {
-    void window.fiffel?.setWindowBg(skin.windowBg)
+  const style = skin?.style ?? DEFAULT_STYLE
+  const existing = document.head.querySelector<HTMLLinkElement>(
+    `link[data-skin-style="${id}"]`
+  )
+  if (existing && (existing.dataset.skinLoaded === '1' || existing.sheet)) {
+    commitSkin(id, skin)
     return
   }
-  // 底色依赖皮肤样式表里的变量，样式就绪后再读计算值
-  const sync = (): void => {
-    void window.fiffel?.setWindowBg(readComputedWindowBg())
+  // 未完成的同名样式表可能与上一次切换互相干扰，丢弃后重新加载
+  existing?.remove()
+
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href = `fiffel-plugin://${id}/${style}`
+  link.dataset.skinStyle = id
+
+  let timer = 0
+  function cleanup(): void {
+    window.clearTimeout(timer)
+    link.removeEventListener('load', onLoad)
+    link.removeEventListener('error', onError)
   }
-  if (link.dataset.skinLoaded === '1' || link.sheet) sync()
-  else link.addEventListener('load', sync, { once: true })
+  function fail(reason: string): void {
+    cleanup()
+    link.remove()
+    if (token !== applyToken) return
+    console.error(`皮肤样式加载失败：${id}，${reason}`)
+  }
+  function onLoad(): void {
+    cleanup()
+    if (token !== applyToken) {
+      link.remove()
+      return
+    }
+    link.dataset.skinLoaded = '1'
+    commitSkin(id, skin)
+  }
+  function onError(): void {
+    fail('样式表触发 error')
+  }
+  link.addEventListener('load', onLoad)
+  link.addEventListener('error', onError)
+  timer = window.setTimeout(
+    () => fail(`超过 ${STYLE_LOAD_TIMEOUT / 1000} 秒未加载完成`),
+    STYLE_LOAD_TIMEOUT
+  )
+  document.head.appendChild(link)
 }
