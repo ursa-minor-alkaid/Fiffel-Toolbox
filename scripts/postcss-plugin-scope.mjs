@@ -1,6 +1,6 @@
 /**
  * 构建期 CSS 作用域化（PostCSS 插件）。
- * 只处理 plugins/<分类>/<id>/ 下的 CSS：
+ * 只处理 plugins/ 下插件目录（从 CSS 文件所在目录向上第一个含 plugin.json 的目录）里的 CSS：
  * - 普通选择器加前缀 `[data-plugin='<id>'] `；
  * - `:root` 改写为 `[data-plugin='<id>']`；
  * - 以 `html` / `body` 开头的选择器直接抛错终止构建；
@@ -8,21 +8,26 @@
  * - `@media` / `@supports` 内的规则照常处理（由 PostCSS 递归访问）。
  */
 
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const PLUGINS_DIR = path.join(ROOT, 'plugins') + path.sep
+const PLUGINS_DIR = path.resolve(ROOT, 'plugins')
 
 function pluginIdFromFile(file) {
   if (!file) return null
   const abs = path.resolve(file)
-  if (!abs.startsWith(PLUGINS_DIR)) return null
+  // 路径不在 plugins/ 下（渲染层自己的 CSS）时不做作用域化
+  if (!abs.startsWith(PLUGINS_DIR + path.sep)) return null
   if (!abs.toLowerCase().endsWith('.css')) return null
-  const rest = abs.slice(PLUGINS_DIR.length).split(path.sep)
-  // 两层布局：分类/插件/文件，插件 id 取第二段
-  if (rest.length < 3 || !rest[0] || !rest[1]) return null
-  return rest[1]
+  // 插件布局是变深度的：从 CSS 所在目录逐级向上找到第一个含 plugin.json 的目录，其目录名即插件 id
+  let dir = path.dirname(abs)
+  while (dir.startsWith(PLUGINS_DIR + path.sep)) {
+    if (existsSync(path.join(dir, 'plugin.json'))) return path.basename(dir)
+    dir = path.dirname(dir)
+  }
+  return null
 }
 
 function isInsideKeyframes(rule) {

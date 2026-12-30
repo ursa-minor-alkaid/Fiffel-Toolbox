@@ -1,5 +1,6 @@
 /**
- * 插件独立构建：对每个含 plugin.json 的 plugins/<分类>/<id>/ 产出独立产物，产物仍按 id 扁平输出。
+ * 插件独立构建：递归发现 plugins/ 下含 plugin.json 的插件目录（如 plugins/tools/<id>/、plugins/skins/<分类>/<id>/），
+ * 对每个插件产出独立产物，产物仍按 id 扁平输出。
  *   out/plugins/<id>/plugin.json   清单原样拷贝
  *   out/plugins/<id>/main.cjs      主进程入口（CJS，platform node，依赖内联）
  *   out/plugins/<id>/view.js       渲染层入口（ESM，react 与 @fiffel/sdk/* 保持 external）
@@ -21,6 +22,8 @@ import { auditSkinStyle, loadThemeContract } from './theme-contract.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PLUGINS_DIR = path.join(ROOT, 'plugins')
+/** 插件目录相对 plugins/ 的最大深度，防止误扫深层目录 */
+const MAX_PLUGIN_DEPTH = 5
 
 /** 视图必须保留的裸模块导入，框架运行期用 import map 提供同一份实例 */
 const VIEW_EXTERNALS = [
@@ -79,34 +82,49 @@ function parseArgs(argv) {
   return options
 }
 
-/** 遍历 plugins/<分类>/<id>/plugin.json，返回 { id, dir }（id 为叶子目录名，dir 为源目录全路径） */
+function relFromRoot(file) {
+  return path.relative(ROOT, file).split(path.sep).join('/')
+}
+
+/**
+ * 递归发现 plugins/ 下所有含 plugin.json 的目录，返回 { id, dir }（id 为插件目录名，dir 为源目录全路径）。
+ * 每层跳过 _ 与 . 开头的目录，遇到 plugin.json 即为插件目录且不再往里递归。
+ */
 function listPlugins(only) {
   const all = []
   const seen = new Map()
-  for (const category of fs.readdirSync(PLUGINS_DIR, { withFileTypes: true })) {
-    if (!category.isDirectory()) continue
-    // 下划线开头的目录是脚手架，点号开头的是隐藏目录，不参与构建
-    if (category.name.startsWith('_') || category.name.startsWith('.')) continue
-    const categoryDir = path.join(PLUGINS_DIR, category.name)
-    for (const entry of fs.readdirSync(categoryDir, { withFileTypes: true })) {
+  const walk = (dir, depth) => {
+    let entries
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch (err) {
+      if (err && err.code === 'ENOENT') return
+      throw err
+    }
+    for (const entry of entries) {
       if (!entry.isDirectory()) continue
+      // 下划线开头的目录是脚手架，点号开头的是隐藏目录，不参与构建
       if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue
-      const dir = path.join(categoryDir, entry.name)
-      if (!fs.existsSync(path.join(dir, 'plugin.json'))) continue
-      // 产物按 id 扁平输出，不同分类下不能出现同名插件
-      if (seen.has(entry.name)) {
-        throw new Error(
-          `插件 id 重复：${entry.name}（plugins/${seen.get(entry.name)} 与 plugins/${category.name}/${entry.name}）`
-        )
+      const child = path.join(dir, entry.name)
+      if (fs.existsSync(path.join(child, 'plugin.json'))) {
+        // 产物按 id 扁平输出，不同目录下不能出现同名插件
+        if (seen.has(entry.name)) {
+          throw new Error(
+            `插件 id 重复：${entry.name}（${relFromRoot(seen.get(entry.name))} 与 ${relFromRoot(child)}）`
+          )
+        }
+        seen.set(entry.name, child)
+        all.push({ id: entry.name, dir: child })
+        continue
       }
-      seen.set(entry.name, `${category.name}/${entry.name}`)
-      all.push({ id: entry.name, dir })
+      if (depth + 1 < MAX_PLUGIN_DEPTH) walk(child, depth + 1)
     }
   }
+  walk(PLUGINS_DIR, 0)
   all.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   if (!only) return all
   const hit = all.find((plugin) => plugin.id === only)
-  if (!hit) throw new Error(`未找到插件：${only}（plugins/<分类>/${only}/plugin.json 不存在）`)
+  if (!hit) throw new Error(`未找到插件：${only}（plugins/**/${only}/plugin.json 不存在）`)
   return [hit]
 }
 
@@ -220,22 +238,9 @@ function escapeRe(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** 当前 plugins/<分类>/ 下的插件目录名，用于检查皮肤样式是否混入其他插件 id */
+/** 递归发现得到的全部插件目录名，用于检查皮肤样式是否混入其他插件 id */
 function listPluginIds() {
-  if (!fs.existsSync(PLUGINS_DIR)) return []
-  const ids = []
-  for (const category of fs.readdirSync(PLUGINS_DIR, { withFileTypes: true })) {
-    if (!category.isDirectory()) continue
-    if (category.name.startsWith('_') || category.name.startsWith('.')) continue
-    const categoryDir = path.join(PLUGINS_DIR, category.name)
-    for (const entry of fs.readdirSync(categoryDir, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue
-      if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue
-      if (!fs.existsSync(path.join(categoryDir, entry.name, 'plugin.json'))) continue
-      ids.push(entry.name)
-    }
-  }
-  return ids
+  return listPlugins().map((plugin) => plugin.id)
 }
 
 /**

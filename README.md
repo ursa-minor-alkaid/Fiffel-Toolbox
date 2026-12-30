@@ -10,7 +10,7 @@
 
 <p align="center">English | <a href="docs/README.zh-CN.md">简体中文</a> | <a href="docs/README.fr.md">Français</a></p>
 
-A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/tools/<id>/` and `plugins/skins/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Inbox Manager, HTML Hub) and eight skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture). All data stays on the local machine with no cloud service involved.
+A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/tools/<id>/` and `plugins/skins/<category>/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Inbox Manager, HTML Hub) and eight skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture). All data stays on the local machine with no cloud service involved.
 
 <p align="center"><img src="docs/assets/fiffel-overview-en.svg" alt="Fiffel at a Glance: Shell, Five Plugins and Eight Skins" width="960"></p>
 
@@ -43,7 +43,7 @@ Each tool plugin is a self-contained directory with `plugin.json` (the single so
 | Liquid Glass | `liquid-glass` | White-lilac animated mist, muted mauve accents, frosted translucent panels |
 | Pasture | `pasture` | Pixel pasture, meadow teal, dusk pink, illustrated backdrop |
 
-Skins are plugins with `kind: "skin"`. Each sits in `plugins/skins/<id>/` with a `plugin.json` (including `windowBg` and `swatch` preview fields) and a `style.css` that defines the full theme variable contract. Adding or removing a skin directory and running the build updates the skin list and the first-paint background.
+Skins are plugins with `kind: "skin"`. Each sits in `plugins/skins/<category>/<id>/`, where `light`, `dark` and `style` match the light, dark and style groups on the settings Appearance page, with a `plugin.json` (including `windowBg` and `swatch` preview fields) and a `style.css` that defines the full theme variable contract. Adding or removing a skin directory and running the build updates the skin list and the first-paint background.
 
 ## How It Works
 
@@ -77,14 +77,17 @@ Fiffel/
 │   │   ├── prompt-vault/     # Prompts
 │   │   └── webapp/           # HTML Hub
 │   └── skins/                # skin plugins
-│       ├── cosmos/           # skin plugin
-│       ├── cyanotype/        # skin plugin
-│       ├── github-dark/      # skin plugin
-│       ├── liquid-glass/     # skin plugin
-│       ├── paper/            # skin plugin
-│       ├── pasture/          # skin plugin
-│       ├── plain/            # default skin plugin
-│       └── terminal/         # skin plugin
+│       ├── light/            # light skins
+│       │   ├── liquid-glass/ # skin plugin
+│       │   └── plain/        # default skin plugin
+│       ├── dark/             # dark skins
+│       │   ├── cosmos/       # skin plugin
+│       │   ├── github-dark/  # skin plugin
+│       │   └── terminal/     # skin plugin
+│       └── style/            # style skins
+│           ├── cyanotype/    # skin plugin
+│           ├── paper/        # skin plugin
+│           └── pasture/      # skin plugin
 ├── scripts/
 │   ├── build-plugins.mjs     # per-plugin build into out/plugins
 │   ├── build-sdk-modules.mjs # shared React and SDK modules into out/sdk

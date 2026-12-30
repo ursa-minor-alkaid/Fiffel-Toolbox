@@ -90,5 +90,5 @@
   <text x="692" y="372" class="desc">kind: skin · standalone plugin directory</text>
 
   <line x1="48" y1="406" x2="912" y2="406" stroke="#e2e2e2"/>
-  <text x="48" y="426" class="foot">All data stays in %APPDATA%/Fiffel · plugins in plugins/tools|skins/&lt;id&gt; · no cloud sync · Electron 33 · React 18 · TypeScript</text>
+  <text x="48" y="426" class="foot">All data stays in %APPDATA%/Fiffel · plugins in plugins/tools/&lt;id&gt; and plugins/skins/&lt;category&gt;/&lt;id&gt; · no cloud sync · Electron 33 · React 18 · TypeScript</text>
 </svg>

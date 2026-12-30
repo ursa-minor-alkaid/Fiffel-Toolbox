@@ -2,7 +2,7 @@
 // 用法：node scripts/check-plugins.mjs
 // 存在 error 级问题时退出码 1，仅有 warn 级问题时退出码 0。
 // 完整报告写入 .tmp/check-plugins-report.txt，目录不存在时自动创建。
-// 仅使用 Node 内置模块，插件 id 列表从 plugins/<分类>/<id> 的叶子目录名动态读取。
+// 仅使用 Node 内置模块，插件 id 列表取 plugins/ 下含 plugin.json 的目录名（递归发现，不写死层级）。
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -26,6 +26,8 @@ const FRAMEWORK_SKINS_DIR = path.join(ROOT, 'src/renderer/src/skins')
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/
 const KNOWN_PERMISSIONS = new Set(['storage', 'fs:own', 'fs:any', 'exec', 'dialog', 'secrets', 'protocol'])
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', '.git', '.tmp', 'local'])
+/** 插件目录相对 plugins/ 的最大深度，防止误扫深层目录 */
+const MAX_PLUGIN_DEPTH = 5
 const CODE_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])
 const NON_VIEW_EXTS = new Set(['.ts', '.js', '.mjs', '.cjs'])
 const FRAMEWORK_EXTS = new Set(['.css', '.ts', '.tsx', '.html'])
@@ -93,22 +95,19 @@ function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** 两层遍历 plugins/<分类>/<id>/，返回 { id, dir }（id 为叶子目录名，dir 为源目录全路径） */
+/** 递归发现 plugins/ 下含 plugin.json 的目录，返回 { id, dir }（id 为插件目录名，dir 为源目录全路径） */
 function listPlugins() {
-  if (!fs.existsSync(PLUGINS_DIR)) return []
   const out = []
-  for (const category of fs.readdirSync(PLUGINS_DIR, { withFileTypes: true })) {
-    // 下划线开头的目录是脚手架（如 plugins/tools/_template），不参与校验
-    if (
-      !category.isDirectory() ||
-      SKIP_DIRS.has(category.name) ||
-      category.name.startsWith('.') ||
-      category.name.startsWith('_')
-    ) {
-      continue
+  const walk = (dir, depth) => {
+    let entries
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch (err) {
+      if (err && err.code === 'ENOENT') return
+      throw err
     }
-    const categoryDir = path.join(PLUGINS_DIR, category.name)
-    for (const entry of fs.readdirSync(categoryDir, { withFileTypes: true })) {
+    for (const entry of entries) {
+      // 下划线开头的目录是脚手架（如 plugins/tools/_template），不参与校验
       if (
         !entry.isDirectory() ||
         SKIP_DIRS.has(entry.name) ||
@@ -117,9 +116,15 @@ function listPlugins() {
       ) {
         continue
       }
-      out.push({ id: entry.name, dir: path.join(categoryDir, entry.name) })
+      const child = path.join(dir, entry.name)
+      if (fs.existsSync(path.join(child, 'plugin.json'))) {
+        out.push({ id: entry.name, dir: child })
+        continue
+      }
+      if (depth + 1 < MAX_PLUGIN_DEPTH) walk(child, depth + 1)
     }
   }
+  walk(PLUGINS_DIR, 0)
   return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 

@@ -34,8 +34,8 @@ export interface ScannedPlugin {
 let scanned: ScannedPlugin[] = []
 
 /**
- * 安装目录候选：打包后 resources/plugins，开发态 out/plugins；两者都不存在时回退到源码布局的
- * plugins/tools 与 plugins/skins（两层分类目录，collectRoot 只扫描单层，按分类根依次扫描）
+ * 安装目录候选：打包后 resources/plugins，开发态 out/plugins；这两者是产物布局，
+ * 由单层的 collectRoot 扫描。两者都不存在时回退到源码布局的 plugins（变深度目录，由 collectSourceRoot 递归发现）
  */
 function builtinPluginsRoots(): string[] {
   const candidates: string[] = []
@@ -51,15 +51,7 @@ function builtinPluginsRoots(): string[] {
       /* 候选不存在，继续下一个 */
     }
   }
-  return [path.join(appPath, 'plugins', 'tools'), path.join(appPath, 'plugins', 'skins')].filter(
-    (dir) => {
-      try {
-        return statSync(dir).isDirectory()
-      } catch {
-        return false
-      }
-    }
-  )
+  return [path.join(appPath, 'plugins')]
 }
 
 function readManifest(dir: string): PluginManifest {
@@ -113,10 +105,59 @@ function collectRoot(root: string, source: PluginSource, out: Map<string, Scanne
   }
 }
 
+/** 插件目录相对根目录的最大深度，防止误扫深层目录 */
+const MAX_PLUGIN_DEPTH = 5
+
+/**
+ * 递归扫描源码布局（plugins/ 下变深度目录）：任何含 plugin.json 的目录就是一个插件目录，
+ * 插件 id 为目录名，且不再往该目录内部递归；每层跳过 _ 与 . 开头目录，带深度上限。
+ */
+function collectSourceRoot(
+  root: string,
+  source: PluginSource,
+  out: Map<string, ScannedPlugin>,
+  depth = 0
+): void {
+  let children: Dirent[]
+  try {
+    children = readdirSync(root, { withFileTypes: true })
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+      console.error(`读取插件目录失败: ${root}`, err)
+    }
+    return
+  }
+  for (const child of children) {
+    if (!child.isDirectory()) continue
+    // 下划线开头的目录是脚手架（如 plugins/tools/_template），点号开头的是隐藏目录
+    if (child.name.startsWith('_') || child.name.startsWith('.')) continue
+    const dir = path.join(root, child.name)
+    if (!existsSync(path.join(dir, 'plugin.json'))) {
+      if (depth + 1 < MAX_PLUGIN_DEPTH) collectSourceRoot(dir, source, out, depth + 1)
+      continue
+    }
+    try {
+      const manifest = readManifest(dir)
+      if (manifest.id !== child.name) {
+        throw new Error(`目录名 ${child.name} 与 manifest.id ${manifest.id} 不一致`)
+      }
+      // 同名 id 按调用顺序覆盖：后扫描的用户目录优先
+      out.set(manifest.id, { id: manifest.id, dir, manifest, source })
+    } catch (err) {
+      console.error(`插件清单解析失败，已跳过: ${dir}`, err)
+    }
+  }
+}
+
 /** 只读 plugin.json，不执行任何插件代码；必须在 app ready 之前调用 */
 export function scanPlugins(): ScannedPlugin[] {
   const found = new Map<string, ScannedPlugin>()
-  for (const root of builtinPluginsRoots()) collectRoot(root, 'builtin', found)
+  const sourceRoot = path.join(app.getAppPath(), 'plugins')
+  for (const root of builtinPluginsRoots()) {
+    // 回退根是变深度的源码布局，其余候选是单层产物布局
+    if (root === sourceRoot) collectSourceRoot(root, 'builtin', found)
+    else collectRoot(root, 'builtin', found)
+  }
   collectRoot(path.join(app.getPath('userData'), 'plugins'), 'user', found)
   scanned = [...found.values()].sort((a, b) => a.id.localeCompare(b.id))
   return scanned

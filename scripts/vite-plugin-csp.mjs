@@ -5,30 +5,41 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** 从 plugins/<分类>/<id>/plugin.json 收集声明的协议 scheme */
+/** 插件目录相对 plugins/ 的最大深度，防止误扫深层目录 */
+const MAX_PLUGIN_DEPTH = 5
+
+/** 递归发现 plugins/ 下含 plugin.json 的插件目录，收集声明的协议 scheme */
 function collectSchemes(root) {
   const dir = join(root, 'plugins')
   if (!existsSync(dir)) return []
   const schemes = new Set()
-  for (const category of readdirSync(dir, { withFileTypes: true })) {
-    if (!category.isDirectory()) continue
-    if (category.name.startsWith('_') || category.name.startsWith('.')) continue
-    const categoryDir = join(dir, category.name)
-    for (const entry of readdirSync(categoryDir, { withFileTypes: true })) {
+  const walk = (current, depth) => {
+    let entries
+    try {
+      entries = readdirSync(current, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
       if (!entry.isDirectory()) continue
       if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue
-      const file = join(categoryDir, entry.name, 'plugin.json')
-      if (!existsSync(file)) continue
-      try {
-        const manifest = JSON.parse(readFileSync(file, 'utf8'))
-        for (const item of manifest.protocols ?? []) {
-          if (typeof item?.scheme === 'string' && item.scheme) schemes.add(item.scheme)
+      const child = join(current, entry.name)
+      const file = join(child, 'plugin.json')
+      if (existsSync(file)) {
+        try {
+          const manifest = JSON.parse(readFileSync(file, 'utf8'))
+          for (const item of manifest.protocols ?? []) {
+            if (typeof item?.scheme === 'string' && item.scheme) schemes.add(item.scheme)
+          }
+        } catch {
+          // 清单解析失败由 scripts/check-plugins.mjs 报错，这里不阻塞构建
         }
-      } catch {
-        // 清单解析失败由 scripts/check-plugins.mjs 报错，这里不阻塞构建
+        continue
       }
+      if (depth + 1 < MAX_PLUGIN_DEPTH) walk(child, depth + 1)
     }
   }
+  walk(dir, 0)
   return [...schemes]
 }
 

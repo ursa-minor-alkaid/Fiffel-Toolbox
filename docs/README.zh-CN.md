@@ -10,7 +10,7 @@
 
 <p align="center"><a href="../README.md">English</a> | 简体中文 | <a href="README.fr.md">Français</a></p>
 
-本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场八套皮肤插件；全部数据保存在本机，不依赖云服务。
+本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场八套皮肤插件；全部数据保存在本机，不依赖云服务。
 
 <p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与八套皮肤" width="960"></p>
 
@@ -43,7 +43,7 @@
 | 澄璃 | `liquid-glass` | 白底粉紫动态柔雾、低饱和灰紫、半透明毛玻璃面板 |
 | 牧场 | `pasture` | 像素牧场、草甸青、暮色粉、插画背景 |
 
-皮肤同样是插件，`plugin.json` 中 `kind` 为 `skin`。每个皮肤位于 `plugins/skins/<id>/`，包含带 `windowBg` 与 `swatch` 预览字段的清单以及定义完整主题变量契约的 `style.css`。增删皮肤目录并重新构建即可更新皮肤列表与首屏底色。
+皮肤同样是插件，`plugin.json` 中 `kind` 为 `skin`。每个皮肤位于 `plugins/skins/<分类>/<id>/`，分类为 `light`、`dark` 与 `style`，与设置页外观的浅色 / 深色 / 风格分组一致；目录内包含带 `windowBg` 与 `swatch` 预览字段的清单以及定义完整主题变量契约的 `style.css`。增删皮肤目录并重新构建即可更新皮肤列表与首屏底色。
 
 ## 工作方式
 
@@ -77,14 +77,17 @@ Fiffel/
 │   │   ├── prompt-vault/     # 提示词
 │   │   └── webapp/           # HTML Hub
 │   └── skins/                # 皮肤插件
-│       ├── cosmos/           # 皮肤插件
-│       ├── cyanotype/        # 皮肤插件
-│       ├── github-dark/      # 皮肤插件
-│       ├── liquid-glass/     # 皮肤插件
-│       ├── paper/            # 皮肤插件
-│       ├── pasture/          # 皮肤插件
-│       ├── plain/            # 默认皮肤插件
-│       └── terminal/         # 皮肤插件
+│       ├── light/            # 浅色皮肤
+│       │   ├── liquid-glass/ # 皮肤插件
+│       │   └── plain/        # 默认皮肤插件
+│       ├── dark/             # 深色皮肤
+│       │   ├── cosmos/       # 皮肤插件
+│       │   ├── github-dark/  # 皮肤插件
+│       │   └── terminal/     # 皮肤插件
+│       └── style/            # 风格皮肤
+│           ├── cyanotype/    # 皮肤插件
+│           ├── paper/        # 皮肤插件
+│           └── pasture/      # 皮肤插件
 ├── scripts/
 │   ├── build-plugins.mjs     # 逐插件构建到 out/plugins
 │   ├── build-sdk-modules.mjs # 共享 React 与 SDK 模块构建到 out/sdk
