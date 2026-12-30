@@ -8,5 +8,19 @@
   },
   "permissions": [],
   "windowBg": "#06070c",
-  "swatch": ["#06070c", "#e6a09b", "#d6c2b2"]
+  "swatch": ["#06070c", "#e6a09b", "#d6c2b2"],
+  "i18n": {
+    "zh-TW": {
+      "name": "深空",
+      "description": "復古未來 · 宇宙龐克 · 軌道索引"
+    },
+    "en": {
+      "name": "Deep Space",
+      "description": "Retro-futurism · cosmic punk · orbital index"
+    },
+    "fr": {
+      "name": "Espace profond",
+      "description": "Rétro-futurisme · punk cosmique · index orbital"
+    }
+  }
 }

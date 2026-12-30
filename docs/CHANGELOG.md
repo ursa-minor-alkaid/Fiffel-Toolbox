@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.3.6] - 2026-12-30
+
+### Added
+
+- 设置页「关于」在许可证下方新增使用限制说明：禁止 Claude 与 Anthropic 相关所有模型自动处理本软件。
+- 设置页外观新增「字号」三档（小 / 中 / 大，默认中）：实现为 `html` 上的 CSS `zoom`（小 0.9、中不缩放、大 1.15），偏好键 `fiffel:font-scale`（值 `small` / `medium` / `large`），由 `src/renderer/src/prefs.ts` 的 `readFontScale` / `setFontScale` 读写并同步 `html[data-font-scale]`，首屏由 `scripts/build-skin-boot.mjs` 生成的 `src/renderer/index.html` 内联块同步该属性。
+- 设置页常规新增「语言」四档（简体中文（默认）/ 繁體中文 / English / Français）：`Locale` 类型与 `LOCALES` 导出于 `src/shared/types.ts`，权威值为主进程 `AppSettings.locale`，复用既有 `fiffel:get-app-settings` / `fiffel:update-app-settings` 通道，没有新增 IPC；主进程文案走 `src/main/i18n.ts` 的 `t(key, params?)`，渲染层文案走 `src/renderer/src/i18n/` 的四份字典与 `useI18n()` / `translate()`，`localStorage` 的 `fiffel:locale` 仅作首屏同步读取的只读镜像；语言切换即时生效，托盘菜单在语言变化后由 `refreshTray()` 立即重建。
+- 插件清单新增可选 `i18n` 字段（`Partial<Record<Locale, { name?, description?, portabilityDescription? }>>`，只放 `zh-TW` / `en` / `fr` 译文，清单 `name`、`description` 与 `portability.description` 仍为必填的简体中文基准）：`src/sdk/main.ts` 的 `defineManifest` 在加载期校验，未知语言键或非法字段抛错；渲染层经 `src/renderer/src/i18n/manifest.ts` 的 `localizeManifest(entry, locale)` 取展示文案，缺译文回落中文基准。插件内部界面文案与 prompt-vault 内置提示词种子不参与语言切换，保持简体中文。三份 README、`docs/开发指南.md`、`docs/接口配置.md`、`docs/工具插件开发规范.md` 与 `docs/皮肤插件开发指南.md` 同步补充字号、语言与清单 `i18n` 的说明。
+- 新增 `docs/工具插件开发规范.md`：工具插件的目录与清单、权限与 `ctx` 能力、视图与样式契约、进程与协议、构建产物与验收清单。
+
+### Changed
+
+- 优化「深空」皮肤（`cosmos`）的背景装饰：星野改为细碎暗星与带光晕亮星的双层铺陈，星云层补入斜向尘带，轨道图重绘为带刻度环、测距圈与行星节点的细线图并叠加缓慢旋转的雷达扫掠，整体向内收进以避开右上边缘，主区星芒改为十字星与柔光核，页首底纹改为细线罗盘星，侧栏星环内侧补刻度圈，底色叠加细颗粒纹理；配色、字体、布局与其余控件样式不变。
+
+### Fixed
+
+- 修复「提示词」插件正文放大弹层被侧栏遮挡的问题：弹层由内联渲染改为 `createPortal(..., pluginPortalRoot('prompt-vault'))` 挂到 body 级容器，`position: fixed` 与 `z-index: 30` 不再受插件页容器层叠上下文限制；外观字号大档下弹层左缘不再被侧栏覆盖，弹层尺寸、插件样式作用域与遮罩关闭、按钮关闭、正文编辑、字数统计行为保持不变。
+- 修复正式发布版关于页缺少许可证的问题：`package.json` 的 `build.files` 补入 `LICENSE`，打包后 `app.getAppPath()/LICENSE` 可被读取，源码模式与安装包均可展示许可证全文。
+
 ## [0.3.5] - 2026-12-30
 
 ### Added

@@ -6,6 +6,7 @@
  */
 import { protocol } from 'electron'
 import { toRpcError } from '../shared/plugin-rpc'
+import { t } from './i18n'
 import type { ProtocolRequestPayload, ProtocolResponsePayload } from './plugin-process'
 
 export type ProtocolDispatcher = (
@@ -88,17 +89,26 @@ export function createPluginProtocolHandler(
     try {
       payload = await serializeRequest(scheme, request)
     } catch (err) {
-      return failureResponse(500, `读取协议请求失败：${toRpcError(err).message}`)
+      return failureResponse(
+        500,
+        t('error.protocolReadRequestFailed', { reason: toRpcError(err).message })
+      )
     }
     try {
       const response = await dispatch(payload)
       try {
         return toResponse(response)
       } catch (err) {
-        return failureResponse(502, `插件协议响应无效：${toRpcError(err).message}`)
+        return failureResponse(
+          502,
+          t('error.protocolInvalidResponse', { reason: toRpcError(err).message })
+        )
       }
     } catch (err) {
-      return failureResponse(502, `插件协议请求失败：${toRpcError(err).message}`)
+      return failureResponse(
+        502,
+        t('error.protocolRequestFailed', { reason: toRpcError(err).message })
+      )
     }
   }
 }

@@ -29,6 +29,7 @@ import {
 } from './app-settings'
 import { exportDataBundle, previewDataImport, applyDataImport } from './data-portability'
 import { checkForUpdate, getUpdateState, initUpdater, startUpdate } from './updater'
+import { t } from './i18n'
 
 const WINDOW_BG = '#f8f8f8'
 const APP_NAME = 'Fiffel'
@@ -316,7 +317,7 @@ function runSourceRebuild(cleanRoot: string): Promise<void> {
     child.on('error', reject)
     child.on('close', (code) => {
       if (code === 0) resolve()
-      else reject(new Error(output.trim() || `构建进程退出码 ${code}`))
+      else reject(new Error(output.trim() || t('error.buildExitCode', { code: String(code) })))
     })
   })
 }
@@ -334,13 +335,13 @@ function restartApp(): void {
     void (async () => {
       const cleanRoot = findCleanBuildRoot(app.getAppPath())
       try {
-        if (!cleanRoot) throw new Error('未找到可用于构建的无 # 字符盘符路径')
+        if (!cleanRoot) throw new Error(t('error.noCleanBuildRoot'))
         await runSourceRebuild(cleanRoot)
       } catch (err) {
         restartStarted = false
         const message = err instanceof Error ? err.message : String(err)
         console.error('重启前重新构建失败', err)
-        dialog.showErrorBox('重启失败：构建未通过', message)
+        dialog.showErrorBox(t('dialog.restartFailedTitle'), message)
         return
       }
       app.relaunch({ execPath: process.execPath, args: [cleanRoot.replace(/\\/g, '/')] })
@@ -353,18 +354,24 @@ function restartApp(): void {
   quitApp()
 }
 
+/** 按当前语言刷新托盘提示与菜单；托盘尚未创建时直接返回 */
+function refreshTray(): void {
+  if (!tray) return
+  tray.setToolTip(t('tray.tooltip', { app: APP_NAME }))
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: t('tray.show'), click: () => showMainWindow() },
+      { type: 'separator' },
+      { label: t('tray.restart'), click: () => restartApp() },
+      { label: t('tray.quit', { app: APP_NAME }), click: () => quitApp() }
+    ])
+  )
+}
+
 function createTray(): void {
   if (tray) return
   tray = new Tray(resolveTrayIcon())
-  tray.setToolTip(`${APP_NAME} · 左键显示，右键菜单`)
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: '显示主界面', click: () => showMainWindow() },
-      { type: 'separator' },
-      { label: '重启应用', click: () => restartApp() },
-      { label: `退出 ${APP_NAME}`, click: () => quitApp() }
-    ])
-  )
+  refreshTray()
   tray.on('click', () => showMainWindow())
   tray.on('double-click', () => showMainWindow())
 }
@@ -402,7 +409,7 @@ function attachWindowControls(): void {
 
 /** 无参数通道：多传参数一律拒绝 */
 function assertNoArgs(args: unknown[], channel: string): void {
-  if (args.length > 0) throw new Error(`${channel} 不接受参数`)
+  if (args.length > 0) throw new Error(t('error.noArgsAllowed', { channel }))
 }
 
 /** 插件 ID 列表：必须是字符串数组，且每项非空 */
@@ -413,93 +420,97 @@ function isPluginIdList(value: unknown): value is string[] {
 /** 应用级设置与系统集成通道 */
 function attachAppIpc(): void {
   ipcMain.handle('fiffel:get-app-settings', (event, ...args: unknown[]) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:get-app-settings')
     return requireAppSettings()
   })
 
-  ipcMain.handle('fiffel:update-app-settings', (event, patch: unknown) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+  ipcMain.handle('fiffel:update-app-settings', async (event, patch: unknown) => {
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     requireAppSettings()
-    return updateAppSettings(patch)
+    const previousLocale = getAppSettings().locale
+    const updated = await updateAppSettings(patch)
+    // 语言变化后立即重建托盘菜单，无需重启应用
+    if (updated.locale !== previousLocale) refreshTray()
+    return updated
   })
 
   ipcMain.handle('fiffel:get-login-item', (event, ...args: unknown[]) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:get-login-item')
     return readLoginItem()
   })
 
   ipcMain.handle('fiffel:set-login-item', (event, openAtLogin: unknown) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
-    if (typeof openAtLogin !== 'boolean') throw new Error('开机自启参数必须是布尔值')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
+    if (typeof openAtLogin !== 'boolean') throw new Error(t('error.invalidLoginItem'))
     return writeLoginItem(openAtLogin)
   })
 
   ipcMain.handle('fiffel:restart-app', (event, ...args: unknown[]) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:restart-app')
     restartApp()
   })
 
   ipcMain.handle('fiffel:open-user-data', async (event, ...args: unknown[]) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:open-user-data')
     // 不接受路径参数，只打开应用自己的用户数据目录
     const message = await shell.openPath(app.getPath('userData'))
-    if (message) throw new Error(`打开用户数据目录失败: ${message}`)
+    if (message) throw new Error(t('error.openUserDataFailed', { message }))
   })
 
   ipcMain.handle('fiffel:storage-usage', (event, ...args: unknown[]) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:storage-usage')
     return measureStorageUsage()
   })
 
   ipcMain.handle('fiffel:app-info', (event, ...args: unknown[]) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:app-info')
     return readAppInfo()
   })
 
   ipcMain.handle('fiffel:update-state', (event, ...args: unknown[]) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:update-state')
     return getUpdateState()
   })
 
   ipcMain.handle('fiffel:check-update', (event, ...args: unknown[]) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:check-update')
     return checkForUpdate()
   })
 
   ipcMain.handle('fiffel:start-update', (event, ...args: unknown[]) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:start-update')
     return startUpdate()
   })
 
   ipcMain.handle('fiffel:data-export', (event, pluginIds: unknown) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
-    if (!isPluginIdList(pluginIds)) throw new Error('插件 ID 列表必须是字符串数组，且元素不能为空')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
+    if (!isPluginIdList(pluginIds)) throw new Error(t('error.invalidPluginIdList'))
     return exportDataBundle(pluginIds)
   })
 
   ipcMain.handle('fiffel:data-import-preview', (event, ...args: unknown[]) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:data-import-preview')
     return previewDataImport()
   })
 
   ipcMain.handle('fiffel:data-import-apply', (event, payload: unknown) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-      throw new Error('导入参数必须是对象')
+      throw new Error(t('error.importPayloadNotObject'))
     }
     const { filePath, pluginIds } = payload as { filePath?: unknown; pluginIds?: unknown }
-    if (typeof filePath !== 'string' || !filePath) throw new Error('数据包路径必须是非空字符串')
-    if (!isPluginIdList(pluginIds)) throw new Error('插件 ID 列表必须是字符串数组，且元素不能为空')
+    if (typeof filePath !== 'string' || !filePath) throw new Error(t('error.invalidBundlePath'))
+    if (!isPluginIdList(pluginIds)) throw new Error(t('error.invalidPluginIdList'))
     return applyDataImport(filePath, pluginIds)
   })
 }

@@ -19,5 +19,22 @@
     "import": "portableImport",
     "description": "导出与恢复应用列表、分组与应用存储数据，不含本机文件路径"
   },
-  "permissions": ["storage", "fs:own", "fs:any", "dialog", "protocol"]
+  "permissions": ["storage", "fs:own", "fs:any", "dialog", "protocol"],
+  "i18n": {
+    "zh-TW": {
+      "name": "HTML Hub",
+      "description": "為沒有後端的 HTML 頁面提供本機儲存與執行面板",
+      "portabilityDescription": "匯出與還原應用程式清單、分組與應用程式儲存資料，不含本機檔案路徑"
+    },
+    "en": {
+      "name": "HTML Hub",
+      "description": "Local storage and a run panel for HTML pages without a backend",
+      "portabilityDescription": "Export and restore the app list, groups and app storage data, excluding local file paths"
+    },
+    "fr": {
+      "name": "HTML Hub",
+      "description": "Stockage local et panneau d'exécution pour les pages HTML sans backend",
+      "portabilityDescription": "Exporte et restaure la liste des applications, les groupes et les données de stockage des applications, sans les chemins de fichiers locaux"
+    }
+  }
 }

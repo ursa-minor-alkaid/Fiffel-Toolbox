@@ -8,5 +8,19 @@
   },
   "permissions": [],
   "windowBg": "#030805",
-  "swatch": ["#030805", "#7dffb0", "#ffdf6e"]
+  "swatch": ["#030805", "#7dffb0", "#ffdf6e"],
+  "i18n": {
+    "zh-TW": {
+      "name": "終端機綠",
+      "description": "CRT 終端機 · 磷光單色 · 無陰影"
+    },
+    "en": {
+      "name": "Terminal Green",
+      "description": "CRT terminal · phosphor monochrome · no shadows"
+    },
+    "fr": {
+      "name": "Vert terminal",
+      "description": "Terminal CRT · monochrome phosphorescent · sans ombre"
+    }
+  }
 }

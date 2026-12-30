@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.5" src="https://img.shields.io/badge/version-0.3.5-3fb950">
+  <img alt="version 0.3.6" src="https://img.shields.io/badge/version-0.3.6-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="8 skins" src="https://img.shields.io/badge/skins-8-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -14,7 +14,7 @@ Boîte à outils de bureau personnelle locale, construite avec Electron, React e
 
 <p align="center"><img src="assets/fiffel-overview-en.svg" alt="Fiffel en un coup d'œil : enveloppe, cinq greffons et huit thèmes" width="960"></p>
 
-Philosophie et maintenance (en chinois) : [项目思想](项目思想.md) · [开发指南](开发指南.md) · [皮肤插件开发指南](皮肤插件开发指南.md) · [接口配置](接口配置.md) · [决策记录](决策记录.md) · [CHANGELOG](CHANGELOG.md) · [ROADMAP](ROADMAP.md)
+Philosophie et maintenance (en chinois) : [项目思想](项目思想.md) · [开发指南](开发指南.md) · [工具插件开发规范](工具插件开发规范.md) · [皮肤插件开发指南](皮肤插件开发指南.md) · [接口配置](接口配置.md) · [决策记录](决策记录.md) · [CHANGELOG](CHANGELOG.md) · [ROADMAP](ROADMAP.md)
 
 ## Composants
 
@@ -52,7 +52,7 @@ Les thèmes sont aussi des greffons, avec `kind: "skin"`. Chacun réside dans `p
 - **SDK et isolation** : les greffons importent uniquement `@fiffel/sdk/main`, `@fiffel/sdk/renderer`, `@fiffel/sdk/theme` et `@fiffel/sdk/paths`. Le rendu associe ces modules et React via une import map vers `fiffel-plugin://__sdk__/*`, afin que l'enveloppe et tous les greffons partagent une seule instance de React et du SDK. Les styles des greffons sont limités à `[data-plugin='<id>']` à la construction et n'utilisent que les variables et classes partagées.
 - **Moteur de thèmes** : les greffons de thème déclarent `kind: "skin"`, conservent les sélecteurs `[data-skin='<id>']` et doivent définir toutes les variables de `THEME_VARS` et `SKIN_REQUIRED_VARS` dans le bloc racine du thème (`[data-skin='<id>']` ou `html[data-skin='<id>']`). Le script de démarrage du premier affichage est généré par `scripts/build-skin-boot.mjs` à partir des manifestes.
 - **Stockage local** : les données des greffons résident dans `userData/plugin-data/<id>/` ; le stockage clé-valeur utilise des écritures sérialisées et atomiques, et les fichiers corrompus sont sauvegardés avant l'arrêt des lectures et écritures. Les anciennes données sont copiées dans `lifecycle.onActivate` sans supprimer les originaux, puis marquées par `.legacy-migrated`. Les secrets sont chiffrés via `safeStorage` sous l'espace de noms `enc:v1:<id>:`.
-- **Réglages** : les réglages en pages remplacent la zone principale et couvrent Apparence (thème, densité, mouvement réduit, état de la barre latérale au démarrage), Général (démarrage à la connexion, comportement de fermeture, redémarrage), Greffons (greffons d'outils avec activer, désactiver, recharger, désinstaller les greffons utilisateur et panneaux de réglages fournis par les greffons, et greffons de thème classés par clair, sombre et style), Données (dossier de données, espace utilisé, et import/export global avec sélection par greffon et sauvegarde automatique avant écrasement) et À propos (versions, environnements, licence, et vérification, téléchargement et installation des mises à jour).
+- **Réglages** : les réglages en pages remplacent la zone principale et couvrent Apparence (thème, mouvement réduit, état de la barre latérale au démarrage, densité, taille de police en petit, moyen et grand), Général (démarrage à la connexion, comportement de fermeture, langue en chinois simplifié, chinois traditionnel, anglais et français, redémarrage), Greffons (greffons d'outils avec activer, désactiver, recharger, désinstaller les greffons utilisateur et panneaux de réglages fournis par les greffons, et greffons de thème classés par clair, sombre et style), Données (dossier de données, espace utilisé, et import/export global avec sélection par greffon et sauvegarde automatique avant écrasement) et À propos (versions, environnements, licence, et vérification, téléchargement et installation des mises à jour). Le changement de langue prend effet immédiatement et reconstruit le menu du bac système ; les noms et descriptions des greffons et des thèmes suivent la langue de l'hôte lorsque le manifeste fournit des traductions `i18n`, tandis que les textes internes des greffons restent en chinois simplifié.
 
 ## Arborescence
 
@@ -113,6 +113,7 @@ Fiffel/
 │   ├── 开发指南.md
 │   ├── 接口配置.md
 │   ├── 决策记录.md
+│   ├── 工具插件开发规范.md
 │   ├── 皮肤插件开发指南.md
 │   ├── 设计/                 # documents de conception historiques pour Ledger et Inbox Manager
 │   └── assets/               # images des README

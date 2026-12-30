@@ -2,6 +2,7 @@ import { app, BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { ProgressInfo, UpdateInfo } from 'electron-updater'
 import type { UpdateState } from '../shared/types'
+import { t } from './i18n'
 
 /** 更新检查、下载与自动安装的状态机，供关于页通过 IPC 读取与订阅 */
 
@@ -45,7 +46,7 @@ function errorMessage(error: unknown): string {
   const raw = error instanceof Error && error.message ? error.message : String(error)
   console.error('更新失败', error)
   if (/latest\.yml/i.test(raw) && /404/.test(raw)) {
-    return '当前最新发布版本缺少更新描述文件（latest.yml），暂时无法在线更新，请等待新版本发布后重试。'
+    return t('update.missingLatestYml')
   }
   let text = raw
   const headerIndex = text.search(/\nHeaders:|\sHeaders:\s*\{/)
@@ -56,7 +57,7 @@ function errorMessage(error: unknown): string {
     .filter((line) => line && !/^at\s/.test(line))
     .join(' ')
     .replace(/\s+/g, ' ')
-  if (!text) return '更新过程中发生未知错误'
+  if (!text) return t('update.unknownError')
   return text.length > 260 ? `${text.slice(0, 260)}…` : text
 }
 
@@ -103,7 +104,7 @@ export function initUpdater(): void {
     state = {
       ...DEFAULT_STATE,
       phase: 'unsupported',
-      error: '当前平台暂不支持自动更新'
+      error: t('update.unsupportedPlatform')
     }
     return
   }
@@ -214,7 +215,7 @@ export async function checkForUpdate(): Promise<UpdateState> {
   try {
     const result = await autoUpdater.checkForUpdates()
     if (!result && state.phase === 'checking') {
-      setState({ phase: 'error', error: '更新服务不可用', failedAt: 'check' })
+      setState({ phase: 'error', error: t('update.serviceUnavailable'), failedAt: 'check' })
     }
   } catch (error) {
     if (state.phase === 'checking') {

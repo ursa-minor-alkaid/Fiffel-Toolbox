@@ -1,4 +1,5 @@
 import { safeStorage } from 'electron'
+import { t } from './i18n'
 
 const PREFIX = 'enc:v1:'
 
@@ -33,7 +34,7 @@ export function createSecrets(pluginId: string): Secrets {
       if (!plain) return ''
       // 加密不可用时拒绝保存：静默降级会把密钥以可逆 base64 写进磁盘
       if (!safeStorage.isEncryptionAvailable()) {
-        throw new SecretError('系统加密不可用，已拒绝保存密钥，请勿在当前环境存放 API Key')
+        throw new SecretError(t('error.secretsUnavailable'))
       }
       return PREFIX + pluginPrefix + safeStorage.encryptString(plain).toString('base64')
     },
@@ -50,7 +51,7 @@ export function createSecrets(pluginId: string): Secrets {
         // 兼容历史降级数据：旧版本在加密不可用时写过明文 base64
         return Buffer.from(rest.slice('plain:'.length), 'base64').toString('utf-8')
       } else if (rest.includes(':')) {
-        throw new SecretError(`密文属于其它插件，拒绝用插件 ${pluginId} 解密`)
+        throw new SecretError(t('error.secretOtherPlugin', { id: pluginId }))
       } else {
         // 兼容无插件前缀的旧密文
         body = rest
@@ -60,7 +61,7 @@ export function createSecrets(pluginId: string): Secrets {
         return safeStorage.decryptString(Buffer.from(body, 'base64'))
       } catch {
         // 静默返回空串会让调用方把空值写回，覆盖仍然完好的密文
-        throw new SecretError('密钥解密失败，密文已原样保留，未做任何修改')
+        throw new SecretError(t('error.secretDecryptFailed'))
       }
     }
   }

@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { StoreCorruptError } from './store'
+import { t } from './i18n'
 import type { FileStat, PluginContext, PluginPermission } from '../shared/types'
 
 /** 插件数据目录固定为 userData/plugin-data/<id>/，由框架创建与拥有 */
@@ -12,7 +13,7 @@ export function pluginDataDir(pluginId: string): string {
 /** 存储键不能带路径分隔符，否则会越出 plugin-data/<id>/store/ */
 function assertStoreKey(key: string): void {
   if (typeof key !== 'string' || !key || key.includes('/') || key.includes('\\') || key.includes('\0')) {
-    throw new Error(`插件存储键非法：${String(key)}`)
+    throw new Error(t('error.invalidStorageKey', { key: String(key) }))
   }
 }
 
@@ -59,7 +60,11 @@ export class PluginStore {
       }
       // 被占用、权限不足等瞬时错误同样不能回退，否则一次抖动就会清空数据
       throw new Error(
-        `插件 ${this.pluginId} 读取存储 ${key} 失败（${code ?? '未知错误'}），已停止读写以避免覆盖数据`
+        t('error.pluginStoreReadFailed', {
+          id: this.pluginId,
+          key,
+          code: code ?? t('error.unknownCode')
+        })
       )
     }
 
@@ -79,7 +84,7 @@ export class PluginStore {
       throw new StoreCorruptError(
         `${this.pluginId}/${key}`,
         saved,
-        err instanceof Error ? err.message : 'JSON 解析失败'
+        err instanceof Error ? err.message : t('error.jsonParseFailed')
       )
     }
   }
@@ -125,16 +130,18 @@ function isWithin(base: string, target: string): boolean {
 
 /** 将相对路径解析到限定目录内；解析后越界（..、绝对路径、跨盘符）直接抛错 */
 function resolveInside(base: string, rel: string, label: string): string {
-  if (typeof rel !== 'string') throw new Error(`${label} 必须是相对路径字符串`)
-  if (path.isAbsolute(rel)) throw new Error(`${label} 必须为相对路径：${rel}`)
+  if (typeof rel !== 'string') throw new Error(t('fs.mustBeString', { label }))
+  if (path.isAbsolute(rel)) throw new Error(t('fs.mustBeRelative', { label, path: rel }))
   const resolved = path.resolve(base, rel)
-  if (!isWithin(base, resolved)) throw new Error(`${label} 越出允许的目录：${rel}`)
+  if (!isWithin(base, resolved)) {
+    throw new Error(t('fs.outsideAllowedDir', { label, path: rel }))
+  }
   return resolved
 }
 
 function resolveAbsolute(target: string, label: string): string {
   if (typeof target !== 'string' || !path.isAbsolute(target)) {
-    throw new Error(`${label} 必须为绝对路径：${String(target)}`)
+    throw new Error(t('fs.mustBeAbsolute', { label, path: String(target) }))
   }
   return target
 }
@@ -170,12 +177,13 @@ export type PermissionCheck = (permission: PluginPermission, capability: string)
 export function createPluginFs(pluginId: string, assertPermission: PermissionCheck): PluginContext['fs'] {
   const dataRoot = pluginDataDir(pluginId)
   const userRoot = app.getPath('userData')
-  const relLabel = `插件 ${pluginId} 的相对路径`
-  const absLabel = `插件 ${pluginId} 的绝对路径`
-  const legacyLabel = `插件 ${pluginId} 的 legacy 路径`
+  // 标签在每次调用时按当前语言生成，语言切换后报错文案随之更新
+  const relLabel = (): string => t('fs.labelRelative', { id: pluginId })
+  const absLabel = (): string => t('fs.labelAbsolute', { id: pluginId })
+  const legacyLabel = (): string => t('fs.labelLegacy', { id: pluginId })
 
-  const dataPath = (rel: string): string => resolveInside(dataRoot, rel, relLabel)
-  const legacyPath = (rel: string): string => resolveInside(userRoot, rel, legacyLabel)
+  const dataPath = (rel: string): string => resolveInside(dataRoot, rel, relLabel())
+  const legacyPath = (rel: string): string => resolveInside(userRoot, rel, legacyLabel())
 
   return {
     readText: async (rel) => {
@@ -195,7 +203,11 @@ export function createPluginFs(pluginId: string, assertPermission: PermissionChe
         return JSON.parse(raw) as T
       } catch (err) {
         throw new Error(
-          `插件 ${pluginId} 解析 JSON 失败（${rel}）：${err instanceof Error ? err.message : '格式错误'}`
+          t('error.pluginJsonParseFailed', {
+            id: pluginId,
+            path: rel,
+            reason: err instanceof Error ? err.message : t('error.formatError')
+          })
         )
       }
     },
@@ -223,7 +235,7 @@ export function createPluginFs(pluginId: string, assertPermission: PermissionChe
     remove: async (rel) => {
       assertPermission('fs:own', 'fs.remove')
       const target = dataPath(rel)
-      if (target === dataRoot) throw new Error(`插件 ${pluginId} 不允许删除自己的数据根目录`)
+      if (target === dataRoot) throw new Error(t('error.cannotRemoveDataRoot', { id: pluginId }))
       await fs.rm(target, { recursive: true, force: true })
     },
 
@@ -232,7 +244,7 @@ export function createPluginFs(pluginId: string, assertPermission: PermissionChe
       const source = dataPath(from)
       const target = dataPath(to)
       if (source === dataRoot || target === dataRoot) {
-        throw new Error(`插件 ${pluginId} 不允许重命名自己的数据根目录`)
+        throw new Error(t('error.cannotRenameDataRoot', { id: pluginId }))
       }
       await fs.rename(source, target)
     },
@@ -263,17 +275,17 @@ export function createPluginFs(pluginId: string, assertPermission: PermissionChe
 
     readTextAt: async (abs) => {
       assertPermission('fs:any', 'fs.readTextAt')
-      return fs.readFile(resolveAbsolute(abs, absLabel), 'utf-8')
+      return fs.readFile(resolveAbsolute(abs, absLabel()), 'utf-8')
     },
 
     writeTextAt: async (abs, text) => {
       assertPermission('fs:any', 'fs.writeTextAt')
-      await fs.writeFile(resolveAbsolute(abs, absLabel), text, 'utf-8')
+      await fs.writeFile(resolveAbsolute(abs, absLabel()), text, 'utf-8')
     },
 
     readBytesAt: async (abs) => {
       assertPermission('fs:any', 'fs.readBytesAt')
-      const buffer = await fs.readFile(resolveAbsolute(abs, absLabel))
+      const buffer = await fs.readFile(resolveAbsolute(abs, absLabel()))
       const bytes = new Uint8Array(buffer.byteLength)
       bytes.set(buffer)
       return bytes
@@ -281,37 +293,37 @@ export function createPluginFs(pluginId: string, assertPermission: PermissionChe
 
     writeBytesAt: async (abs, bytes) => {
       assertPermission('fs:any', 'fs.writeBytesAt')
-      await fs.writeFile(resolveAbsolute(abs, absLabel), bytes)
+      await fs.writeFile(resolveAbsolute(abs, absLabel()), bytes)
     },
 
     listAt: async (abs) => {
       assertPermission('fs:any', 'fs.listAt')
-      return fs.readdir(resolveAbsolute(abs, absLabel))
+      return fs.readdir(resolveAbsolute(abs, absLabel()))
     },
 
     statAt: async (abs) => {
       assertPermission('fs:any', 'fs.statAt')
-      return toFileStat(resolveAbsolute(abs, absLabel))
+      return toFileStat(resolveAbsolute(abs, absLabel()))
     },
 
     mkdirAt: async (abs) => {
       assertPermission('fs:any', 'fs.mkdirAt')
-      await fs.mkdir(resolveAbsolute(abs, absLabel), { recursive: true })
+      await fs.mkdir(resolveAbsolute(abs, absLabel()), { recursive: true })
     },
 
     removeAt: async (abs) => {
       assertPermission('fs:any', 'fs.removeAt')
-      await fs.rm(resolveAbsolute(abs, absLabel), { recursive: true, force: true })
+      await fs.rm(resolveAbsolute(abs, absLabel()), { recursive: true, force: true })
     },
 
     renameAt: async (from, to) => {
       assertPermission('fs:any', 'fs.renameAt')
-      await fs.rename(resolveAbsolute(from, absLabel), resolveAbsolute(to, absLabel))
+      await fs.rename(resolveAbsolute(from, absLabel()), resolveAbsolute(to, absLabel()))
     },
 
     copyAt: async (from, to) => {
       assertPermission('fs:any', 'fs.copyAt')
-      await fs.copyFile(resolveAbsolute(from, absLabel), resolveAbsolute(to, absLabel))
+      await fs.copyFile(resolveAbsolute(from, absLabel()), resolveAbsolute(to, absLabel()))
     },
 
     readLegacy: async (relToUserData) => {

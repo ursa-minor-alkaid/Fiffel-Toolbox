@@ -9,14 +9,19 @@ export type SidebarLaunch = 'remember' | 'expanded' | 'collapsed'
 /** 界面紧凑程度：紧凑 / 普通 / 宽松 */
 export type Density = 'compact' | 'normal' | 'loose'
 
+/** 界面字号档位：小 / 中 / 大，中档不缩放 */
+export type FontScale = 'small' | 'medium' | 'large'
+
 export const REDUCE_MOTION_KEY = 'fiffel:reduce-motion'
 export const SIDEBAR_LAUNCH_KEY = 'fiffel:sidebar-launch'
 export const HIDDEN_PLUGINS_KEY = 'fiffel:hidden-plugins'
 export const DENSITY_KEY = 'fiffel:density'
+export const FONT_SCALE_KEY = 'fiffel:font-scale'
 export const PORTABLE_PLUGINS_KEY = 'fiffel:portable-plugins'
 
 const SIDEBAR_LAUNCH_VALUES: SidebarLaunch[] = ['remember', 'expanded', 'collapsed']
 const DENSITY_VALUES: Density[] = ['compact', 'normal', 'loose']
+const FONT_SCALE_VALUES: FontScale[] = ['small', 'medium', 'large']
 
 function readRaw(key: string): string | null {
   try {
@@ -74,6 +79,17 @@ export function readDensity(): Density {
 export function setDensity(value: Density): void {
   writeRaw(DENSITY_KEY, value)
   document.documentElement.dataset.density = value
+}
+
+export function readFontScale(): FontScale {
+  const stored = readRaw(FONT_SCALE_KEY)
+  return FONT_SCALE_VALUES.includes(stored as FontScale) ? (stored as FontScale) : 'medium'
+}
+
+/** 写入偏好并同步到 html 属性，字号缩放样式读这个属性；中档不缩放 */
+export function setFontScale(value: FontScale): void {
+  writeRaw(FONT_SCALE_KEY, value)
+  document.documentElement.dataset.fontScale = value
 }
 
 export function readHiddenPlugins(): string[] {

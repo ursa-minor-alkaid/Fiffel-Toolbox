@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { CloseAction } from '../../../../shared/types'
+import { LOCALES, type CloseAction, type Locale } from '../../../../shared/types'
+import { LOCALE_LABELS, useI18n } from '../../i18n'
 import { Switch, Segmented, formatError, type SegmentedOption } from '../controls'
 
-const CLOSE_ACTION_OPTIONS: SegmentedOption<CloseAction>[] = [
-  { value: 'tray', label: '收到托盘' },
-  { value: 'quit', label: '直接退出' }
-]
-
 export default function General(): JSX.Element {
+  const { t, locale, setLocale } = useI18n()
   const [loginItem, setLoginItem] = useState(false)
   const [loginReady, setLoginReady] = useState(false)
   const [loginPending, setLoginPending] = useState(false)
@@ -18,9 +15,22 @@ export default function General(): JSX.Element {
   const [closePending, setClosePending] = useState(false)
   const [closeError, setCloseError] = useState('')
 
+  const [localeReady, setLocaleReady] = useState(false)
+  const [localePending, setLocalePending] = useState(false)
+  const [localeError, setLocaleError] = useState('')
+
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [restartPending, setRestartPending] = useState(false)
   const [restartError, setRestartError] = useState('')
+
+  const closeActionOptions: SegmentedOption<CloseAction>[] = [
+    { value: 'tray', label: t('settings.general.closeAction.tray') },
+    { value: 'quit', label: t('settings.general.closeAction.quit') }
+  ]
+  const localeOptions: SegmentedOption<Locale>[] = LOCALES.map((value) => ({
+    value,
+    label: LOCALE_LABELS[value]
+  }))
 
   // 读取系统真实的自启状态，失败时显示错误并保持禁用
   useEffect(() => {
@@ -59,6 +69,25 @@ export default function General(): JSX.Element {
       alive = false
     }
   }, [])
+
+  // 语言同样以主进程设置为准，读取失败时禁用语言行并提示
+  useEffect(() => {
+    let alive = true
+    void window.fiffel
+      .getAppSettings()
+      .then((settings) => {
+        if (!alive) return
+        setLocale(settings.locale)
+        setLocaleReady(true)
+      })
+      .catch((error: unknown) => {
+        if (!alive) return
+        setLocaleError(formatError(error))
+      })
+    return () => {
+      alive = false
+    }
+  }, [setLocale])
 
   // 重启确认框打开期间支持 Esc 关闭
   useEffect(() => {
@@ -106,6 +135,24 @@ export default function General(): JSX.Element {
       })
   }
 
+  // 语言切换以主进程返回值为准，回填后由 App 即时应用并同步 html lang
+  const changeLocale = (next: Locale): void => {
+    if (!localeReady || localePending) return
+    setLocalePending(true)
+    setLocaleError('')
+    void window.fiffel
+      .updateAppSettings({ locale: next })
+      .then((settings) => {
+        setLocale(settings.locale)
+      })
+      .catch((error: unknown) => {
+        setLocaleError(formatError(error))
+      })
+      .finally(() => {
+        setLocalePending(false)
+      })
+  }
+
   const handleRestart = (): void => {
     if (restartPending) return
     setRestartPending(true)
@@ -128,47 +175,52 @@ export default function General(): JSX.Element {
     <>
       {loginError && (
         <div className="banner" role="alert">
-          开机自启：{loginError}
+          {t('settings.general.banner.loginItem', { error: loginError })}
         </div>
       )}
       {closeError && (
         <div className="banner" role="alert">
-          关闭窗口时：{closeError}
+          {t('settings.general.banner.closeAction', { error: closeError })}
+        </div>
+      )}
+      {localeError && (
+        <div className="banner" role="alert">
+          {t('settings.general.banner.locale', { error: localeError })}
         </div>
       )}
       {restartError && (
         <div className="banner" role="alert">
-          重启应用：{restartError}
+          {t('settings.general.banner.restart', { error: restartError })}
         </div>
       )}
 
       <div className="set-group">
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">开机自启</span>
-            <span className="set-row-desc">登录系统后自动启动 Fiffel</span>
+            <span className="set-row-title">{t('settings.general.loginItem.title')}</span>
+            <span className="set-row-desc">{t('settings.general.loginItem.desc')}</span>
           </span>
           <span className="set-row-control">
             <Switch
               checked={loginItem}
               disabled={!loginReady || loginPending}
               onChange={changeLoginItem}
-              label="开机自启"
+              label={t('settings.general.loginItem.title')}
             />
           </span>
         </div>
         <span className="set-divider" aria-hidden="true" />
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">关闭窗口时</span>
-            <span className="set-row-desc">收到托盘可从托盘菜单彻底退出应用</span>
+            <span className="set-row-title">{t('settings.general.closeAction.title')}</span>
+            <span className="set-row-desc">{t('settings.general.closeAction.desc')}</span>
           </span>
           <span className="set-row-control">
             <Segmented
               value={closeAction}
-              options={CLOSE_ACTION_OPTIONS}
+              options={closeActionOptions}
               onChange={changeCloseAction}
-              ariaLabel="关闭窗口时"
+              ariaLabel={t('settings.general.closeAction.title')}
               disabled={!closeReady || closePending}
             />
           </span>
@@ -178,12 +230,30 @@ export default function General(): JSX.Element {
       <div className="set-group">
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">重启应用</span>
-            <span className="set-row-desc">重新启动 Fiffel 以应用设置</span>
+            <span className="set-row-title">{t('settings.general.language.title')}</span>
+            <span className="set-row-desc">{t('settings.general.language.desc')}</span>
+          </span>
+          <span className="set-row-control">
+            <Segmented
+              value={locale}
+              options={localeOptions}
+              onChange={changeLocale}
+              ariaLabel={t('settings.general.language.title')}
+              disabled={!localeReady || localePending}
+            />
+          </span>
+        </div>
+      </div>
+
+      <div className="set-group">
+        <div className="set-row">
+          <span className="set-row-text">
+            <span className="set-row-title">{t('settings.general.restart.title')}</span>
+            <span className="set-row-desc">{t('settings.general.restart.desc')}</span>
           </span>
           <span className="set-row-control">
             <button type="button" className="ghost" onClick={() => setConfirmOpen(true)}>
-              重启…
+              {t('settings.general.restart.button')}
             </button>
           </span>
         </div>
@@ -203,12 +273,12 @@ export default function General(): JSX.Element {
             aria-labelledby="settings-restart-title"
           >
             <div className="modal-title" id="settings-restart-title">
-              重启应用
+              {t('settings.general.restart.title')}
             </div>
-            <p className="set-note">确定要立即重启 Fiffel 吗？未保存的更改可能会丢失。</p>
+            <p className="set-note">{t('settings.general.restart.confirmMessage')}</p>
             <div className="set-modal-actions">
               <button type="button" className="ghost" autoFocus onClick={() => setConfirmOpen(false)}>
-                取消
+                {t('settings.common.cancel')}
               </button>
               <button
                 type="button"
@@ -216,7 +286,7 @@ export default function General(): JSX.Element {
                 disabled={restartPending}
                 onClick={handleRestart}
               >
-                确认重启
+                {t('settings.general.restart.confirm')}
               </button>
             </div>
           </div>

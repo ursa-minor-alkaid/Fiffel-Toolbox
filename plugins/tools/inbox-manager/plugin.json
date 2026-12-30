@@ -4,5 +4,19 @@
   "icon": "inbox",
   "description": "搜索本机所有名为 inbox 的文件夹，支持按内置规则排除系统与依赖目录，并把列表导出为 Markdown",
   "version": "0.2.0",
-  "permissions": ["storage", "fs:any", "exec", "dialog"]
+  "permissions": ["storage", "fs:any", "exec", "dialog"],
+  "i18n": {
+    "zh-TW": {
+      "name": "Inbox 管理",
+      "description": "搜尋本機所有名為 inbox 的資料夾，支援依內建規則排除系統與相依性目錄，並將清單匯出為 Markdown"
+    },
+    "en": {
+      "name": "Inbox Manager",
+      "description": "Search every folder named inbox on this machine, exclude system and dependency folders with built-in rules, and export the list as Markdown"
+    },
+    "fr": {
+      "name": "Gestion d'Inbox",
+      "description": "Recherche tous les dossiers nommés inbox sur la machine, exclut les dossiers système et de dépendances selon des règles intégrées et exporte la liste au format Markdown"
+    }
+  }
 }

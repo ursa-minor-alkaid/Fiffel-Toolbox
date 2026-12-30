@@ -45,6 +45,9 @@
         var density = localStorage.getItem('fiffel:density')
         document.documentElement.dataset.density =
           density === 'compact' || density === 'loose' ? density : 'normal'
+        var fontScale = localStorage.getItem('fiffel:font-scale')
+        document.documentElement.dataset.fontScale =
+          fontScale === 'small' || fontScale === 'large' ? fontScale : 'medium'
       } catch (e) {}
     </script>
     <style>

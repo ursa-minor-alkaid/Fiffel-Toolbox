@@ -1,4 +1,5 @@
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { useI18n } from './i18n'
 
 /** 标题栏与侧栏顶部共用的双击最大化：窗口按钮与折叠按钮不触发 */
 export function toggleMaximize(event: ReactMouseEvent<HTMLElement>): void {
@@ -12,6 +13,7 @@ interface TitleBarProps {
 
 /** 自绘标题栏，替代系统边框，使皮肤可以覆盖整窗 */
 export default function TitleBar({ title }: TitleBarProps): JSX.Element {
+  const { t } = useI18n()
   const [maximized, setMaximized] = useState(false)
 
   useEffect(() => {
@@ -36,8 +38,8 @@ export default function TitleBar({ title }: TitleBarProps): JSX.Element {
         <button
           type="button"
           className="titlebar-btn"
-          title="最小化"
-          aria-label="最小化"
+          title={t('titlebar.minimize')}
+          aria-label={t('titlebar.minimize')}
           onClick={() => void window.fiffel.windowAction('minimize')}
         >
           <span className="titlebar-glyph minimize" />
@@ -45,8 +47,8 @@ export default function TitleBar({ title }: TitleBarProps): JSX.Element {
         <button
           type="button"
           className="titlebar-btn"
-          title={maximized ? '还原' : '最大化'}
-          aria-label={maximized ? '还原' : '最大化'}
+          title={maximized ? t('titlebar.restore') : t('titlebar.maximize')}
+          aria-label={maximized ? t('titlebar.restore') : t('titlebar.maximize')}
           onClick={() => void window.fiffel.windowAction('maximize')}
         >
           <span className={`titlebar-glyph ${maximized ? 'restore' : 'maximize'}`} />
@@ -54,8 +56,8 @@ export default function TitleBar({ title }: TitleBarProps): JSX.Element {
         <button
           type="button"
           className="titlebar-btn close"
-          title="关闭"
-          aria-label="关闭"
+          title={t('titlebar.close')}
+          aria-label={t('titlebar.close')}
           onClick={() => void window.fiffel.windowAction('close')}
         >
           <span className="titlebar-glyph close" />

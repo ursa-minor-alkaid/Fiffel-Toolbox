@@ -9,6 +9,7 @@ import { decodeOutput } from './text-decode'
 import { PluginProcess } from './plugin-process'
 import type { ProtocolRequestPayload } from './plugin-process'
 import { attachPluginProtocolScheme, detachPluginProtocolScheme } from './plugin-protocol-bridge'
+import { t } from './i18n'
 import type {
   Capability,
   FsCapability,
@@ -190,25 +191,25 @@ function isValidEntry(entry: unknown): entry is PluginEntry {
 }
 
 function assertManifest(manifest: PluginManifest | undefined, expectedId?: string): PluginManifest {
-  if (!manifest || typeof manifest !== 'object') throw new Error('插件缺少 manifest')
+  if (!manifest || typeof manifest !== 'object') throw new Error(t('error.pluginMissingManifest'))
   const id = manifest.id
   if (typeof id !== 'string' || !PLUGIN_ID_PATTERN.test(id)) {
-    throw new Error(`插件 id 非法（只允许小写字母、数字与连字符，且以字母或数字开头）：${String(id)}`)
+    throw new Error(t('error.pluginIdInvalid', { id: String(id) }))
   }
   if (expectedId && expectedId !== id) {
-    throw new Error(`插件 id 与目录名不一致：目录 ${expectedId}，manifest ${id}`)
+    throw new Error(t('error.pluginIdDirMismatch', { dir: expectedId, id }))
   }
   if (typeof manifest.name !== 'string' || !manifest.name) {
-    throw new Error(`插件 ${id} 缺少 manifest.name`)
+    throw new Error(t('error.pluginMissingName', { id }))
   }
   if (manifest.icon !== undefined && !isValidIcon(manifest.icon)) {
-    throw new Error(`插件 ${id} 的 manifest.icon 非法：必须是非空字符串或合法图标对象`)
+    throw new Error(t('error.pluginInvalidIcon', { id }))
   }
   if (manifest.kind !== undefined && manifest.kind !== 'tool' && manifest.kind !== 'skin') {
-    throw new Error(`插件 ${id} 的 manifest.kind 只能是 tool 或 skin`)
+    throw new Error(t('error.pluginInvalidKind', { id }))
   }
   if (manifest.entry !== undefined && !isValidEntry(manifest.entry)) {
-    throw new Error(`插件 ${id} 的 manifest.entry 必须包含非空字符串 main 与 view`)
+    throw new Error(t('error.pluginInvalidEntry', { id }))
   }
   if (
     manifest.settings !== undefined &&
@@ -219,20 +220,20 @@ function assertManifest(manifest: PluginManifest | undefined, expectedId?: strin
       typeof manifest.settings.export !== 'string' ||
       !manifest.settings.export)
   ) {
-    throw new Error(`插件 ${id} 的 manifest.settings 必须包含非空 title 与 export`)
+    throw new Error(t('error.pluginInvalidSettings', { id }))
   }
   if (manifest.protocols !== undefined) {
     if (!Array.isArray(manifest.protocols)) {
-      throw new Error(`插件 ${id} 的 manifest.protocols 必须是数组`)
+      throw new Error(t('error.pluginProtocolsNotArray', { id }))
     }
     for (const item of manifest.protocols) {
       if (!item || typeof item.scheme !== 'string' || !item.scheme) {
-        throw new Error(`插件 ${id} 的 manifest.protocols 每一项都必须有非空 scheme`)
+        throw new Error(t('error.pluginProtocolSchemeMissing', { id }))
       }
     }
   }
   if (!Array.isArray(manifest.permissions)) {
-    throw new Error(`插件 ${id} 缺少 manifest.permissions（必须是数组）`)
+    throw new Error(t('error.pluginMissingPermissions', { id }))
   }
   {
     const declaredPermissions = manifest.permissions
@@ -241,11 +242,11 @@ function assertManifest(manifest: PluginManifest | undefined, expectedId?: strin
         typeof permission !== 'string' ||
         !KNOWN_PERMISSIONS.includes(permission as PluginPermission)
       ) {
-        throw new Error(`插件 ${id} 的 manifest.permissions 含未知权限：${String(permission)}`)
+        throw new Error(t('error.pluginUnknownPermission', { id, permission: String(permission) }))
       }
     }
     if ((manifest.protocols?.length ?? 0) > 0 && !declaredPermissions.includes('protocol')) {
-      throw new Error(`插件 ${id} 声明了 manifest.protocols，但 manifest.permissions 缺少 protocol`)
+      throw new Error(t('error.pluginMissingProtocolPermission', { id }))
     }
   }
   return manifest
@@ -264,44 +265,48 @@ function verifyReadyPayload(
   lifecycleHooks: Set<LifecycleHook>
 } {
   if (!payload || typeof payload !== 'object') {
-    throw new Error(`插件 ${manifest.id} 握手数据无效`)
+    throw new Error(t('error.pluginInvalidHandshake', { id: manifest.id }))
   }
   const { handlerNames, protocolSchemes, lifecycleHooks } = payload
   if (
     !Array.isArray(handlerNames) ||
     handlerNames.some((name) => typeof name !== 'string' || !name)
   ) {
-    throw new Error(`插件 ${manifest.id} 回传的 handlerNames 无效`)
+    throw new Error(t('error.pluginInvalidHandlerNames', { id: manifest.id }))
   }
   const handlers = new Set(handlerNames)
   if (handlers.size !== handlerNames.length) {
-    throw new Error(`插件 ${manifest.id} 回传的 handlerNames 含重复项`)
+    throw new Error(t('error.pluginDuplicateHandlerNames', { id: manifest.id }))
   }
   if (
     !Array.isArray(protocolSchemes) ||
     protocolSchemes.some((scheme) => typeof scheme !== 'string' || !scheme)
   ) {
-    throw new Error(`插件 ${manifest.id} 回传的 protocolSchemes 无效`)
+    throw new Error(t('error.pluginInvalidProtocolSchemes', { id: manifest.id }))
   }
   const declaredSchemes = new Set((manifest.protocols ?? []).map((item) => item.scheme))
   for (const scheme of protocolSchemes) {
     if (!declaredSchemes.has(scheme)) {
-      throw new Error(`插件 ${manifest.id} 的协议处理器 ${scheme} 未在 manifest.protocols 中声明`)
+      throw new Error(t('error.pluginUndeclaredProtocol', { id: manifest.id, scheme }))
     }
   }
   if (
     !Array.isArray(lifecycleHooks) ||
     lifecycleHooks.some((hook) => !LIFECYCLE_HOOKS.includes(hook))
   ) {
-    throw new Error(`插件 ${manifest.id} 回传的 lifecycleHooks 无效`)
+    throw new Error(t('error.pluginInvalidLifecycleHooks', { id: manifest.id }))
   }
   const portability = manifest.portability
   if (portability) {
     if (!handlers.has(portability.export)) {
-      throw new Error(`插件 ${manifest.id} 声明的导出处理器 ${portability.export} 不存在`)
+      throw new Error(
+        t('error.pluginMissingExportHandler', { id: manifest.id, handler: portability.export })
+      )
     }
     if (portability.import && !handlers.has(portability.import)) {
-      throw new Error(`插件 ${manifest.id} 声明的导入处理器 ${portability.import} 不存在`)
+      throw new Error(
+        t('error.pluginMissingImportHandler', { id: manifest.id, handler: portability.import })
+      )
     }
   }
   return {
@@ -316,13 +321,15 @@ function createCapabilityRuntime(pluginId: string, manifest: PluginManifest): Ca
   const assertPermission = (permission: PluginPermission, capability: string): void => {
     const declared = manifest.permissions
     if (!declared) {
-      throw new Error(`插件 ${pluginId} 未声明 manifest.permissions，拒绝调用 ${capability}`)
+      throw new Error(t('error.pluginPermissionUndefined', { id: pluginId, capability }))
     }
     // fs:any 覆盖 fs:own：能读写任意路径的插件自然可以读写自己的数据目录与历史数据
     const covered =
       declared.includes(permission) || (permission === 'fs:own' && declared.includes('fs:any'))
     if (!covered) {
-      throw new Error(`插件 ${pluginId} 未声明权限 ${permission}，拒绝调用 ${capability}`)
+      throw new Error(
+        t('error.pluginPermissionDenied', { id: pluginId, permission, capability })
+      )
     }
   }
 
@@ -352,7 +359,7 @@ function createCapabilityRuntime(pluginId: string, manifest: PluginManifest): Ca
       key.includes('\\') ||
       key.includes('\0')
     ) {
-      throw new Error(`插件存储键非法：${String(key)}`)
+      throw new Error(t('error.invalidStorageKey', { key: String(key) }))
     }
     return key
   }
@@ -442,7 +449,7 @@ function createCapabilityRuntime(pluginId: string, manifest: PluginManifest): Ca
         const filters = args[2] as FileFilter[] | undefined
         const result = await dialog.showSaveDialog({
           defaultPath: path.join(app.getPath('documents'), defaultName),
-          filters: filters ?? [{ name: 'All Files', extensions: ['*'] }]
+          filters: filters ?? [{ name: t('dialog.allFiles'), extensions: ['*'] }]
         })
         if (result.canceled || !result.filePath) return null
         await fs.writeFile(result.filePath, content, 'utf-8')
@@ -453,7 +460,7 @@ function createCapabilityRuntime(pluginId: string, manifest: PluginManifest): Ca
         const filters = args[0] as FileFilter[] | undefined
         const result = await dialog.showOpenDialog({
           properties: ['openFile'],
-          filters: filters ?? [{ name: 'All Files', extensions: ['*'] }]
+          filters: filters ?? [{ name: t('dialog.allFiles'), extensions: ['*'] }]
         })
         if (result.canceled || !result.filePaths.length) return null
         return result.filePaths[0]
@@ -470,17 +477,19 @@ function createCapabilityRuntime(pluginId: string, manifest: PluginManifest): Ca
         if (typeof capability === 'string' && capability.startsWith('fs.')) {
           const method = capability.slice('fs.'.length)
           if (!FS_CAPABILITY_SET.has(method)) {
-            throw new Error(`插件 ${pluginId} 调用未知能力：${capability}`)
+            throw new Error(t('error.pluginUnknownCapability', { id: pluginId, capability }))
           }
           const target = (
             pluginFs as unknown as Record<string, (...input: unknown[]) => Promise<unknown>>
           )[method]
           if (typeof target !== 'function') {
-            throw new Error(`插件 ${pluginId} 调用未知能力：${capability}`)
+            throw new Error(t('error.pluginUnknownCapability', { id: pluginId, capability }))
           }
           return target.apply(pluginFs, args)
         }
-        throw new Error(`插件 ${pluginId} 调用未知能力：${String(capability)}`)
+        throw new Error(
+          t('error.pluginUnknownCapability', { id: pluginId, capability: String(capability) })
+        )
       }
     }
   }
@@ -523,7 +532,7 @@ export interface PluginStartEntry {
  */
 export async function startPlugin(entry: PluginStartEntry): Promise<void> {
   const pluginId = entry.id
-  if (registry.has(pluginId)) throw new Error(`插件 id 重复：${pluginId}`)
+  if (registry.has(pluginId)) throw new Error(t('error.pluginDuplicateId', { id: pluginId }))
 
   let proc: PluginProcess | null = null
   let runtimeCreated = false
@@ -746,22 +755,24 @@ export function attachProtocols(): void {
 }
 
 async function invokePlugin(pluginId: unknown, method: unknown, args: unknown): Promise<unknown> {
-  if (typeof pluginId !== 'string' || !pluginId) throw new Error('无效的插件 ID')
-  if (typeof method !== 'string' || !method) throw new Error('无效的方法名')
+  if (typeof pluginId !== 'string' || !pluginId) throw new Error(t('error.invalidPluginId'))
+  if (typeof method !== 'string' || !method) throw new Error(t('error.invalidMethodName'))
   const plugin = registry.get(pluginId)
-  if (!plugin || !plugin.process) throw new Error(`插件未加载: ${pluginId}`)
-  if (!plugin.handlerNames.has(method)) throw new Error(`插件 ${pluginId} 没有方法 ${method}`)
+  if (!plugin || !plugin.process) throw new Error(t('error.pluginNotLoaded', { id: pluginId }))
+  if (!plugin.handlerNames.has(method)) {
+    throw new Error(t('error.pluginMethodNotFound', { id: pluginId, method }))
+  }
   return plugin.process.requestInvoke(method, args)
 }
 
 export function attachIpc(): void {
   ipcMain.handle('fiffel:list-plugins', (event) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     return listPluginEntries()
   })
 
   ipcMain.handle('fiffel:invoke', async (event, pluginId: unknown, method: unknown, args: unknown) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     return invokePlugin(pluginId, method, args)
   })
 }

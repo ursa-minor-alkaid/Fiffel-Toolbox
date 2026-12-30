@@ -7,6 +7,8 @@ import type {
   PluginManifest,
   StorageEntry
 } from '../../../../shared/types'
+import { useI18n } from '../../i18n'
+import { localizeManifest } from '../../i18n/manifest'
 import { PluginIconView } from '../../plugin-icon'
 import { readPortablePlugins, writePortablePlugins } from '../../prefs'
 import { formatError, Switch } from '../controls'
@@ -23,6 +25,7 @@ export interface DataSectionProps {
 }
 
 export default function Data({ plugins }: DataSectionProps): JSX.Element {
+  const { t, locale } = useI18n()
   const [dataPath, setDataPath] = useState('')
   const [entries, setEntries] = useState<StorageEntry[] | null>(null)
   const [storageError, setStorageError] = useState('')
@@ -39,6 +42,8 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
   const [importResult, setImportResult] = useState<DataImportResult | null>(null)
   const [importError, setImportError] = useState('')
   const portableInitialized = useRef(false)
+  // 插件名列表的分隔符随语言变化：中文用顿号，其余用逗号加空格
+  const listSeparator = locale === 'zh-CN' || locale === 'zh-TW' ? '、' : ', '
 
   useEffect(() => {
     let alive = true
@@ -199,42 +204,42 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
     <>
       {storageError && (
         <div className="banner" role="alert">
-          读取存储占用失败：{storageError}
+          {t('settings.data.storageError', { error: storageError })}
         </div>
       )}
       {dirError && (
         <div className="banner" role="alert">
-          打开数据目录失败：{dirError}
+          {t('settings.data.dirError', { error: dirError })}
         </div>
       )}
 
       <div className="set-group">
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">数据目录</span>
+            <span className="set-row-title">{t('settings.data.title')}</span>
             <span className="set-path" title={dataPath}>
               {dataPath || '—'}
             </span>
           </span>
           <span className="set-row-control">
             <button type="button" className="ghost" onClick={openDataDir}>
-              打开数据目录
+              {t('settings.data.openDir')}
             </button>
           </span>
         </div>
         <span className="set-divider" aria-hidden="true" />
         <div className="set-table">
           {storageError ? null : entries === null ? (
-            <p className="set-note">正在统计存储占用…</p>
+            <p className="set-note">{t('settings.data.loading')}</p>
           ) : entries.length === 0 ? (
-            <p className="set-empty">暂无本地存储数据</p>
+            <p className="set-empty">{t('settings.data.empty')}</p>
           ) : (
             <div className="table-wrap">
-              <table aria-label="本地存储占用">
+              <table aria-label={t('settings.data.tableAria')}>
                 <thead>
                   <tr>
-                    <th scope="col">名称</th>
-                    <th scope="col">占用</th>
+                    <th scope="col">{t('settings.data.colName')}</th>
+                    <th scope="col">{t('settings.data.colSize')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -247,7 +252,7 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
                 </tbody>
                 <tfoot>
                   <tr>
-                    <td>合计</td>
+                    <td>{t('settings.data.total')}</td>
                     <td>{formatBytes(totalBytes)}</td>
                   </tr>
                 </tfoot>
@@ -255,16 +260,14 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
             </div>
           )}
         </div>
-        <p className="set-note">本地存储 · 无云同步</p>
+        <p className="set-note">{t('settings.data.localOnly')}</p>
       </div>
 
       <div className="set-group">
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">数据导入导出</span>
-            <span className="set-row-desc">
-              只导出插件数据，不含只存在于本机的文件；导入会先自动备份，再整库覆盖所选插件的数据。
-            </span>
+            <span className="set-row-title">{t('settings.data.portable.title')}</span>
+            <span className="set-row-desc">{t('settings.data.portable.desc')}</span>
           </span>
         </div>
         <div className="set-row">
@@ -275,7 +278,7 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
               disabled={exporting || enabledExportIds.length === 0}
               onClick={handleExport}
             >
-              导出所选插件数据
+              {t('settings.data.portable.export')}
             </button>
             <button
               type="button"
@@ -283,25 +286,29 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
               disabled={previewing || importing}
               onClick={handlePreviewImport}
             >
-              导入数据…
+              {t('settings.data.portable.import')}
             </button>
           </span>
         </div>
 
         {exportError && (
           <div className="banner" role="alert">
-            导出失败：{exportError}
+            {t('settings.data.exportError', { error: exportError })}
           </div>
         )}
         {exportResult && (
           <>
             <p className="set-note" role="status">
-              已导出到 {exportResult.filePath}，包含插件：
-              {exportResult.plugins.map((item) => item.name).join('、') || '无'}
+              {t('settings.data.exported', {
+                path: exportResult.filePath,
+                plugins:
+                  exportResult.plugins.map((item) => item.name).join(listSeparator) ||
+                  t('settings.data.none')
+              })}
             </p>
             {exportResult.skipped.map((item) => (
               <p className="set-note" key={`export-skip-${item.pluginId}`}>
-                已跳过 {item.name}：{item.reason}
+                {t('settings.data.skipped', { name: item.name, reason: item.reason })}
               </p>
             ))}
           </>
@@ -309,25 +316,29 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
 
         {previewError && (
           <div className="banner" role="alert">
-            读取导入文件失败：{previewError}
+            {t('settings.data.previewError', { error: previewError })}
           </div>
         )}
         {preview && (
           <>
-            <p className="set-note">导入文件：{preview.filePath}</p>
-            <p className="set-note">导出时间：{preview.exportedAt}</p>
+            <p className="set-note">
+              {t('settings.data.previewFile', { path: preview.filePath })}
+            </p>
+            <p className="set-note">
+              {t('settings.data.previewTime', { time: preview.exportedAt })}
+            </p>
             {preview.plugins.length === 0 ? (
-              <p className="set-empty">导入文件中没有插件数据</p>
+              <p className="set-empty">{t('settings.data.previewEmpty')}</p>
             ) : (
               preview.plugins.map((item) => {
                 const detail = !item.importable
-                  ? (item.reason ?? '此插件数据不可导入')
+                  ? (item.reason ?? t('settings.data.notImportable'))
                   : isPortableEnabled(item.pluginId)
-                    ? '可导入'
-                    : '插件开关未打开，不参与导入'
+                    ? t('settings.data.importable')
+                    : t('settings.data.disabled')
                 return (
                   <p className="set-note" key={`preview-${item.pluginId}`}>
-                    {item.name}：{detail}
+                    {t('settings.data.previewItem', { name: item.name, detail })}
                   </p>
                 )
               })
@@ -340,7 +351,7 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
                   disabled={importing}
                   onClick={handleCancelPreview}
                 >
-                  取消
+                  {t('settings.common.cancel')}
                 </button>
                 <button
                   type="button"
@@ -348,7 +359,7 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
                   disabled={importing || confirmImportIds.length === 0}
                   onClick={handleApplyImport}
                 >
-                  确认导入
+                  {t('settings.data.confirmImport')}
                 </button>
               </span>
             </div>
@@ -357,37 +368,45 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
 
         {importError && (
           <div className="banner" role="alert">
-            导入失败：{importError}
+            {t('settings.data.importError', { error: importError })}
           </div>
         )}
         {importResult && (
           <>
             <p className="set-note" role="status">
-              导入完成
+              {t('settings.data.importDone')}
             </p>
             {importResult.backupDir && (
-              <p className="set-note">导入前备份目录：{importResult.backupDir}</p>
+              <p className="set-note">
+                {t('settings.data.backupDir', { path: importResult.backupDir })}
+              </p>
             )}
             {importResult.results.map((item) => (
               <p className="set-note" key={`import-${item.pluginId}`}>
-                {item.name}：{item.ok ? '导入成功' : '导入失败'}
-                {item.message ? `（${item.message}）` : ''}
+                {t('settings.data.importItem', {
+                  name: item.name,
+                  status: item.ok
+                    ? t('settings.data.importOk')
+                    : t('settings.data.importFail')
+                })}
+                {item.message ? t('settings.data.importMessage', { message: item.message }) : ''}
               </p>
             ))}
           </>
         )}
         {importResult && importResult.results.some((item) => !item.ok) && (
           <div className="banner" role="alert">
-            部分插件导入失败，请查看上方结果
+            {t('settings.data.partialFail')}
           </div>
         )}
 
         <span className="set-divider" aria-hidden="true" />
         {portablePlugins.length === 0 ? (
-          <p className="set-empty">当前没有可导入导出的插件</p>
+          <p className="set-empty">{t('settings.data.noPortable')}</p>
         ) : (
           portablePlugins.map((plugin, index) => {
             const enabled = isPortableEnabled(plugin.id)
+            const text = localizeManifest(plugin, locale)
             return (
               <div key={plugin.id}>
                 {index > 0 && <span className="set-divider" aria-hidden="true" />}
@@ -401,17 +420,17 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
                           plugin.name.slice(0, 1)
                         )}
                       </span>
-                      {plugin.name}
+                      {text.name}
                     </span>
-                    {plugin.portability?.description && (
-                      <span className="set-row-desc">{plugin.portability.description}</span>
+                    {text.portabilityDescription && (
+                      <span className="set-row-desc">{text.portabilityDescription}</span>
                     )}
                   </span>
                   <span className="set-row-control">
                     <Switch
                       checked={enabled}
                       onChange={(next) => togglePortablePlugin(plugin.id, next)}
-                      label={`${plugin.name} 导入导出`}
+                      label={t('settings.data.portableSwitchAria', { name: text.name })}
                     />
                   </span>
                 </div>

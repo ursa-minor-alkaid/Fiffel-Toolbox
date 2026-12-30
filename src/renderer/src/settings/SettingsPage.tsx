@@ -1,8 +1,9 @@
 import { Boxes, Database, Info, Palette, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { PluginListEntry } from '../../../shared/types'
+import { useI18n } from '../i18n'
 import type { Skin, SkinId } from '../skins'
-import { SETTINGS_SECTIONS, type SectionId } from './categories'
+import { settingsSections, type SectionId } from './categories'
 import Appearance from './sections/Appearance'
 import General from './sections/General'
 import Plugins from './sections/Plugins'
@@ -34,13 +35,15 @@ export default function SettingsPage({
   onSkinChange,
   plugins
 }: SettingsPageProps): JSX.Element {
-  const current = SETTINGS_SECTIONS.find((item) => item.id === section) ?? SETTINGS_SECTIONS[0]
+  const { t } = useI18n()
+  const sections = settingsSections(t)
+  const current = sections.find((item) => item.id === section) ?? sections[0]
   const titleId = `settings-title-${current.id}`
 
   return (
     <div className="settings">
-      <nav className="settings-nav" aria-label="设置分类">
-        {SETTINGS_SECTIONS.map((item) => {
+      <nav className="settings-nav" aria-label={t('settings.nav.aria')}>
+        {sections.map((item) => {
           const Icon = NAV_ICONS[item.id]
           const active = item.id === current.id
           return (

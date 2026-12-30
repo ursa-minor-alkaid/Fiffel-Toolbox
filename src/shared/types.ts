@@ -41,6 +41,23 @@ export interface PluginSettingsContribution {
 
 export type PluginSource = 'builtin' | 'user'
 
+/** 界面语言：默认简体中文，可切繁体中文、英语、法语 */
+export type Locale = 'zh-CN' | 'zh-TW' | 'en' | 'fr'
+
+/** 宿主认可的语言列表，顺序即设置项展示顺序 */
+export const LOCALES: readonly Locale[] = ['zh-CN', 'zh-TW', 'en', 'fr']
+
+/** 清单里某一语言的译文；缺省字段回落到清单的 name / description */
+export interface ManifestTranslation {
+  name?: string
+  description?: string
+  /** 对应 portability.description 的译文 */
+  portabilityDescription?: string
+}
+
+/** 清单多语言译文，键为 Locale；name 与 description 仍是必填的中文基准 */
+export type ManifestTranslations = Partial<Record<Locale, ManifestTranslation>>
+
 export interface PluginManifest {
   id: string
   name: string
@@ -58,6 +75,8 @@ export interface PluginManifest {
   entry?: PluginEntry
   /** 插件贡献的设置面板 */
   settings?: PluginSettingsContribution
+  /** 名称与描述的多语言译文，仅宿主界面使用，插件内部文案不参与 */
+  i18n?: ManifestTranslations
   /** 需要在 app ready 之前以特权方式注册的自定义协议 */
   protocols?: PluginProtocol[]
   /** 可选；声明参与全局数据导入导出的处理器，未声明的插件不出现在列表里 */
@@ -195,6 +214,8 @@ export interface AppSettings {
   closeAction: CloseAction
   /** 被禁用的插件 id；禁用后不加载、不注册协议 */
   disabledPlugins: string[]
+  /** 界面语言，默认 zh-CN；托盘与原生对话框在渲染层参与前就要用到 */
+  locale: Locale
 }
 
 export interface LoginItemState {

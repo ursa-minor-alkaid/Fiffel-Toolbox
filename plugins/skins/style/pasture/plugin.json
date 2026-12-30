@@ -8,5 +8,19 @@
   },
   "permissions": [],
   "windowBg": "#f3ecdc",
-  "swatch": ["#f3ecdc", "#2f6f7e", "#c97c8c"]
+  "swatch": ["#f3ecdc", "#2f6f7e", "#c97c8c"],
+  "i18n": {
+    "zh-TW": {
+      "name": "牧場",
+      "description": "像素牧場 · 草甸青 · 暮色粉 · 插畫背景"
+    },
+    "en": {
+      "name": "Pasture",
+      "description": "Pixel pasture · meadow teal · dusk pink · illustrated backdrop"
+    },
+    "fr": {
+      "name": "Pâturage",
+      "description": "Pâturage pixel · vert prairie · rose crépuscule · illustration de fond"
+    }
+  }
 }

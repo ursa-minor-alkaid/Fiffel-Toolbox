@@ -9,5 +9,22 @@
     "export": "portableExport",
     "import": "portableImport",
     "description": "导出与恢复 API 配置，密钥不随数据迁移"
+  },
+  "i18n": {
+    "zh-TW": {
+      "name": "API 設定",
+      "description": "儲存 API 設定與金鑰，支援一鍵匯出",
+      "portabilityDescription": "匯出與還原 API 設定，金鑰不隨資料遷移"
+    },
+    "en": {
+      "name": "API Vault",
+      "description": "Store API configurations and keys, with one-click export",
+      "portabilityDescription": "Export and restore API configurations; keys are not migrated with the data"
+    },
+    "fr": {
+      "name": "Configuration d'API",
+      "description": "Conserve les configurations et les clés d'API, avec export en un clic",
+      "portabilityDescription": "Exporte et restaure les configurations d'API, les clés ne migrant pas avec les données"
+    }
   }
 }

@@ -1,3 +1,4 @@
+import type { MessageKey, Translate } from '../i18n'
 import type { SkinId } from '../skins'
 
 export type SkinCategoryId = 'light' | 'dark' | 'style'
@@ -8,11 +9,31 @@ export interface SkinCategory {
   description: string
 }
 
-export const SKIN_CATEGORIES: SkinCategory[] = [
-  { id: 'light', label: '浅色', description: '明亮底色，简洁清爽的基础外观' },
-  { id: 'dark', label: '深色', description: '深色底面，适合暗光环境使用' },
-  { id: 'style', label: '风格', description: '具有独立配色与视觉特征的主题外观' }
-]
+const SKIN_CATEGORY_ORDER_IDS: SkinCategoryId[] = ['light', 'dark', 'style']
+
+const SKIN_CATEGORY_KEYS: Record<SkinCategoryId, { label: MessageKey; description: MessageKey }> = {
+  light: {
+    label: 'settings.skinCategory.light.label',
+    description: 'settings.skinCategory.light.description'
+  },
+  dark: {
+    label: 'settings.skinCategory.dark.label',
+    description: 'settings.skinCategory.dark.description'
+  },
+  style: {
+    label: 'settings.skinCategory.style.label',
+    description: 'settings.skinCategory.style.description'
+  }
+}
+
+/** 按当前语言生成皮肤分类，顺序与键盘左右切换顺序一致 */
+export function skinCategories(t: Translate): SkinCategory[] {
+  return SKIN_CATEGORY_ORDER_IDS.map((id) => ({
+    id,
+    label: t(SKIN_CATEGORY_KEYS[id].label),
+    description: t(SKIN_CATEGORY_KEYS[id].description)
+  }))
+}
 
 export const SKIN_CATEGORY_ORDER: Record<SkinCategoryId, string[]> = {
   light: ['plain', 'liquid-glass'],

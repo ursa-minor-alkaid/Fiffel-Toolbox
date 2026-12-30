@@ -12,24 +12,28 @@ import {
 import { flushSync } from 'react-dom'
 import { Settings } from 'lucide-react'
 import { api } from './bridge'
+import { I18nProvider, isLocale, readStoredLocale, useI18n, writeStoredLocale } from './i18n'
+import { localizeManifest } from './i18n/manifest'
 import { pluginIcon } from './icons'
 import { PluginIconView } from './plugin-icon'
 import { ensurePluginStyle, loadPluginView } from './plugin-runtime'
 import { applySkin, readStoredSkin, resolveSkinId, skinsFromPlugins, type SkinId } from './skins'
 import TitleBar, { toggleMaximize } from './TitleBar'
 import SettingsPage from './settings/SettingsPage'
-import { DEFAULT_SECTION, type SectionId, SETTINGS_SECTIONS } from './settings/categories'
+import { DEFAULT_SECTION, settingsSections, type SectionId } from './settings/categories'
 import {
   prefersReducedMotion,
   readDensity,
+  readFontScale,
   readHiddenPlugins,
   readReduceMotion,
   readSidebarLaunch,
   setDensity,
+  setFontScale,
   setReduceMotion,
   writeHiddenPlugins
 } from './prefs'
-import type { PluginListEntry } from '../../shared/types'
+import type { Locale, PluginListEntry } from '../../shared/types'
 
 /** 图标能否渲染：字符串与 lucide 走内置图标白名单，svg 与 dataUri 要求内容非空 */
 function hasRenderableIcon(icon: PluginListEntry['icon']): boolean {
@@ -43,6 +47,9 @@ function hasRenderableIcon(icon: PluginListEntry['icon']): boolean {
 
 interface PluginBoundaryProps {
   children: ReactNode
+  /** 当前语言的错误标题模板，渲染异常时使用 */
+  formatTitle(message: string): string
+  retryLabel: string
 }
 
 interface PluginBoundaryState {
@@ -66,9 +73,9 @@ class PluginBoundary extends Component<PluginBoundaryProps, PluginBoundaryState>
       return (
         <div className="empty" role="alert">
           <span className="empty-mark" aria-hidden="true" />
-          <span>插件视图渲染失败：{this.state.error.message}</span>
+          <span>{this.props.formatTitle(this.state.error.message)}</span>
           <button type="button" className="ghost" onClick={() => this.setState({ error: null })}>
-            重试
+            {this.props.retryLabel}
           </button>
         </div>
       )
@@ -80,7 +87,7 @@ class PluginBoundary extends Component<PluginBoundaryProps, PluginBoundaryState>
 type ViewState =
   | { status: 'loading' }
   | { status: 'ready'; Component: ComponentType }
-  | { status: 'error'; message: string }
+  | { status: 'error'; message: string; missing: boolean }
 
 interface PluginViewProps {
   plugin: PluginListEntry
@@ -88,6 +95,7 @@ interface PluginViewProps {
 
 /** 按清单注入插件样式并动态加载视图；加载中与失败都只占内容区，不影响外壳 */
 function PluginView({ plugin }: PluginViewProps): JSX.Element {
+  const { t } = useI18n()
   const [state, setState] = useState<ViewState>({ status: 'loading' })
 
   useEffect(() => {
@@ -98,14 +106,19 @@ function PluginView({ plugin }: PluginViewProps): JSX.Element {
       .then((Component) => {
         if (!alive) return
         if (!Component) {
-          setState({ status: 'error', message: '未导出视图组件' })
+          // 只记录缺失状态，文案在渲染时按当前语言取
+          setState({ status: 'error', message: '', missing: true })
           return
         }
         setState({ status: 'ready', Component })
       })
       .catch((err: unknown) => {
         if (!alive) return
-        setState({ status: 'error', message: err instanceof Error ? err.message : String(err) })
+        setState({
+          status: 'error',
+          message: err instanceof Error ? err.message : String(err),
+          missing: false
+        })
       })
     return () => {
       alive = false
@@ -116,7 +129,7 @@ function PluginView({ plugin }: PluginViewProps): JSX.Element {
     return (
       <div className="empty" role="status" aria-busy="true">
         <span className="empty-mark" aria-hidden="true" />
-        <span>插件加载中…</span>
+        <span>{t('app.pluginView.loading')}</span>
       </div>
     )
   }
@@ -124,13 +137,20 @@ function PluginView({ plugin }: PluginViewProps): JSX.Element {
     return (
       <div className="empty" role="alert">
         <span className="empty-mark" aria-hidden="true" />
-        <span>插件视图加载失败：{state.message}</span>
+        <span>
+          {t('app.pluginView.loadError', {
+            message: state.missing ? t('app.pluginView.missingExport') : state.message
+          })}
+        </span>
       </div>
     )
   }
   const ActiveComponent = state.Component
   return (
-    <PluginBoundary>
+    <PluginBoundary
+      formatTitle={(message) => t('app.pluginBoundary.error', { message })}
+      retryLabel={t('app.pluginBoundary.retry')}
+    >
       <ActiveComponent />
     </PluginBoundary>
   )
@@ -186,7 +206,47 @@ function toneOf(id: string): number {
   return hash % 4
 }
 
+/** 应用根组件：持有界面语言，首屏同步读镜像，启动后与主进程设置对齐 */
 export default function App(): JSX.Element {
+  const [locale, setLocale] = useState<Locale>(() => {
+    // 同步读镜像作为首屏语言，避免非简体中文用户启动时先闪中文
+    const stored = readStoredLocale()
+    document.documentElement.lang = stored
+    return stored
+  })
+
+  // 语言变化时同步 html lang 与首屏镜像
+  useEffect(() => {
+    document.documentElement.lang = locale
+    writeStoredLocale(locale)
+  }, [locale])
+
+  // 以主进程设置为权威值对齐一次并回写镜像；读取失败时沿用本地镜像
+  useEffect(() => {
+    let alive = true
+    void window.fiffel
+      .getAppSettings()
+      .then((settings) => {
+        if (!alive) return
+        if (isLocale(settings.locale)) setLocale(settings.locale)
+      })
+      .catch(() => {
+        /* 读取失败时沿用本地镜像 */
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  return (
+    <I18nProvider locale={locale} onLocaleChange={setLocale}>
+      <AppShell />
+    </I18nProvider>
+  )
+}
+
+function AppShell(): JSX.Element {
+  const { t, locale } = useI18n()
   const [allPlugins, setAllPlugins] = useState<PluginListEntry[]>([])
   const [manifestState, setManifestState] = useState<'pending' | 'ready' | 'failed'>('pending')
   const [loadError, setLoadError] = useState('')
@@ -225,7 +285,7 @@ export default function App(): JSX.Element {
     [plugins, hidden]
   )
   // 皮肤清单在插件列表就绪后生成；就绪前不写入 data-skin，沿用首屏脚本的取值
-  const skins = useMemo(() => skinsFromPlugins(allPlugins), [allPlugins])
+  const skins = useMemo(() => skinsFromPlugins(allPlugins, locale), [allPlugins, locale])
   const skinsReady = manifestState === 'ready' && skins.length > 0
   const resolvedSkin = skinsReady ? resolveSkinId(skins, skin) : skin
 
@@ -286,6 +346,7 @@ export default function App(): JSX.Element {
   useEffect(() => {
     setReduceMotion(readReduceMotion())
     setDensity(readDensity())
+    setFontScale(readFontScale())
   }, [])
 
   useEffect(() => {
@@ -315,11 +376,13 @@ export default function App(): JSX.Element {
     visiblePlugins.findIndex((plugin) => plugin.id === active)
   )
   const activePlugin = visiblePlugins[activeIndex]
+  const activeText = activePlugin ? localizeManifest(activePlugin, locale) : null
 
   const sectionLabel =
-    SETTINGS_SECTIONS.find((item: { id: SectionId; label: string }) => item.id === section)
-      ?.label ?? ''
-  const currentTitle = inSettings ? `设置 · ${sectionLabel}` : (activePlugin?.name ?? 'Fiffel')
+    settingsSections(t).find((item) => item.id === section)?.label ?? ''
+  const currentTitle = inSettings
+    ? t('app.title.settings', { section: sectionLabel })
+    : (activeText?.name ?? 'Fiffel')
   const title = collapsed ? `Fiffel · ${currentTitle}` : currentTitle
 
   const commitOrder = (next: string[]): void => {
@@ -481,8 +544,8 @@ export default function App(): JSX.Element {
               <button
                 className="sidebar-toggle"
                 onClick={() => setCollapsed((value) => !value)}
-                title={collapsed ? '展开侧边栏' : '收起侧边栏'}
-                aria-label={collapsed ? '展开侧边栏' : '收起侧边栏'}
+                title={collapsed ? t('app.sidebar.expand') : t('app.sidebar.collapse')}
+                aria-label={collapsed ? t('app.sidebar.expand') : t('app.sidebar.collapse')}
                 aria-expanded={!collapsed}
               >
                 {collapsed ? '»' : '«'}
@@ -494,13 +557,14 @@ export default function App(): JSX.Element {
             <div className="brand-meta">FIFFEL / LOCAL</div>
           </div>
 
-          <div className="nav-group-label">工具</div>
+          <div className="nav-group-label">{t('app.nav.tools')}</div>
           <nav
             className={`nav${dragId ? ' is-sorting' : ''}`}
-            aria-label="插件列表"
+            aria-label={t('app.nav.pluginsAria')}
             ref={navRef}
           >
             {visiblePlugins.map((plugin, index) => {
+              const text = localizeManifest(plugin, locale)
               return (
                 <button
                   key={plugin.id}
@@ -531,7 +595,7 @@ export default function App(): JSX.Element {
                     setInSettings(false)
                     setActive(plugin.id)
                   }}
-                  title={collapsed ? plugin.name : (plugin.description ?? plugin.name)}
+                  title={collapsed ? text.name : (text.description ?? text.name)}
                 >
                   <span className="nav-tile" aria-hidden="true">
                     {hasRenderableIcon(plugin.icon) ? (
@@ -541,8 +605,10 @@ export default function App(): JSX.Element {
                     )}
                   </span>
                   <span className="nav-text">
-                    <span className="nav-label">{plugin.name}</span>
-                    <span className="nav-desc">{plugin.description ?? '本地工具'}</span>
+                    <span className="nav-label">{text.name}</span>
+                    <span className="nav-desc">
+                      {text.description ?? t('app.nav.localTool')}
+                    </span>
                   </span>
                   <span className="nav-grip" aria-hidden="true" />
                 </button>
@@ -550,7 +616,9 @@ export default function App(): JSX.Element {
             })}
             {!visiblePlugins.length && (
               <p className="nav-empty">
-                {loadError ? `插件加载失败：${loadError}` : '未发现插件'}
+                {loadError
+                  ? t('app.nav.loadFailed', { error: loadError })
+                  : t('app.nav.empty')}
               </p>
             )}
           </nav>
@@ -560,13 +628,15 @@ export default function App(): JSX.Element {
               type="button"
               className={`foot-settings${inSettings ? ' active' : ''}`}
               onClick={() => setInSettings(true)}
-              title="设置"
+              title={t('app.sidebar.settings')}
               aria-current={inSettings ? 'page' : undefined}
             >
               <Settings size={16} strokeWidth={1.7} aria-hidden="true" />
-              <span className="foot-settings-text">设置</span>
+              <span className="foot-settings-text">{t('app.sidebar.settings')}</span>
             </button>
-            <span className="foot-version">v{version || '—'} · 本地存储 · 无云同步</span>
+            <span className="foot-version">
+              {t('app.footer.version', { version: version || '—' })}
+            </span>
           </div>
         </aside>
 
@@ -600,8 +670,8 @@ export default function App(): JSX.Element {
                     <span className="plate-version">v{activePlugin.version}</span>
                   )}
                 </div>
-                <h1>{activePlugin?.name ?? 'Fiffel'}</h1>
-                <p>{activePlugin?.description ?? '在 plugins 目录新增工具即可扩展'}</p>
+                <h1>{activeText?.name ?? 'Fiffel'}</h1>
+                <p>{activeText?.description ?? t('app.pluginFallback')}</p>
                 <span className="plate-rule" />
               </header>
 
@@ -611,7 +681,7 @@ export default function App(): JSX.Element {
                 ) : (
                   <div className="empty">
                     <span className="empty-mark" aria-hidden="true" />
-                    <span>在 plugins 目录新增工具即可扩展</span>
+                    <span>{t('app.pluginFallback')}</span>
                   </div>
                 )}
               </div>

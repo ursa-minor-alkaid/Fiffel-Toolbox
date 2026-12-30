@@ -8,5 +8,19 @@
   },
   "permissions": [],
   "windowBg": "#f8f8f8",
-  "swatch": ["#f8f8f8", "#8c8c8c", "#111111"]
+  "swatch": ["#f8f8f8", "#8c8c8c", "#111111"],
+  "i18n": {
+    "zh-TW": {
+      "name": "素白",
+      "description": "中性灰 · 細線分隔 · 系統字型"
+    },
+    "en": {
+      "name": "Plain",
+      "description": "Neutral gray · hairline dividers · system fonts"
+    },
+    "fr": {
+      "name": "Blanc simple",
+      "description": "Gris neutre · séparateurs fins · polices système"
+    }
+  }
 }

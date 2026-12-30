@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AppInfo, UpdateState } from '../../../../shared/types'
+import { useI18n, type Translate } from '../../i18n'
 import { formatError } from '../controls'
 
 function platformLabel(platform: string): string {
@@ -22,33 +23,54 @@ function formatBytes(bytes: number): string {
   return `${mb.toFixed(1)} MB`
 }
 
-function updateStatusText(update: UpdateState | null, currentVersion: string): string {
-  if (!update || update.phase === 'idle') return '点击右侧按钮检查是否有新版本'
+function updateStatusText(
+  t: Translate,
+  update: UpdateState | null,
+  currentVersion: string
+): string {
+  if (!update || update.phase === 'idle') return t('settings.about.update.idle')
   switch (update.phase) {
     case 'unsupported':
-      return update.error ?? '当前平台暂不支持自动更新'
+      return update.error ?? t('settings.about.update.unsupported')
     case 'checking':
-      return '正在检查更新…'
+      return t('settings.about.update.checking')
     case 'up-to-date':
-      return currentVersion ? `当前已是最新版本（版本 ${currentVersion}）` : '当前已是最新版本'
+      return currentVersion
+        ? t('settings.about.update.upToDateVersion', { version: currentVersion })
+        : t('settings.about.update.upToDate')
     case 'available':
-      return `发现新版本 ${update.version ?? ''}${currentVersion ? `，当前版本 ${currentVersion}` : ''}`
+      return currentVersion
+        ? t('settings.about.update.availableWithCurrent', {
+            version: update.version ?? '',
+            current: currentVersion
+          })
+        : t('settings.about.update.available', { version: update.version ?? '' })
     case 'downloading': {
       const total = update.total > 0 ? ` / ${formatBytes(update.total)}` : ''
-      return `正在下载新版本 ${update.version ?? ''}：${Math.round(update.percent)}%（${formatBytes(update.transferred)}${total}）`
+      return t('settings.about.update.downloading', {
+        version: update.version ?? '',
+        percent: Math.round(update.percent),
+        transferred: formatBytes(update.transferred),
+        total
+      })
     }
     case 'downloaded':
-      return `新版本 ${update.version ?? ''} 已下载，正在开始安装…`
+      return t('settings.about.update.downloaded', { version: update.version ?? '' })
     case 'installing':
-      return `正在安装新版本 ${update.version ?? ''}，应用即将重启…`
+      return t('settings.about.update.installing', { version: update.version ?? '' })
     case 'error':
-      if (update.failedAt === 'download') return `下载新版本 ${update.version ?? ''} 失败`
-      if (update.failedAt === 'install') return `安装新版本 ${update.version ?? ''} 失败`
-      return '检查更新失败'
+      if (update.failedAt === 'download') {
+        return t('settings.about.update.downloadFailed', { version: update.version ?? '' })
+      }
+      if (update.failedAt === 'install') {
+        return t('settings.about.update.installFailed', { version: update.version ?? '' })
+      }
+      return t('settings.about.update.checkFailed')
   }
 }
 
 export default function About(): JSX.Element {
+  const { t } = useI18n()
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [infoError, setInfoError] = useState('')
   const [update, setUpdate] = useState<UpdateState | null>(null)
@@ -149,7 +171,7 @@ export default function About(): JSX.Element {
     if (!update) {
       return (
         <button type="button" className="ghost" disabled>
-          检查更新
+          {t('settings.about.checkUpdate')}
         </button>
       )
     }
@@ -157,32 +179,32 @@ export default function About(): JSX.Element {
       case 'unsupported':
         return (
           <button type="button" className="ghost" disabled>
-            检查更新
+            {t('settings.about.checkUpdate')}
           </button>
         )
       case 'checking':
         return (
           <button type="button" className="ghost" disabled>
-            检查中…
+            {t('settings.about.checking')}
           </button>
         )
       case 'available':
         return (
           <button type="button" className="primary" onClick={() => setPromptOpen(true)}>
-            安装更新
+            {t('settings.about.installUpdate')}
           </button>
         )
       case 'downloading':
         return (
           <button type="button" className="ghost" disabled>
-            下载中 {Math.round(update.percent)}%
+            {t('settings.about.downloading', { percent: Math.round(update.percent) })}
           </button>
         )
       case 'downloaded':
       case 'installing':
         return (
           <button type="button" className="primary" disabled>
-            正在安装…
+            {t('settings.about.installing')}
           </button>
         )
       case 'error':
@@ -194,19 +216,19 @@ export default function About(): JSX.Element {
               disabled={startPending}
               onClick={runStart}
             >
-              {startPending ? '正在重试…' : '重试更新'}
+              {startPending ? t('settings.about.retrying') : t('settings.about.retryUpdate')}
             </button>
           )
         }
         return (
           <button type="button" className="ghost" disabled={checkPending} onClick={runCheck}>
-            {checkPending ? '检查中…' : '检查更新'}
+            {checkPending ? t('settings.about.checking') : t('settings.about.checkUpdate')}
           </button>
         )
       default:
         return (
           <button type="button" className="ghost" disabled={checkPending} onClick={runCheck}>
-            {checkPending ? '检查中…' : '检查更新'}
+            {checkPending ? t('settings.about.checking') : t('settings.about.checkUpdate')}
           </button>
         )
     }
@@ -216,7 +238,7 @@ export default function About(): JSX.Element {
     <>
       {infoError && (
         <div className="banner" role="alert">
-          读取应用信息失败：{infoError}
+          {t('settings.about.infoError', { error: infoError })}
         </div>
       )}
       {showErrorModal && (
@@ -233,12 +255,12 @@ export default function About(): JSX.Element {
             aria-labelledby="settings-update-error-title"
           >
             <div className="modal-title" id="settings-update-error-title">
-              更新失败
+              {t('settings.about.updateErrorTitle')}
             </div>
             <p className="set-note set-update-error-text">{errorText}</p>
             <div className="set-modal-actions">
               <button type="button" className="primary" autoFocus onClick={closeErrorModal}>
-                关闭
+                {t('settings.common.close')}
               </button>
             </div>
           </div>
@@ -251,18 +273,20 @@ export default function About(): JSX.Element {
             <span className="set-row-title">{info?.name ?? 'Fiffel'}</span>
             <span className="set-row-desc">
               {info
-                ? `版本 ${info.version}`
+                ? t('settings.about.version', { version: info.version })
                 : infoError
-                  ? '版本未知'
-                  : '正在读取应用信息…'}
+                  ? t('settings.about.versionUnknown')
+                  : t('settings.about.versionLoading')}
             </span>
           </span>
         </div>
         <span className="set-divider" aria-hidden="true" />
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">检查更新</span>
-            <span className="set-row-desc">{updateStatusText(update, info?.version ?? '')}</span>
+            <span className="set-row-title">{t('settings.about.checkUpdate')}</span>
+            <span className="set-row-desc">
+              {updateStatusText(t, update, info?.version ?? '')}
+            </span>
             {update?.phase === 'downloading' && (
               <span
                 className="set-update-progress"
@@ -270,7 +294,7 @@ export default function About(): JSX.Element {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(update.percent)}
-                aria-label="更新下载进度"
+                aria-label={t('settings.about.progressAria')}
               >
                 <span
                   className="set-update-progress-bar"
@@ -284,10 +308,15 @@ export default function About(): JSX.Element {
         <span className="set-divider" aria-hidden="true" />
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">运行环境</span>
+            <span className="set-row-title">{t('settings.about.environment')}</span>
             <span className="set-row-desc">
               {info
-                ? `Electron ${info.electron} · Chromium ${info.chrome} · Node ${info.node} · 平台 ${platformLabel(info.platform)}`
+                ? t('settings.about.envLine', {
+                    electron: info.electron,
+                    chrome: info.chrome,
+                    node: info.node,
+                    platform: platformLabel(info.platform)
+                  })
                 : '—'}
             </span>
           </span>
@@ -296,11 +325,18 @@ export default function About(): JSX.Element {
           <>
             <span className="set-divider" aria-hidden="true" />
             <details className="set-license">
-              <summary>许可证</summary>
+              <summary>{t('settings.about.license')}</summary>
               <pre className="set-license-text">{info.license}</pre>
             </details>
           </>
         ) : null}
+        <span className="set-divider" aria-hidden="true" />
+        <div className="set-row">
+          <span className="set-row-text">
+            <span className="set-row-title">{t('settings.about.restrictions')}</span>
+            <span className="set-row-desc">{t('settings.about.restrictionsText')}</span>
+          </span>
+        </div>
       </div>
 
       {promptOpen && (
@@ -317,20 +353,22 @@ export default function About(): JSX.Element {
             aria-labelledby="settings-update-title"
           >
             <div className="modal-title" id="settings-update-title">
-              发现新版本
+              {t('settings.about.prompt.title')}
             </div>
-            <p className="set-note">
-              是否需要安装更新？点击“需要”后将自动下载并安装，安装完成后应用会自动重启。
-            </p>
+            <p className="set-note">{t('settings.about.prompt.message')}</p>
             <div className="set-update-versions">
-              <span className="set-update-label">最新版本</span>
-              <span className="set-update-value">{update?.version ?? '未知'}</span>
-              <span className="set-update-label">当前版本</span>
-              <span className="set-update-value">{info?.version ?? '未知'}</span>
+              <span className="set-update-label">{t('settings.about.prompt.latest')}</span>
+              <span className="set-update-value">
+                {update?.version ?? t('settings.about.prompt.unknown')}
+              </span>
+              <span className="set-update-label">{t('settings.about.prompt.current')}</span>
+              <span className="set-update-value">
+                {info?.version ?? t('settings.about.prompt.unknown')}
+              </span>
             </div>
             <div className="set-modal-actions">
               <button type="button" className="ghost" autoFocus onClick={() => setPromptOpen(false)}>
-                不需要
+                {t('settings.about.prompt.decline')}
               </button>
               <button
                 type="button"
@@ -338,7 +376,7 @@ export default function About(): JSX.Element {
                 disabled={startPending}
                 onClick={runStart}
               >
-                需要
+                {t('settings.about.prompt.accept')}
               </button>
             </div>
           </div>

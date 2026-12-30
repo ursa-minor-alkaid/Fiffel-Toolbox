@@ -1,3 +1,5 @@
+import type { MessageKey, Translate } from '../i18n'
+
 /** 设置页分类：顺序即左侧导航顺序 */
 export type SectionId = 'appearance' | 'general' | 'plugins' | 'data' | 'about'
 
@@ -7,32 +9,38 @@ export interface SettingsSection {
   description: string
 }
 
-export const SETTINGS_SECTIONS: SettingsSection[] = [
-  {
-    id: 'appearance',
-    label: '外观',
-    description: '切换界面皮肤，调整紧凑程度、动效与侧边栏启动状态'
+const SECTION_ORDER: SectionId[] = ['appearance', 'general', 'plugins', 'data', 'about']
+
+const SECTION_KEYS: Record<SectionId, { label: MessageKey; description: MessageKey }> = {
+  appearance: {
+    label: 'settings.section.appearance.label',
+    description: 'settings.section.appearance.description'
   },
-  {
-    id: 'general',
-    label: '常规',
-    description: '设置开机自启、关闭窗口行为与重启应用'
+  general: {
+    label: 'settings.section.general.label',
+    description: 'settings.section.general.description'
   },
-  {
-    id: 'plugins',
-    label: '插件',
-    description: '管理工具插件与皮肤插件，调整启用状态、重载与插件设置'
+  plugins: {
+    label: 'settings.section.plugins.label',
+    description: 'settings.section.plugins.description'
   },
-  {
-    id: 'data',
-    label: '数据',
-    description: '查看数据目录与存储占用，导入导出插件数据'
+  data: {
+    label: 'settings.section.data.label',
+    description: 'settings.section.data.description'
   },
-  {
-    id: 'about',
-    label: '关于',
-    description: '查看应用版本、运行环境与许可证'
+  about: {
+    label: 'settings.section.about.label',
+    description: 'settings.section.about.description'
   }
-]
+}
+
+/** 按当前语言生成设置分类列表，顺序固定不随语言变化 */
+export function settingsSections(t: Translate): SettingsSection[] {
+  return SECTION_ORDER.map((id) => ({
+    id,
+    label: t(SECTION_KEYS[id].label),
+    description: t(SECTION_KEYS[id].description)
+  }))
+}
 
 export const DEFAULT_SECTION: SectionId = 'appearance'

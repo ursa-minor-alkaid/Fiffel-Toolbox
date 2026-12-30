@@ -2,7 +2,9 @@
  * 皮肤运行时：皮肤是 kind 为 skin 的插件，清单来自 listPlugins()。
  * 框架只保留切换、样式注入与回退，增删皮肤不再改这里。
  */
-import type { PluginListEntry } from '../../shared/types'
+import type { Locale, PluginListEntry } from '../../shared/types'
+import { readStoredLocale, translate } from './i18n'
+import { localizeManifest } from './i18n/manifest'
 
 export type SkinId = string
 
@@ -37,10 +39,10 @@ interface SkinManifestExtras {
   windowBg?: unknown
 }
 
-function readHint(entry: PluginListEntry): string {
+function readHint(entry: PluginListEntry, locale: Locale): string {
   const extras = entry as PluginListEntry & SkinManifestExtras
   if (typeof extras.hint === 'string' && extras.hint.trim()) return extras.hint
-  return entry.description ?? ''
+  return localizeManifest(entry, locale).description ?? ''
 }
 
 function readSwatch(entry: PluginListEntry): [string, string, string] {
@@ -62,11 +64,13 @@ function readWindowBg(entry: PluginListEntry): string | undefined {
 
 /** 清单未就绪时的兜底皮肤，保证首屏有可用的默认外观 */
 export function fallbackSkins(): Skin[] {
+  // 首屏清单未就绪时用镜像里的语言取兜底名称
+  const locale = readStoredLocale()
   return [
     {
       id: DEFAULT_SKIN,
-      name: '素白',
-      hint: '默认皮肤',
+      name: translate(locale, 'skins.fallback.name'),
+      hint: translate(locale, 'skins.fallback.hint'),
       swatch: FALLBACK_SWATCH,
       style: DEFAULT_STYLE
     }
@@ -74,14 +78,14 @@ export function fallbackSkins(): Skin[] {
 }
 
 /** 从插件清单生成皮肤列表：仅取已启用的皮肤插件，没有可用项时返回空数组 */
-export function skinsFromPlugins(entries: PluginListEntry[]): Skin[] {
+export function skinsFromPlugins(entries: PluginListEntry[], locale: Locale): Skin[] {
   const list: Skin[] = []
   for (const entry of entries) {
     if (entry.kind !== 'skin' || entry.enabled === false) continue
     list.push({
       id: entry.id,
-      name: entry.name || entry.id,
-      hint: readHint(entry),
+      name: localizeManifest(entry, locale).name || entry.id,
+      hint: readHint(entry, locale),
       swatch: readSwatch(entry),
       style: entry.entry?.style?.trim() || DEFAULT_STYLE,
       windowBg: readWindowBg(entry)

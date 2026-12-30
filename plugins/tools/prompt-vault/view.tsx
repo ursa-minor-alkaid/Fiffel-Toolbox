@@ -6,8 +6,8 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent
 } from 'react'
-import { flushSync } from 'react-dom'
-import { usePlugin, formatTime } from '@fiffel/sdk/renderer'
+import { flushSync, createPortal } from 'react-dom'
+import { usePlugin, formatTime, pluginPortalRoot } from '@fiffel/sdk/renderer'
 import EmojiPicker from './emoji-picker'
 import type { PromptEntry, PromptVaultData } from './types'
 import './prompt-vault.css'
@@ -487,28 +487,30 @@ export default function PromptVaultView(): JSX.Element {
         </div>
       </div>
 
-      {expanded && (
-        <div className="modal-backdrop" onClick={() => setExpanded(false)}>
-          <div className="modal vault-prompt-modal" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-title">
-              正文 · {promptDraft.title.trim() || '未命名'}
+      {expanded &&
+        createPortal(
+          <div className="modal-backdrop" onClick={() => setExpanded(false)}>
+            <div className="modal vault-prompt-modal" onClick={(event) => event.stopPropagation()}>
+              <div className="modal-title">
+                正文 · {promptDraft.title.trim() || '未命名'}
+              </div>
+              <textarea
+                className="vault-prompt-body vault-prompt-body-lg"
+                autoFocus
+                value={promptDraft.content}
+                onChange={(e) => setPromptDraft({ ...promptDraft, content: e.target.value })}
+              />
+              <div className="row vault-prompt-modal-actions">
+                <span className="dim">{promptDraft.content.length} 字符</span>
+                <div className="spacer" />
+                <button className="ghost" onClick={() => setExpanded(false)}>
+                  关闭
+                </button>
+              </div>
             </div>
-            <textarea
-              className="vault-prompt-body vault-prompt-body-lg"
-              autoFocus
-              value={promptDraft.content}
-              onChange={(e) => setPromptDraft({ ...promptDraft, content: e.target.value })}
-            />
-            <div className="row vault-prompt-modal-actions">
-              <span className="dim">{promptDraft.content.length} 字符</span>
-              <div className="spacer" />
-              <button className="ghost" onClick={() => setExpanded(false)}>
-                关闭
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          pluginPortalRoot('prompt-vault')
+        )}
 
       <div className="status">
         <span>提示词 {data.prompts.length} 条</span>

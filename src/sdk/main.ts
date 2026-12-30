@@ -4,6 +4,9 @@
  */
 import type {
   ExecResult,
+  Locale,
+  ManifestTranslation,
+  ManifestTranslations,
   PluginContext,
   PluginDataPortability,
   PluginEntry,
@@ -20,6 +23,9 @@ import type {
 
 export type {
   ExecResult,
+  Locale,
+  ManifestTranslation,
+  ManifestTranslations,
   PluginContext,
   PluginDataPortability,
   PluginEntry,
@@ -175,6 +181,34 @@ function readSettings(raw: unknown, label: string): PluginSettingsContribution |
   }
 }
 
+/** 宿主认可的语言代码，与 shared/types 的 LOCALES 保持一致 */
+const KNOWN_LOCALES = ['zh-CN', 'zh-TW', 'en', 'fr'] as const
+
+/**
+ * 读取清单的 i18n 译文：键必须是宿主认可的语言代码，值只能含非空字符串字段。
+ * 未知语言键或非法字段在加载期直接抛错，避免宿主在运行中遇到半合法清单。
+ */
+function readI18n(raw: unknown, label: string): ManifestTranslations | undefined {
+  if (raw === undefined || raw === null) return undefined
+  if (!isRecord(raw)) throw new Error(`${label}.i18n 必须是对象`)
+  const result: ManifestTranslations = {}
+  for (const [locale, value] of Object.entries(raw)) {
+    if (!(KNOWN_LOCALES as readonly string[]).includes(locale)) {
+      throw new Error(
+        `${label}.i18n 含未知语言：${locale}（可用：${KNOWN_LOCALES.join('、')}）`
+      )
+    }
+    if (!isRecord(value)) throw new Error(`${label}.i18n.${locale} 必须是对象`)
+    const entry: ManifestTranslation = {}
+    for (const key of ['name', 'description', 'portabilityDescription'] as const) {
+      const text = optionalString(value, key, `${label}.i18n.${locale}`)
+      if (text) entry[key] = text
+    }
+    result[locale as Locale] = entry
+  }
+  return result
+}
+
 /**
  * 读取 plugin.json 并收窄为 PluginManifest。
  * 声明非法时在插件加载期直接抛错，避免宿主在运行中遇到半合法清单。
@@ -198,6 +232,8 @@ export function defineManifest(raw: unknown): PluginManifest {
   if (entry) manifest.entry = entry
   const settings = readSettings(raw.settings, label)
   if (settings) manifest.settings = settings
+  const i18n = readI18n(raw.i18n, label)
+  if (i18n) manifest.i18n = i18n
   const protocols = readProtocols(raw.protocols, label)
   if (protocols) manifest.protocols = protocols
   const portability = readPortability(raw.portability, label)

@@ -2,10 +2,12 @@ import { app, dialog } from 'electron'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { callPluginHandler, listManifests } from './plugin-host'
+import { t } from './i18n'
 import type {
   DataExportResult,
   DataImportPreview,
   DataImportResult,
+  FileFilter,
   PluginManifest,
   PortablePluginInfo
 } from '../shared/types'
@@ -13,8 +15,12 @@ import type {
 const BUNDLE_APP = 'fiffel'
 const BUNDLE_KIND = 'fiffel-data'
 const SUPPORTED_SCHEMA_VERSION = 1
-const BUNDLE_FILTERS = [{ name: 'Fiffel 数据包', extensions: ['json'] }]
 const BACKUP_DIR = 'portable-backups'
+
+/** 文件对话框过滤器：每次调用时按当前语言取名 */
+function bundleFilters(): FileFilter[] {
+  return [{ name: t('data.bundleFilterName'), extensions: ['json'] }]
+}
 const BACKUP_KEEP = 5
 
 /** 导出包里的单个插件条目 */
@@ -74,11 +80,11 @@ function loadedManifests(): Map<string, PluginManifest> {
 
 /** 清洗插件 id 列表：必须是字符串数组，元素非空并去重 */
 function uniquePluginIds(pluginIds: string[]): string[] {
-  if (!Array.isArray(pluginIds)) throw new Error('插件 ID 列表必须是字符串数组')
+  if (!Array.isArray(pluginIds)) throw new Error(t('error.pluginIdListNotArray'))
   const seen = new Set<string>()
   const list: string[] = []
   for (const pluginId of pluginIds) {
-    if (typeof pluginId !== 'string' || !pluginId) throw new Error('插件 ID 必须是非空字符串')
+    if (typeof pluginId !== 'string' || !pluginId) throw new Error(t('error.pluginIdEmpty'))
     if (seen.has(pluginId)) continue
     seen.add(pluginId)
     list.push(pluginId)
@@ -102,36 +108,39 @@ async function readBundle(filePath: string): Promise<Bundle> {
   try {
     raw = await fs.readFile(filePath, 'utf-8')
   } catch (err) {
-    throw new Error(`读取数据包失败：${errorMessage(err)}`)
+    throw new Error(t('error.readBundleFailed', { reason: errorMessage(err) }))
   }
 
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
   } catch (err) {
-    throw new Error(`数据包不是有效的 JSON：${errorMessage(err)}`)
+    throw new Error(t('error.bundleInvalidJson', { reason: errorMessage(err) }))
   }
-  if (!isRecord(parsed)) throw new Error('数据包内容必须是对象')
-  if (parsed.app !== BUNDLE_APP) throw new Error('数据包标识无效：app 字段不是 fiffel')
-  if (parsed.kind !== BUNDLE_KIND) throw new Error('数据包类型无效：kind 字段不是 fiffel-data')
+  if (!isRecord(parsed)) throw new Error(t('error.bundleNotObject'))
+  if (parsed.app !== BUNDLE_APP) throw new Error(t('error.bundleInvalidApp'))
+  if (parsed.kind !== BUNDLE_KIND) throw new Error(t('error.bundleInvalidKind'))
 
   const schemaVersion = parsed.schemaVersion
   if (typeof schemaVersion !== 'number' || !Number.isInteger(schemaVersion)) {
-    throw new Error('数据包缺少有效的版本号')
+    throw new Error(t('error.bundleMissingVersion'))
   }
   if (schemaVersion !== SUPPORTED_SCHEMA_VERSION) {
     throw new Error(
-      `不支持的数据包版本 ${schemaVersion}，当前仅支持版本 ${SUPPORTED_SCHEMA_VERSION}`
+      t('error.bundleUnsupportedVersion', {
+        version: schemaVersion,
+        supported: SUPPORTED_SCHEMA_VERSION
+      })
     )
   }
 
-  if (!Array.isArray(parsed.plugins)) throw new Error('数据包缺少插件数据列表')
+  if (!Array.isArray(parsed.plugins)) throw new Error(t('error.bundleMissingPlugins'))
   const plugins: BundlePlugin[] = []
   parsed.plugins.forEach((item, index) => {
-    if (!isRecord(item)) throw new Error(`数据包第 ${index + 1} 个插件条目格式无效`)
+    if (!isRecord(item)) throw new Error(t('error.bundleEntryInvalid', { index: index + 1 }))
     const pluginId = item.pluginId
     if (typeof pluginId !== 'string' || !pluginId) {
-      throw new Error(`数据包第 ${index + 1} 个插件条目缺少 pluginId`)
+      throw new Error(t('error.bundleEntryMissingId', { index: index + 1 }))
     }
     plugins.push({
       pluginId,
@@ -170,7 +179,7 @@ export async function exportDataBundle(pluginIds: string[]): Promise<DataExportR
   const now = new Date()
   const picked = await dialog.showSaveDialog({
     defaultPath: path.join(app.getPath('documents'), defaultBundleName(now)),
-    filters: BUNDLE_FILTERS
+    filters: bundleFilters()
   })
   if (picked.canceled || !picked.filePath) return null
   const filePath = picked.filePath
@@ -184,12 +193,12 @@ export async function exportDataBundle(pluginIds: string[]): Promise<DataExportR
     const manifest = manifests.get(pluginId)
     const name = manifest ? manifest.name || pluginId : pluginId
     if (!manifest) {
-      skipped.push({ pluginId, name, reason: '插件未加载' })
+      skipped.push({ pluginId, name, reason: t('data.reasonPluginNotLoaded') })
       continue
     }
     const method = exportMethodOf(manifest)
     if (!method) {
-      skipped.push({ pluginId, name, reason: '插件未声明导出能力' })
+      skipped.push({ pluginId, name, reason: t('data.reasonNoExport') })
       continue
     }
     let payload: unknown
@@ -197,17 +206,17 @@ export async function exportDataBundle(pluginIds: string[]): Promise<DataExportR
       payload = await callPluginHandler(pluginId, method, undefined)
     } catch (err) {
       // 任一插件导出失败都放弃整次导出，不写半截文件
-      throw new Error(`导出插件 ${name} 失败：${errorMessage(err)}`)
+      throw new Error(t('error.exportPluginFailed', { name, reason: errorMessage(err) }))
     }
     if (payload === null || payload === undefined) {
-      skipped.push({ pluginId, name, reason: '导出处理器未返回数据' })
+      skipped.push({ pluginId, name, reason: t('data.reasonNoExportData') })
       continue
     }
     entries.push({ pluginId, name, version: manifest.version, data: payload })
     exported.push({ pluginId, name })
   }
 
-  if (!entries.length) throw new Error('没有可导出的数据')
+  if (!entries.length) throw new Error(t('error.nothingToExport'))
 
   const exportedAt = now.toISOString()
   const bundle = {
@@ -228,7 +237,7 @@ export async function exportDataBundle(pluginIds: string[]): Promise<DataExportR
     } catch {
       /* 临时文件清理失败忽略 */
     }
-    throw new Error(`写入数据包失败：${errorMessage(err)}`)
+    throw new Error(t('error.writeBundleFailed', { reason: errorMessage(err) }))
   }
 
   return { filePath, exportedAt, plugins: exported, skipped }
@@ -238,7 +247,7 @@ export async function exportDataBundle(pluginIds: string[]): Promise<DataExportR
 export async function previewDataImport(): Promise<DataImportPreview | null> {
   const picked = await dialog.showOpenDialog({
     properties: ['openFile'],
-    filters: BUNDLE_FILTERS
+    filters: bundleFilters()
   })
   if (picked.canceled || !picked.filePaths.length) return null
   const filePath = picked.filePaths[0]
@@ -253,7 +262,7 @@ export async function previewDataImport(): Promise<DataImportPreview | null> {
       pluginId: item.pluginId,
       name,
       importable: false,
-      reason: manifest ? '插件未声明导入能力' : '插件未加载'
+      reason: manifest ? t('data.reasonNoImport') : t('data.reasonPluginNotLoaded')
     }
   })
 
@@ -306,7 +315,7 @@ async function backupBeforeImport(pluginIds: string[]): Promise<string | null> {
     } catch {
       /* 清理半成品备份失败忽略 */
     }
-    throw new Error(`导入前备份失败：${errorMessage(err)}`)
+    throw new Error(t('error.backupBeforeImportFailed', { reason: errorMessage(err) }))
   }
 
   return backupDir
@@ -340,7 +349,7 @@ export async function applyDataImport(
   filePath: string,
   pluginIds: string[]
 ): Promise<DataImportResult> {
-  if (typeof filePath !== 'string' || !filePath) throw new Error('无效的数据包路径')
+  if (typeof filePath !== 'string' || !filePath) throw new Error(t('error.invalidBundlePath'))
   const ids = uniquePluginIds(pluginIds)
   const bundle = await readBundle(filePath)
   const manifests = loadedManifests()
@@ -349,10 +358,12 @@ export async function applyDataImport(
     const item = bundle.plugins.find((entry) => entry.pluginId === pluginId)
     const manifest = manifests.get(pluginId)
     const name = manifest?.name || item?.name || pluginId
-    if (!manifest) return { pluginId, name, method: null, reason: '插件未加载' }
-    if (!item) return { pluginId, name, method: null, reason: '数据包中没有该插件的数据' }
+    if (!manifest) return { pluginId, name, method: null, reason: t('data.reasonPluginNotLoaded') }
+    if (!item) {
+      return { pluginId, name, method: null, reason: t('data.reasonNoPluginData') }
+    }
     const method = importMethodOf(manifest)
-    if (!method) return { pluginId, name, method: null, reason: '插件未声明导入能力' }
+    if (!method) return { pluginId, name, method: null, reason: t('data.reasonNoImport') }
     return { pluginId, name, method, data: item.data }
   })
 

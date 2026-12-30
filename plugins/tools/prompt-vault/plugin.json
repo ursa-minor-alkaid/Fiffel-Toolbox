@@ -9,5 +9,22 @@
     "export": "portableExport",
     "import": "portableImport",
     "description": "导出与恢复全部提示词"
+  },
+  "i18n": {
+    "zh-TW": {
+      "name": "提示詞",
+      "description": "集中保存提示詞，支援搜尋、拖曳排序、複製與匯出",
+      "portabilityDescription": "匯出與還原全部提示詞"
+    },
+    "en": {
+      "name": "Prompts",
+      "description": "Keep prompts in one place, with search, drag-to-reorder, copy and export",
+      "portabilityDescription": "Export and restore all prompts"
+    },
+    "fr": {
+      "name": "Invites",
+      "description": "Concentre les invites, avec recherche, réordonnancement par glisser-déposer, copie et export",
+      "portabilityDescription": "Exporte et restaure toutes les invites"
+    }
   }
 }

@@ -4,10 +4,23 @@ import type { Dirent, Stats } from 'node:fs'
 import type { FileHandle } from 'node:fs/promises'
 import path from 'node:path'
 import { JsonStore } from './store'
-import type { AppInfo, AppSettings, CloseAction, LoginItemState, StorageEntry } from '../shared/types'
+import { setLocale, t } from './i18n'
+import { LOCALES } from '../shared/types'
+import type {
+  AppInfo,
+  AppSettings,
+  CloseAction,
+  Locale,
+  LoginItemState,
+  StorageEntry
+} from '../shared/types'
 
-/** 默认设置必须与历史行为一致：关闭按钮收进托盘 */
-export const DEFAULT_APP_SETTINGS: AppSettings = { closeAction: 'tray', disabledPlugins: [] }
+/** 默认设置必须与历史行为一致：关闭按钮收进托盘，界面语言为简体中文 */
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  closeAction: 'tray',
+  disabledPlugins: [],
+  locale: 'zh-CN'
+}
 
 const NS = 'app.settings'
 const LICENSE_MAX_BYTES = 64 * 1024
@@ -31,6 +44,10 @@ function isCloseAction(value: unknown): value is CloseAction {
   return value === 'tray' || value === 'quit'
 }
 
+function isLocale(value: unknown): value is Locale {
+  return typeof value === 'string' && (LOCALES as readonly string[]).includes(value)
+}
+
 function isPluginIdList(value: unknown): value is string[] {
   return (
     Array.isArray(value) &&
@@ -39,7 +56,11 @@ function isPluginIdList(value: unknown): value is string[] {
 }
 
 function cloneSettings(settings: AppSettings): AppSettings {
-  return { ...settings, disabledPlugins: [...settings.disabledPlugins] }
+  return {
+    ...settings,
+    disabledPlugins: [...settings.disabledPlugins],
+    locale: settings.locale
+  }
 }
 
 /** 清洗落盘内容：非对象整体回退默认，非法取值回退默认，未知字段丢弃 */
@@ -52,7 +73,8 @@ function normalizeSettings(value: unknown): AppSettings {
     closeAction: isCloseAction(value.closeAction)
       ? value.closeAction
       : DEFAULT_APP_SETTINGS.closeAction,
-    disabledPlugins
+    disabledPlugins,
+    locale: isLocale(value.locale) ? value.locale : DEFAULT_APP_SETTINGS.locale
   }
 }
 
@@ -64,6 +86,7 @@ export async function loadAppSettings(): Promise<AppSettings> {
   try {
     const raw = await store.read<unknown>(NS, cloneSettings(DEFAULT_APP_SETTINGS))
     cached = normalizeSettings(raw)
+    setLocale(cached.locale)
     loadError = null
     return cloneSettings(cached)
   } catch (err) {
@@ -79,7 +102,7 @@ export function getAppSettings(): AppSettings {
 /** 渲染层读取设置前调用：加载失败时抛错给页面，不能把默认值当成真实设置 */
 export function requireAppSettings(): AppSettings {
   if (loadError !== null) {
-    throw new Error(`应用设置文件不可读或已损坏（${loadError}）`)
+    throw new Error(t('error.settingsUnreadable', { reason: loadError }))
   }
   return cloneSettings(cached)
 }
@@ -87,22 +110,27 @@ export function requireAppSettings(): AppSettings {
 /** 只接受白名单键，非法取值直接报错；写入成功后更新缓存 */
 export async function updateAppSettings(patch: unknown): Promise<AppSettings> {
   if (loadError !== null) {
-    throw new Error('应用设置文件不可读或已损坏，已停止写入以避免覆盖数据')
+    throw new Error(t('error.settingsWriteStopped'))
   }
-  if (!isRecord(patch)) throw new Error('设置更新参数必须是对象')
+  if (!isRecord(patch)) throw new Error(t('error.settingsPatchNotObject'))
   const next: AppSettings = cloneSettings(cached)
   if (Object.hasOwn(patch, 'closeAction')) {
-    if (!isCloseAction(patch.closeAction)) throw new Error('关闭行为只能是 tray 或 quit')
+    if (!isCloseAction(patch.closeAction)) throw new Error(t('error.invalidCloseAction'))
     next.closeAction = patch.closeAction
   }
   if (Object.hasOwn(patch, 'disabledPlugins')) {
     if (!isPluginIdList(patch.disabledPlugins)) {
-      throw new Error('disabledPlugins 必须是插件 id 字符串数组')
+      throw new Error(t('error.invalidDisabledPlugins'))
     }
     next.disabledPlugins = [...new Set(patch.disabledPlugins)]
   }
+  if (Object.hasOwn(patch, 'locale')) {
+    if (!isLocale(patch.locale)) throw new Error(t('error.invalidLocale'))
+    next.locale = patch.locale
+  }
   await store.write(NS, next)
   cached = next
+  setLocale(cached.locale)
   return cloneSettings(cached)
 }
 

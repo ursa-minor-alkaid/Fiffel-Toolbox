@@ -8,5 +8,19 @@
   },
   "permissions": [],
   "windowBg": "#ffffff",
-  "swatch": ["#ffffff", "#ece5f3", "#75558b"]
+  "swatch": ["#ffffff", "#ece5f3", "#75558b"],
+  "i18n": {
+    "zh-TW": {
+      "name": "澄璃",
+      "description": "白霧柔紫 · 毛玻璃"
+    },
+    "en": {
+      "name": "Liquid Glass",
+      "description": "White-lilac mist · frosted glass"
+    },
+    "fr": {
+      "name": "Verre liquide",
+      "description": "Brume blanche et lilas doux · verre dépoli"
+    }
+  }
 }

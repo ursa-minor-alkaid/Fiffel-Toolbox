@@ -8,5 +8,19 @@
   },
   "permissions": [],
   "windowBg": "#f5f1e7",
-  "swatch": ["#f5f1e7", "#33525f", "#b5463a"]
+  "swatch": ["#f5f1e7", "#33525f", "#b5463a"],
+  "i18n": {
+    "zh-TW": {
+      "name": "紙本",
+      "description": "印刷讀物 · 襯線字 · 墨線分隔"
+    },
+    "en": {
+      "name": "Paper",
+      "description": "Print reading · serif type · ink-rule dividers"
+    },
+    "fr": {
+      "name": "Papier",
+      "description": "Lecture imprimée · empattements · filets d'encre"
+    }
+  }
 }

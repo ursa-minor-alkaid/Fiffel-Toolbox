@@ -1,19 +1,23 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
+import { useI18n } from '../../i18n'
 import {
   readDensity,
+  readFontScale,
   readReduceMotion,
   readSidebarLaunch,
   setDensity,
+  setFontScale,
   setReduceMotion,
   writeSidebarLaunch,
   type Density,
+  type FontScale,
   type SidebarLaunch
 } from '../../prefs'
 import type { Skin, SkinId } from '../../skins'
 import { Segmented, Switch, type SegmentedOption } from '../controls'
 import {
-  SKIN_CATEGORIES,
+  skinCategories,
   skinCategoryOf,
   sortSkinsInCategory,
   type SkinCategoryId
@@ -24,18 +28,6 @@ export interface AppearanceSectionProps {
   skins: Skin[]
   onSkinChange(skin: SkinId): void
 }
-
-const SIDEBAR_LAUNCH_OPTIONS: SegmentedOption<SidebarLaunch>[] = [
-  { value: 'remember', label: '记住上次' },
-  { value: 'expanded', label: '总是展开' },
-  { value: 'collapsed', label: '总是收起' }
-]
-
-const DENSITY_OPTIONS: SegmentedOption<Density>[] = [
-  { value: 'compact', label: '紧凑' },
-  { value: 'normal', label: '普通' },
-  { value: 'loose', label: '宽松' }
-]
 
 /** 根据缩略图底色亮度选线条墨色，保证每种皮肤下都可见 */
 function lineInk(background: string): string {
@@ -62,37 +54,56 @@ export default function Appearance({
   skins,
   onSkinChange
 }: AppearanceSectionProps): JSX.Element {
+  const { t } = useI18n()
   const [reduceMotion, setReduceMotionState] = useState<boolean>(readReduceMotion)
   const [sidebarLaunch, setSidebarLaunchState] = useState<SidebarLaunch>(readSidebarLaunch)
   const [density, setDensityState] = useState<Density>(readDensity)
+  const [fontScale, setFontScaleState] = useState<FontScale>(readFontScale)
   const [skinCategory, setSkinCategory] = useState<SkinCategoryId>(() =>
     skins.some((item) => item.id === skin) ? skinCategoryOf(skin) : 'light'
   )
+
+  const sidebarLaunchOptions: SegmentedOption<SidebarLaunch>[] = [
+    { value: 'remember', label: t('settings.appearance.sidebar.remember') },
+    { value: 'expanded', label: t('settings.appearance.sidebar.expanded') },
+    { value: 'collapsed', label: t('settings.appearance.sidebar.collapsed') }
+  ]
+
+  const densityOptions: SegmentedOption<Density>[] = [
+    { value: 'compact', label: t('settings.appearance.density.compact') },
+    { value: 'normal', label: t('settings.appearance.density.normal') },
+    { value: 'loose', label: t('settings.appearance.density.loose') }
+  ]
+
+  const fontScaleOptions: SegmentedOption<FontScale>[] = [
+    { value: 'small', label: t('settings.appearance.fontScale.small') },
+    { value: 'medium', label: t('settings.appearance.fontScale.medium') },
+    { value: 'large', label: t('settings.appearance.fontScale.large') }
+  ]
 
   useEffect(() => {
     if (skins.some((item) => item.id === skin)) setSkinCategory(skinCategoryOf(skin))
   }, [skin, skins])
 
-  const currentCategory =
-    SKIN_CATEGORIES.find((item) => item.id === skinCategory) ?? SKIN_CATEGORIES[0]
+  const categories = skinCategories(t)
+  const currentCategory = categories.find((item) => item.id === skinCategory) ?? categories[0]
   const visibleSkins = sortSkinsInCategory(skins, currentCategory.id)
   const activeSkin = skins.find((item) => item.id === skin)
 
   const handleCategoryKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
     const focusedIndex = tabs.indexOf(event.target as HTMLButtonElement)
-    const selectedIndex = SKIN_CATEGORIES.findIndex((item) => item.id === currentCategory.id)
+    const selectedIndex = categories.findIndex((item) => item.id === currentCategory.id)
     const index = focusedIndex >= 0 ? focusedIndex : selectedIndex
     let nextIndex = index
-    if (event.key === 'ArrowRight') nextIndex = (index + 1) % SKIN_CATEGORIES.length
-    else if (event.key === 'ArrowLeft')
-      nextIndex = (index - 1 + SKIN_CATEGORIES.length) % SKIN_CATEGORIES.length
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % categories.length
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + categories.length) % categories.length
     else if (event.key === 'Home') nextIndex = 0
-    else if (event.key === 'End') nextIndex = SKIN_CATEGORIES.length - 1
+    else if (event.key === 'End') nextIndex = categories.length - 1
     else return
 
     event.preventDefault()
-    const nextCategory = SKIN_CATEGORIES[nextIndex]
+    const nextCategory = categories[nextIndex]
     setSkinCategory(nextCategory.id)
     tabs[nextIndex]?.focus()
   }
@@ -112,22 +123,27 @@ export default function Appearance({
     setDensityState(value)
   }
 
+  const changeFontScale = (value: FontScale): void => {
+    setFontScale(value)
+    setFontScaleState(value)
+  }
+
   return (
     <>
       <div className="set-group">
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">皮肤</span>
-            <span className="set-row-desc">切换界面外观，立即生效</span>
+            <span className="set-row-title">{t('settings.appearance.skin.title')}</span>
+            <span className="set-row-desc">{t('settings.appearance.skin.desc')}</span>
           </span>
           <span className="set-row-control skin-category-control">
             <div
               className="segmented skin-category-tabs"
               role="tablist"
-              aria-label="皮肤分类"
+              aria-label={t('settings.appearance.skin.categoryAria')}
               onKeyDown={handleCategoryKeyDown}
             >
-              {SKIN_CATEGORIES.map((category) => {
+              {categories.map((category) => {
                 const selected = category.id === currentCategory.id
                 return (
                   <button
@@ -160,12 +176,18 @@ export default function Appearance({
               <span className="skin-category-desc">{currentCategory.description}</span>
               {activeSkin && (
                 <span className="skin-category-current">
-                  当前皮肤：<span className="skin-category-current-name">{activeSkin.name}</span>
+                  {t('settings.appearance.currentSkin')}<span className="skin-category-current-name">{activeSkin.name}</span>
                 </span>
               )}
             </div>
             {visibleSkins.length > 0 ? (
-              <div className="skin-grid" role="group" aria-label={`${currentCategory.label}皮肤选择`}>
+              <div
+                className="skin-grid"
+                role="group"
+                aria-label={t('settings.appearance.skinGroupAria', {
+                  category: currentCategory.label
+                })}
+              >
                 {visibleSkins.map((item) => {
                   const active = item.id === skin
                   const line = lineInk(item.swatch[0])
@@ -222,7 +244,7 @@ export default function Appearance({
                 })}
               </div>
             ) : (
-              <p className="set-empty">该分类暂无已启用的皮肤</p>
+              <p className="set-empty">{t('settings.appearance.empty')}</p>
             )}
           </div>
         </div>
@@ -231,44 +253,59 @@ export default function Appearance({
       <div className="set-group">
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">减少动效</span>
-            <span className="set-row-desc">关闭条目滑动、字符动效与界面过渡</span>
+            <span className="set-row-title">{t('settings.appearance.reduceMotion.title')}</span>
+            <span className="set-row-desc">{t('settings.appearance.reduceMotion.desc')}</span>
           </span>
           <span className="set-row-control">
             <Switch
               checked={reduceMotion}
               onChange={changeReduceMotion}
-              label="减少动效"
+              label={t('settings.appearance.reduceMotion.title')}
             />
           </span>
         </div>
         <span className="set-divider" aria-hidden="true" />
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">侧边栏</span>
-            <span className="set-row-desc">启动时侧边栏的初始状态，默认记住上次</span>
+            <span className="set-row-title">{t('settings.appearance.sidebar.title')}</span>
+            <span className="set-row-desc">{t('settings.appearance.sidebar.desc')}</span>
           </span>
           <span className="set-row-control">
             <Segmented
               value={sidebarLaunch}
-              options={SIDEBAR_LAUNCH_OPTIONS}
+              options={sidebarLaunchOptions}
               onChange={changeSidebarLaunch}
-              ariaLabel="侧边栏启动状态"
+              ariaLabel={t('settings.appearance.sidebar.aria')}
             />
           </span>
         </div>
         <span className="set-divider" aria-hidden="true" />
         <div className="set-row">
           <span className="set-row-text">
-            <span className="set-row-title">紧凑程度</span>
-            <span className="set-row-desc">调整设置页行间距与侧边栏插件按钮间距，默认普通</span>
+            <span className="set-row-title">{t('settings.appearance.density.title')}</span>
+            <span className="set-row-desc">{t('settings.appearance.density.desc')}</span>
           </span>
           <span className="set-row-control">
             <Segmented
               value={density}
-              options={DENSITY_OPTIONS}
+              options={densityOptions}
               onChange={changeDensity}
-              ariaLabel="紧凑程度"
+              ariaLabel={t('settings.appearance.density.title')}
+            />
+          </span>
+        </div>
+        <span className="set-divider" aria-hidden="true" />
+        <div className="set-row">
+          <span className="set-row-text">
+            <span className="set-row-title">{t('settings.appearance.fontScale.title')}</span>
+            <span className="set-row-desc">{t('settings.appearance.fontScale.desc')}</span>
+          </span>
+          <span className="set-row-control">
+            <Segmented
+              value={fontScale}
+              options={fontScaleOptions}
+              onChange={changeFontScale}
+              ariaLabel={t('settings.appearance.fontScale.title')}
             />
           </span>
         </div>

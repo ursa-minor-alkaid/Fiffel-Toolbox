@@ -23,6 +23,7 @@ import type {
   RpcError
 } from '../shared/plugin-rpc'
 import type { PluginManifest } from '../shared/types'
+import { t } from './i18n'
 
 /** 转发到子进程的协议请求；body 整块传输，不做流式拆分 */
 export interface ProtocolRequestPayload {
@@ -114,7 +115,7 @@ export class PluginProcess {
   /** 启动子进程、发送 init 并等待 ready 握手 */
   start(): Promise<PluginReadyPayload> {
     if (this.child) {
-      return Promise.reject(new Error(`插件 ${this.pluginId} 进程已启动`))
+      return Promise.reject(new Error(t('error.pluginProcessAlreadyStarted', { id: this.pluginId })))
     }
     let child: UtilityProcess
     try {
@@ -141,7 +142,10 @@ export class PluginProcess {
         reject(
           fromRpcError({
             name: 'TimeoutError',
-            message: `插件 ${this.pluginId} 启动超时（${DEFAULT_INVOKE_TIMEOUT_MS}ms）`,
+            message: t('error.pluginStartTimeout', {
+              id: this.pluginId,
+              timeout: DEFAULT_INVOKE_TIMEOUT_MS
+            }),
             code: 'ETIMEDOUT'
           })
         )
@@ -200,7 +204,7 @@ export class PluginProcess {
   private request<T>(kind: PendingRequest['kind'], build: (id: number) => HostToChild): Promise<T> {
     if (!this.child || this.exited) {
       return Promise.reject(
-        fromRpcError(this.exitFailure ?? this.exitedError('进程未运行'))
+        fromRpcError(this.exitFailure ?? this.exitedError(t('error.pluginProcessNotRunning')))
       )
     }
     const id = this.nextId
@@ -235,7 +239,7 @@ export class PluginProcess {
     pending.startedAt = Date.now()
     pending.timer = setTimeout(() => {
       pending.timer = null
-      this.settleReject(id, fromRpcError(this.timeoutError('调用')))
+      this.settleReject(id, fromRpcError(this.timeoutError()))
     }, pending.remaining)
   }
 
@@ -332,7 +336,7 @@ export class PluginProcess {
         type: 'ctx-result',
         id,
         ok: false,
-        error: { name: 'Error', message: '能力调用参数无效' }
+        error: { name: 'Error', message: t('error.invalidCapabilityArgs') }
       })
       return
     }
@@ -375,23 +379,26 @@ export class PluginProcess {
     else console.log(line)
   }
 
-  private timeoutError(label: string): RpcError {
+  private timeoutError(): RpcError {
     return {
       name: 'TimeoutError',
-      message: `插件 ${this.pluginId} ${label}超时（${this.timeoutMs}ms）`,
+      message: t('error.pluginCallTimeout', { id: this.pluginId, timeout: this.timeoutMs }),
       code: 'ETIMEDOUT'
     }
   }
 
   private exitedError(reason: string): RpcError {
-    return { name: 'PluginProcessExited', message: `插件 ${this.pluginId} ${reason}` }
+    return {
+      name: 'PluginProcessExited',
+      message: t('error.pluginProcessMessage', { id: this.pluginId, reason })
+    }
   }
 
   private handleExit(code: number): void {
     if (this.exited) return
     this.exited = true
     this.child = null
-    const failure = this.exitedError(`子进程已退出（退出码 ${code}）`)
+    const failure = this.exitedError(t('error.pluginProcessExitCode', { code }))
     this.exitFailure = failure
     const readyWaiter = this.readyWaiter
     this.readyWaiter = null
@@ -422,7 +429,7 @@ export class PluginProcess {
   }
 
   private rejectPendingForStop(): void {
-    const failure = this.exitedError('进程已停止')
+    const failure = this.exitedError(t('error.pluginProcessStopped'))
     for (const id of [...this.pending.keys()]) {
       this.settleReject(id, fromRpcError(failure))
     }

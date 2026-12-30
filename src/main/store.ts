@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
+import { t } from './i18n'
 
 /** 存储文件损坏：原文件已另存备份，调用方必须报错并停止写入 */
 export class StoreCorruptError extends Error {
@@ -11,8 +12,8 @@ export class StoreCorruptError extends Error {
   ) {
     super(
       backupPath
-        ? `存储 ${ns} 已损坏（${reason}），原文件已备份到 ${backupPath}，已停止读写以避免覆盖数据`
-        : `存储 ${ns} 已损坏（${reason}），且备份失败，已停止读写以避免覆盖数据`
+        ? t('error.storeCorruptBackedUp', { ns, reason, backupPath })
+        : t('error.storeCorruptBackupFailed', { ns, reason })
     )
     this.name = 'StoreCorruptError'
   }
@@ -50,7 +51,9 @@ export class JsonStore {
         return fallback
       }
       // 被占用、权限不足等瞬时错误同样不能回退，否则一次抖动就会清空数据
-      throw new Error(`读取存储 ${ns} 失败（${code ?? '未知错误'}），已停止读写以避免覆盖数据`)
+      throw new Error(
+        t('error.storeReadFailed', { ns, code: code ?? t('error.unknownCode') })
+      )
     }
 
     try {
@@ -69,7 +72,7 @@ export class JsonStore {
       throw new StoreCorruptError(
         ns,
         saved,
-        err instanceof Error ? err.message : 'JSON 解析失败'
+        err instanceof Error ? err.message : t('error.jsonParseFailed')
       )
     }
   }

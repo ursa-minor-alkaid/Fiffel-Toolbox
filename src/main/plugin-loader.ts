@@ -10,6 +10,7 @@ import { promises as fsp } from 'node:fs'
 import path from 'node:path'
 import { defineManifest } from '../sdk/main'
 import { getAppSettings, updateAppSettings } from './app-settings'
+import { t } from './i18n'
 import {
   activatePlugin,
   attachProtocols,
@@ -95,7 +96,7 @@ function collectRoot(root: string, source: PluginSource, out: Map<string, Scanne
     try {
       const manifest = readManifest(dir)
       if (manifest.id !== child.name) {
-        throw new Error(`目录名 ${child.name} 与 manifest.id ${manifest.id} 不一致`)
+        throw new Error(t('error.pluginIdDirMismatch', { dir: child.name, id: manifest.id }))
       }
       // 同名 id 按调用顺序覆盖：后扫描的用户目录优先
       out.set(manifest.id, { id: manifest.id, dir, manifest, source })
@@ -139,7 +140,7 @@ function collectSourceRoot(
     try {
       const manifest = readManifest(dir)
       if (manifest.id !== child.name) {
-        throw new Error(`目录名 ${child.name} 与 manifest.id ${manifest.id} 不一致`)
+        throw new Error(t('error.pluginIdDirMismatch', { dir: child.name, id: manifest.id }))
       }
       // 同名 id 按调用顺序覆盖：后扫描的用户目录优先
       out.set(manifest.id, { id: manifest.id, dir, manifest, source })
@@ -192,7 +193,7 @@ export async function loadPlugins(): Promise<void> {
 
 export async function setPluginEnabled(id: string, enabled: boolean): Promise<void> {
   const entry = scanned.find((item) => item.id === id)
-  if (!entry) throw new Error(`插件不存在: ${id}`)
+  if (!entry) throw new Error(t('error.pluginNotFound', { id }))
   const current = getAppSettings().disabledPlugins
   const next = enabled ? current.filter((item) => item !== id) : [...new Set([...current, id])]
   await updateAppSettings({ disabledPlugins: next })
@@ -209,9 +210,9 @@ export async function setPluginEnabled(id: string, enabled: boolean): Promise<vo
 /** 卸载仅限用户目录插件：注销后删除其目录 */
 export async function uninstallPlugin(id: string): Promise<void> {
   const index = scanned.findIndex((item) => item.id === id)
-  if (index < 0) throw new Error(`插件不存在: ${id}`)
+  if (index < 0) throw new Error(t('error.pluginNotFound', { id }))
   const entry = scanned[index]
-  if (entry.source !== 'user') throw new Error(`内置插件不可卸载: ${id}`)
+  if (entry.source !== 'user') throw new Error(t('error.builtinPluginNotUninstallable', { id }))
   await deactivatePlugin(id)
   await unregisterPlugin(id)
   scanned.splice(index, 1)
@@ -225,7 +226,7 @@ export async function uninstallPlugin(id: string): Promise<void> {
 /** 先注销再重新读取清单与入口；禁用状态只刷新清单，不加载代码 */
 export async function reloadPlugin(id: string): Promise<void> {
   const index = scanned.findIndex((item) => item.id === id)
-  if (index < 0) throw new Error(`插件不存在: ${id}`)
+  if (index < 0) throw new Error(t('error.pluginNotFound', { id }))
   const prev = scanned[index]
   const manifest = readManifest(prev.dir)
   const fresh: ScannedPlugin = { id, dir: prev.dir, manifest, source: prev.source }
@@ -266,21 +267,21 @@ export function pluginDirOf(id: string): string | null {
 /** 插件管理通道：启用/禁用、卸载、重载 */
 export function attachPluginManagementIpc(): void {
   ipcMain.handle('fiffel:set-plugin-enabled', async (event, id: unknown, enabled: unknown) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
-    if (typeof id !== 'string' || !id) throw new Error('无效的插件 ID')
-    if (typeof enabled !== 'boolean') throw new Error('启用状态必须是布尔值')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
+    if (typeof id !== 'string' || !id) throw new Error(t('error.invalidPluginId'))
+    if (typeof enabled !== 'boolean') throw new Error(t('error.invalidPluginEnabled'))
     await setPluginEnabled(id, enabled)
   })
 
   ipcMain.handle('fiffel:uninstall-plugin', async (event, id: unknown) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
-    if (typeof id !== 'string' || !id) throw new Error('无效的插件 ID')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
+    if (typeof id !== 'string' || !id) throw new Error(t('error.invalidPluginId'))
     await uninstallPlugin(id)
   })
 
   ipcMain.handle('fiffel:reload-plugin', async (event, id: unknown) => {
-    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
-    if (typeof id !== 'string' || !id) throw new Error('无效的插件 ID')
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
+    if (typeof id !== 'string' || !id) throw new Error(t('error.invalidPluginId'))
     await reloadPlugin(id)
   })
 }

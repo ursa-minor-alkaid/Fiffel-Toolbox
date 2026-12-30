@@ -6,5 +6,19 @@
   "entry": { "style": "style.css" },
   "permissions": [],
   "windowBg": "#0d1117",
-  "swatch": ["#0d1117", "#30363d", "#238636"]
+  "swatch": ["#0d1117", "#30363d", "#238636"],
+  "i18n": {
+    "zh-TW": {
+      "name": "GitHub 深色",
+      "description": "Primer 代幣 · 深色畫布 · 藍色強調與綠色主要按鈕"
+    },
+    "en": {
+      "name": "GitHub Dark",
+      "description": "Primer tokens · dark canvas · blue accent and green primary buttons"
+    },
+    "fr": {
+      "name": "GitHub sombre",
+      "description": "Jetons Primer · canevas sombre · accent bleu et boutons principaux verts"
+    }
+  }
 }

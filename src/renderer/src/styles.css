@@ -2192,6 +2192,16 @@ html[data-density='loose'] {
   --density-group-delta: 4px;
 }
 
+/* ---------- 字号档位：偏好写入 html[data-font-scale]，整体等比缩放；中档不缩放，与历史渲染一致 ---------- */
+
+html[data-font-scale='small'] {
+  zoom: 0.9;
+}
+
+html[data-font-scale='large'] {
+  zoom: 1.15;
+}
+
 /* 皮肤变量与皮肤专属样式由 plugins/skins/<id>/style.css 提供，运行时按 data-skin 注入 */
 
 /*

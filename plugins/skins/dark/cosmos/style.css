@@ -38,6 +38,7 @@
   --row-hover: rgba(230, 160, 155, 0.06);
   --preview-surface: linear-gradient(180deg, rgba(13, 16, 25, 0.72), rgba(8, 10, 17, 0.6));
   --signal-strip: linear-gradient(90deg, transparent, rgba(230, 160, 155, 0.4), transparent);
+  --cosmos-orbit: min(34vw, 360px);
 
   --inset-ring: #04050a;
   --hairline: #1b1d26;
@@ -190,13 +191,16 @@
   position: relative;
   isolation: isolate;
   background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")
+      0 0 / 140px 140px repeat,
     radial-gradient(ellipse 58% 44% at 15% 2%, rgba(96, 62, 100, 0.44), transparent 68%),
-    radial-gradient(ellipse 46% 38% at 90% 16%, rgba(139, 60, 86, 0.3), transparent 70%),
-    radial-gradient(ellipse 72% 54% at 52% 116%, rgba(108, 52, 62, 0.28), transparent 72%),
+    radial-gradient(ellipse 40% 32% at 89% 10%, rgba(139, 60, 86, 0.24), transparent 72%),
+    radial-gradient(ellipse 64% 46% at 52% 114%, rgba(108, 52, 62, 0.24), transparent 74%),
+    radial-gradient(ellipse 32% 22% at 32% 30%, rgba(157, 139, 184, 0.08), transparent 72%),
     linear-gradient(180deg, #080912 0%, #06070c 55%, #05060a 100%);
 }
 
-/* 多层错周期点阵拼出星野，缓慢明灭 */
+/* 双层星野：细碎暗星与带光晕的亮星错开铺陈，缓慢明灭 */
 [data-skin='cosmos'] .shell::before {
   content: '';
   position: absolute;
@@ -204,18 +208,16 @@
   z-index: -1;
   pointer-events: none;
   background-image:
-    radial-gradient(circle at 22% 34%, rgba(236, 228, 210, 0.85) 0 0.7px, transparent 1.2px),
-    radial-gradient(circle at 68% 62%, rgba(236, 228, 210, 0.7) 0 0.6px, transparent 1.1px),
-    radial-gradient(circle at 44% 82%, rgba(230, 160, 155, 0.75) 0 0.8px, transparent 1.4px),
-    radial-gradient(circle at 82% 18%, rgba(214, 194, 178, 0.6) 0 0.6px, transparent 1.1px),
-    radial-gradient(circle at 12% 72%, rgba(255, 208, 203, 0.6) 0 0.55px, transparent 1px);
-  background-size: 137px 121px, 89px 97px, 173px 149px, 61px 71px, 211px 193px;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700' viewBox='0 0 700 700'%3E%3Ccircle cx='229.2' cy='672.7' r='3.9' fill='%23ece4d2' fill-opacity='.09'/%3E%3Ccircle cx='229.2' cy='672.7' r='1.22' fill='%23ece4d2' fill-opacity='.85'/%3E%3Ccircle cx='134.3' cy='35.6' r='0.78' fill='%23ece4d2' fill-opacity='0.4'/%3E%3Ccircle cx='45.8' cy='626' r='1.17' fill='%23d6c2b2' fill-opacity='0.51'/%3E%3Ccircle cx='218.6' cy='216.4' r='0.9' fill='%23d6c2b2' fill-opacity='0.61'/%3E%3Ccircle cx='316.1' cy='392.3' r='3.2' fill='%23ece4d2' fill-opacity='.09'/%3E%3Ccircle cx='316.1' cy='392.3' r='1.01' fill='%23ece4d2' fill-opacity='.85'/%3E%3Ccircle cx='98.6' cy='688.1' r='0.56' fill='%23d6c2b2' fill-opacity='0.66'/%3E%3Ccircle cx='365.5' cy='656' r='0.57' fill='%23ece4d2' fill-opacity='0.69'/%3E%3Ccircle cx='167.6' cy='247.8' r='1.8' fill='%23ece4d2' fill-opacity='.09'/%3E%3Ccircle cx='167.6' cy='247.8' r='0.56' fill='%23ece4d2' fill-opacity='.85'/%3E%3Ccircle cx='127.3' cy='177' r='1.9' fill='%23ece4d2' fill-opacity='.09'/%3E%3Ccircle cx='127.3' cy='177' r='0.6' fill='%23ece4d2' fill-opacity='.85'/%3E%3Ccircle cx='508.6' cy='351.2' r='0.58' fill='%23ece4d2' fill-opacity='0.55'/%3E%3Ccircle cx='166.6' cy='358.3' r='0.76' fill='%23ece4d2' fill-opacity='0.46'/%3E%3Ccircle cx='56.6' cy='150.5' r='0.8' fill='%23e6a09b' fill-opacity='0.63'/%3E%3Ccircle cx='348.4' cy='552.8' r='2.0' fill='%23ece4d2' fill-opacity='.09'/%3E%3Ccircle cx='348.4' cy='552.8' r='0.63' fill='%23ece4d2' fill-opacity='.85'/%3E%3Ccircle cx='199.6' cy='99' r='0.77' fill='%23ece4d2' fill-opacity='0.76'/%3E%3Ccircle cx='191.1' cy='262.6' r='3.4' fill='%23d6c2b2' fill-opacity='.09'/%3E%3Ccircle cx='191.1' cy='262.6' r='1.07' fill='%23d6c2b2' fill-opacity='.85'/%3E%3Ccircle cx='313' cy='291.9' r='2.8' fill='%23ece4d2' fill-opacity='.09'/%3E%3Ccircle cx='313' cy='291.9' r='0.89' fill='%23ece4d2' fill-opacity='.85'/%3E%3Ccircle cx='169.9' cy='637.2' r='1.9' fill='%23ece4d2' fill-opacity='.09'/%3E%3Ccircle cx='169.9' cy='637.2' r='0.59' fill='%23ece4d2' fill-opacity='.85'/%3E%3Ccircle cx='423' cy='683.4' r='1.1' fill='%23ece4d2' fill-opacity='0.79'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='460' viewBox='0 0 460 460'%3E%3Ccircle cx='246.9' cy='122.6' r='0.71' fill='%23ece4d2' fill-opacity='0.55'/%3E%3Ccircle cx='260.7' cy='202.2' r='0.48' fill='%23ece4d2' fill-opacity='0.27'/%3E%3Ccircle cx='341.9' cy='60.2' r='0.78' fill='%23e6a09b' fill-opacity='0.25'/%3E%3Ccircle cx='86' cy='84.6' r='0.58' fill='%23ece4d2' fill-opacity='0.47'/%3E%3Ccircle cx='427.3' cy='251.9' r='0.84' fill='%23ece4d2' fill-opacity='0.44'/%3E%3Ccircle cx='358.2' cy='385.8' r='0.38' fill='%23e6a09b' fill-opacity='0.46'/%3E%3Ccircle cx='178' cy='316.7' r='0.42' fill='%23e6a09b' fill-opacity='0.42'/%3E%3Ccircle cx='436.7' cy='155.9' r='0.34' fill='%23e6a09b' fill-opacity='0.34'/%3E%3Ccircle cx='355.9' cy='165.2' r='0.6' fill='%23ece4d2' fill-opacity='0.58'/%3E%3Ccircle cx='293.4' cy='449.6' r='0.74' fill='%23d6c2b2' fill-opacity='0.17'/%3E%3Ccircle cx='287.3' cy='203.9' r='0.32' fill='%23ece4d2' fill-opacity='0.27'/%3E%3Ccircle cx='286.8' cy='241.9' r='0.33' fill='%23e6a09b' fill-opacity='0.5'/%3E%3Ccircle cx='118.7' cy='207' r='0.4' fill='%23ece4d2' fill-opacity='0.17'/%3E%3Ccircle cx='237.2' cy='376.9' r='0.33' fill='%23ece4d2' fill-opacity='0.26'/%3E%3Ccircle cx='190.3' cy='32.3' r='0.34' fill='%23ece4d2' fill-opacity='0.31'/%3E%3Ccircle cx='394.5' cy='293.2' r='0.77' fill='%239d8bb8' fill-opacity='0.28'/%3E%3Ccircle cx='44.5' cy='210' r='0.33' fill='%23ece4d2' fill-opacity='0.45'/%3E%3Ccircle cx='207' cy='381.8' r='0.43' fill='%23ece4d2' fill-opacity='0.19'/%3E%3Ccircle cx='141.1' cy='198.9' r='0.49' fill='%23ece4d2' fill-opacity='0.26'/%3E%3Ccircle cx='267.7' cy='255.9' r='0.31' fill='%23ece4d2' fill-opacity='0.41'/%3E%3Ccircle cx='165.5' cy='421.2' r='0.3' fill='%23d6c2b2' fill-opacity='0.45'/%3E%3Ccircle cx='410.1' cy='12.5' r='0.57' fill='%23e6a09b' fill-opacity='0.53'/%3E%3Ccircle cx='384.6' cy='194.3' r='0.33' fill='%23ece4d2' fill-opacity='0.28'/%3E%3Ccircle cx='386.2' cy='239.5' r='0.31' fill='%23ece4d2' fill-opacity='0.46'/%3E%3Ccircle cx='447.6' cy='54' r='0.64' fill='%23d6c2b2' fill-opacity='0.52'/%3E%3Ccircle cx='224.3' cy='269.7' r='0.52' fill='%23ece4d2' fill-opacity='0.28'/%3E%3Ccircle cx='57.4' cy='381.7' r='0.39' fill='%23ece4d2' fill-opacity='0.18'/%3E%3Ccircle cx='137.4' cy='80.6' r='0.79' fill='%23ece4d2' fill-opacity='0.35'/%3E%3Ccircle cx='282.2' cy='193.1' r='0.71' fill='%239d8bb8' fill-opacity='0.38'/%3E%3Ccircle cx='52.9' cy='342.4' r='0.32' fill='%23d6c2b2' fill-opacity='0.31'/%3E%3Ccircle cx='172' cy='277.6' r='0.31' fill='%23ece4d2' fill-opacity='0.52'/%3E%3Ccircle cx='423.8' cy='221.4' r='0.72' fill='%23d6c2b2' fill-opacity='0.34'/%3E%3Ccircle cx='230.3' cy='435.7' r='0.3' fill='%23e6a09b' fill-opacity='0.19'/%3E%3Ccircle cx='139.4' cy='425.7' r='0.5' fill='%23ece4d2' fill-opacity='0.51'/%3E%3Ccircle cx='14.8' cy='239.6' r='0.48' fill='%23ece4d2' fill-opacity='0.56'/%3E%3Ccircle cx='110.5' cy='241.3' r='0.42' fill='%23ece4d2' fill-opacity='0.25'/%3E%3Ccircle cx='80.5' cy='198.6' r='0.5' fill='%23d6c2b2' fill-opacity='0.3'/%3E%3Ccircle cx='436.1' cy='147.3' r='0.75' fill='%239d8bb8' fill-opacity='0.44'/%3E%3Ccircle cx='285.7' cy='272.5' r='0.3' fill='%23ece4d2' fill-opacity='0.52'/%3E%3Ccircle cx='25.7' cy='441.1' r='0.33' fill='%23ece4d2' fill-opacity='0.19'/%3E%3Ccircle cx='246.1' cy='425.9' r='0.68' fill='%23e6a09b' fill-opacity='0.36'/%3E%3Ccircle cx='94.7' cy='11.6' r='0.37' fill='%23e6a09b' fill-opacity='0.36'/%3E%3C/svg%3E");
+  background-size: 700px 700px, 460px 460px;
+  background-position: 120px 60px, 0 0;
   background-repeat: repeat;
   opacity: 0.9;
-  animation: cosmosTwinkle 9s ease-in-out infinite alternate;
+  animation: cosmosTwinkle 11s ease-in-out infinite alternate;
 }
 
-/* 星云呼吸层 */
+/* 星云呼吸层：斜向尘带与两团淡星云缓慢漂移 */
 [data-skin='cosmos'] .shell::after {
   content: '';
   position: absolute;
@@ -223,8 +225,16 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 30% 35%, rgba(120, 100, 210, 0.1), transparent 38%),
-    radial-gradient(circle at 72% 62%, rgba(210, 120, 140, 0.07), transparent 40%);
+    linear-gradient(
+      116deg,
+      transparent 24%,
+      rgba(157, 139, 184, 0.06) 38%,
+      rgba(230, 160, 155, 0.045) 47%,
+      transparent 62%
+    ),
+    linear-gradient(102deg, transparent 44%, rgba(214, 194, 178, 0.035) 54%, transparent 66%),
+    radial-gradient(ellipse 34% 26% at 30% 26%, rgba(120, 100, 210, 0.1), transparent 70%),
+    radial-gradient(ellipse 30% 34% at 72% 58%, rgba(210, 120, 140, 0.07), transparent 72%);
   animation: cosmosDrift 48s ease-in-out infinite alternate;
 }
 
@@ -313,6 +323,26 @@
     0 0 0 22px rgba(236, 228, 210, 0.018),
     0 0 0 46px rgba(236, 228, 210, 0.012);
   pointer-events: none;
+}
+
+/* 星环内侧的刻度圈，补足仪表盘细节 */
+[data-skin='cosmos'] .brand::before {
+  content: '';
+  position: absolute;
+  top: -112px;
+  right: -52px;
+  z-index: 0;
+  width: 146px;
+  height: 146px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(236, 228, 210, 0.16) 0deg 0.5deg,
+    transparent 0.5deg 7.5deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 66%, #000 67% 71%, transparent 72%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0 66%, #000 67% 71%, transparent 72%);
 }
 
 [data-skin='cosmos'] .brand-row,
@@ -532,6 +562,7 @@
   position: relative;
   background:
     radial-gradient(100% 80% at 76% -6%, rgba(82, 64, 138, 0.18), transparent 58%),
+    radial-gradient(60% 42% at 8% 0%, rgba(230, 160, 155, 0.045), transparent 70%),
     linear-gradient(180deg, rgba(10, 12, 21, 0.34), rgba(6, 7, 12, 0.16));
 }
 
@@ -542,38 +573,58 @@
   z-index: 0;
   pointer-events: none;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 164' fill='none'%3E%3Cg stroke='%23ece4d2' stroke-opacity='.26' stroke-width='.9' stroke-dasharray='1.5 5'%3E%3Cellipse cx='160' cy='82' rx='140' ry='46' transform='rotate(-8 160 82)'/%3E%3Cellipse cx='160' cy='82' rx='100' ry='33' transform='rotate(14 160 82)'/%3E%3Cellipse cx='160' cy='82' rx='58' ry='18' transform='rotate(-26 160 82)'/%3E%3C/g%3E%3Cellipse cx='160' cy='82' rx='140' ry='46' transform='rotate(-8 160 82)' stroke='%23e6a09b' stroke-opacity='.5' stroke-width='1.3' stroke-dasharray='46 560'/%3E%3Cg stroke='%23ece4d2' stroke-opacity='.42' stroke-width='.8'%3E%3Cpath d='M18 14h9M18 14v9M302 14h-9M302 14v9M18 150h9M18 150v-9M302 150h-9M302 150v-9'/%3E%3Cpath d='M160 66v-7M160 98v7M150 82h-7M170 82h7' stroke-opacity='.5' stroke-width='.6'/%3E%3C/g%3E%3Ccircle cx='160' cy='82' r='16' stroke='%23e6a09b' stroke-opacity='.35' stroke-width='.8' stroke-dasharray='1 3'/%3E%3Ccircle cx='160' cy='82' r='3.6' fill='%23e6a09b'/%3E%3Ccircle cx='300' cy='82' r='2.6' fill='%23d6c2b2'/%3E%3Ccircle cx='160' cy='36' r='2.2' fill='%23c98f89'/%3E%3Ccircle cx='160' cy='128' r='1.8' fill='%23ffd0cb'/%3E%3C/svg%3E"),
-    radial-gradient(circle, rgba(236, 228, 210, 0.075) 1px, transparent 1.2px);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 164' fill='none'%3E%3Cg stroke='%23ece4d2' stroke-width='.7'%3E%3Ccircle cx='160' cy='82' r='66' stroke-opacity='.09' stroke-dasharray='1 6'/%3E%3Ccircle cx='160' cy='82' r='46' stroke-opacity='.12' stroke-dasharray='1 4'/%3E%3C/g%3E%3Cg stroke='%23ece4d2' stroke-opacity='.17' stroke-width='.8'%3E%3Cellipse cx='160' cy='82' rx='140' ry='46' transform='rotate(-8 160 82)' stroke-dasharray='2 4.5'/%3E%3Cellipse cx='160' cy='82' rx='102' ry='33' transform='rotate(14 160 82)' stroke-dasharray='1.5 4.5'/%3E%3C/g%3E%3Cellipse cx='160' cy='82' rx='76' ry='24' transform='rotate(4 160 82)' stroke='%23ece4d2' stroke-opacity='.09' stroke-width='.7'/%3E%3Cellipse cx='160' cy='82' rx='58' ry='18' transform='rotate(-26 160 82)' stroke='%23e6a09b' stroke-opacity='.3' stroke-width='.8' stroke-dasharray='1 3'/%3E%3Cellipse cx='160' cy='82' rx='102' ry='33' transform='rotate(14 160 82)' stroke='%23e6a09b' stroke-opacity='.34' stroke-width='.9' stroke-dasharray='16 470'/%3E%3Cellipse cx='160' cy='82' rx='140' ry='46' transform='rotate(-8 160 82)' stroke='%23e6a09b' stroke-opacity='.55' stroke-width='1.1' stroke-dasharray='42 620'/%3E%3Cg stroke='%23ece4d2' stroke-width='.6'%3E%3Ccircle cx='160' cy='82' r='25' stroke-opacity='.12'/%3E%3Ccircle cx='160' cy='82' r='18' stroke-opacity='.16' stroke-dasharray='1 2.4'/%3E%3Cpath d='M160.00 56.40L160.00 52.00M162.88 54.55L163.14 52.16M165.74 55.00L166.24 52.66M168.53 55.75L169.27 53.47M171.23 56.79L172.20 54.59M172.80 59.83L175.00 56.02M176.22 59.67L177.63 57.73M178.47 61.49L180.07 59.71M180.51 63.53L182.29 61.93M182.33 65.78L184.27 64.37M182.17 69.20L185.98 67.00M185.21 70.77L187.41 69.80M186.25 73.47L188.53 72.73M187.00 76.26L189.34 75.76M187.45 79.12L189.84 78.86M185.60 82.00L190.00 82.00M187.45 84.88L189.84 85.14M187.00 87.74L189.34 88.24M186.25 90.53L188.53 91.27M185.21 93.23L187.41 94.20M182.17 94.80L185.98 97.00M182.33 98.22L184.27 99.63M180.51 100.47L182.29 102.07M178.47 102.51L180.07 104.29M176.22 104.33L177.63 106.27M172.80 104.17L175.00 107.98M171.23 107.21L172.20 109.41M168.53 108.25L169.27 110.53M165.74 109.00L166.24 111.34M162.88 109.45L163.14 111.84M160.00 107.60L160.00 112.00M157.12 109.45L156.86 111.84M154.26 109.00L153.76 111.34M151.47 108.25L150.73 110.53M148.77 107.21L147.80 109.41M147.20 104.17L145.00 107.98M143.78 104.33L142.37 106.27M141.53 102.51L139.93 104.29M139.49 100.47L137.71 102.07M137.67 98.22L135.73 99.63M137.83 94.80L134.02 97.00M134.79 93.23L132.59 94.20M133.75 90.53L131.47 91.27M133.00 87.74L130.66 88.24M132.55 84.88L130.16 85.14M134.40 82.00L130.00 82.00M132.55 79.12L130.16 78.86M133.00 76.26L130.66 75.76M133.75 73.47L131.47 72.73M134.79 70.77L132.59 69.80M137.83 69.20L134.02 67.00M137.67 65.78L135.73 64.37M139.49 63.53L137.71 61.93M141.53 61.49L139.93 59.71M143.78 59.67L142.37 57.73M147.20 59.83L145.00 56.02M148.77 56.79L147.80 54.59M151.47 55.75L150.73 53.47M154.26 55.00L153.76 52.66M157.12 54.55L156.86 52.16' stroke-opacity='.26' stroke-width='.55'/%3E%3Cpath d='M160 43v6M160 115v6M121 82h6M193 82h6' stroke-opacity='.28'/%3E%3Cpath d='M64 126v4M62 128h4M246 40v4M244 42h4' stroke-opacity='.22'/%3E%3C/g%3E%3Ccircle cx='160' cy='82' r='33' stroke='%23e6a09b' stroke-opacity='.32' stroke-width='.9' stroke-dasharray='24 183' transform='rotate(-120 160 82)'/%3E%3Ccircle cx='160' cy='82' r='8.5' stroke='%23e6a09b' stroke-opacity='.38' stroke-width='.8' stroke-dasharray='1 2.3'/%3E%3Ccircle cx='160' cy='82' r='5.2' fill='%23e6a09b' fill-opacity='.14'/%3E%3Ccircle cx='160' cy='82' r='2.3' fill='%23e6a09b'/%3E%3Ccircle cx='292.5' cy='79.3' r='7' fill='%23d6c2b2' fill-opacity='.07'/%3E%3Ccircle cx='292.5' cy='79.3' r='3.6' stroke='%23d6c2b2' stroke-opacity='.45' stroke-width='.8'/%3E%3Ccircle cx='292.5' cy='79.3' r='1.8' fill='%23d6c2b2'/%3E%3Ccircle cx='229.7' cy='73.3' r='3' stroke='%23c98f89' stroke-opacity='.5' stroke-width='.7'/%3E%3Ccircle cx='229.7' cy='73.3' r='1.5' fill='%23c98f89'/%3E%3Ccircle cx='103.6' cy='97.4' r='4' fill='%23ffd0cb' fill-opacity='.12'/%3E%3Ccircle cx='103.6' cy='97.4' r='1.4' fill='%23ffd0cb' fill-opacity='.9'/%3E%3Ccircle cx='179.2' cy='55.3' r='1.1' fill='%23ece4d2' fill-opacity='.65'/%3E%3Ccircle cx='259' cy='106.7' r='1.2' fill='%23ece4d2' fill-opacity='.5'/%3E%3Ccircle cx='31.9' cy='115.9' r='1.1' fill='%23e6a09b' fill-opacity='.45'/%3E%3Ccircle cx='140.8' cy='108.7' r='1' fill='%23ffd0cb' fill-opacity='.4'/%3E%3Ccircle cx='80' cy='60' r='1.1' fill='%23ece4d2' fill-opacity='.45'/%3E%3Ccircle cx='262' cy='34' r='.9' fill='%23ece4d2' fill-opacity='.35'/%3E%3Ccircle cx='44' cy='92' r='1' fill='%23e6a09b' fill-opacity='.4'/%3E%3Ccircle cx='198' cy='44' r='.9' fill='%23d6c2b2' fill-opacity='.4'/%3E%3C/svg%3E"),
+    radial-gradient(circle, rgba(236, 228, 210, 0.065) 1px, transparent 1.2px);
   background-repeat: no-repeat, repeat;
-  background-size: min(38vw, 420px) auto, 27px 27px;
-  background-position: right 16px top -28px, 0 0;
-  opacity: 0.72;
+  background-size: var(--cosmos-orbit) auto, 27px 27px;
+  background-position: right 60px top -4px, 0 0;
+  opacity: 0.78;
   -webkit-mask-image: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.4) 46%,
-    transparent 68%
+    rgba(0, 0, 0, 0.42) 46%,
+    transparent 72%
   );
   mask-image: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.4) 46%,
-    transparent 68%
+    rgba(0, 0, 0, 0.42) 46%,
+    transparent 72%
   );
 }
 
-/* CRT 扫掠带 */
+/* 轨道图上的雷达扫掠 */
 [data-skin='cosmos'] .main::after {
   content: '';
   position: absolute;
-  top: -20%;
-  right: 0;
-  left: 0;
-  height: 18%;
+  top: -4px;
+  right: calc(60px + var(--cosmos-orbit) * 0.24375);
   z-index: 0;
+  width: calc(var(--cosmos-orbit) * 0.5125);
+  height: calc(var(--cosmos-orbit) * 0.5125);
   pointer-events: none;
-  background: linear-gradient(to bottom, transparent, rgba(255, 225, 175, 0.05), transparent);
-  animation: cosmosSweep 12s linear infinite;
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 208, 203, 0.32) 0deg,
+    rgba(230, 160, 155, 0.1) 2.5deg,
+    rgba(230, 160, 155, 0.04) 15deg,
+    transparent 38deg,
+    transparent 360deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    rgba(0, 0, 0, 0.95) 0 26%,
+    rgba(0, 0, 0, 0.45) 48%,
+    transparent 68%
+  );
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    rgba(0, 0, 0, 0.95) 0 26%,
+    rgba(0, 0, 0, 0.45) 48%,
+    transparent 68%
+  );
+  opacity: 0.42;
+  animation: cosmosRadar 18s linear infinite;
 }
 
 [data-skin='cosmos'] .plate,
@@ -582,7 +633,7 @@
   z-index: 1;
 }
 
-/* 主区星芒：沿用页面上已有的装饰位，换成十字星 */
+/* 主区星芒：细十字星配柔光核 */
 [data-skin='cosmos'] .sky-stars {
   position: absolute;
   inset: 0;
@@ -593,51 +644,80 @@
 }
 
 [data-skin='cosmos'] .sky-stars i {
+  --spark: 236, 228, 210;
   position: absolute;
   display: block;
-  background: var(--cyan);
-  opacity: 0.7;
-  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
-  animation: cosmosSparkle 4.6s ease-in-out infinite;
+  opacity: 0.75;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(var(--spark), 0.9) 0 0.7px,
+    rgba(var(--spark), 0.26) 1.3px,
+    transparent 58%
+  );
+  animation: cosmosSparkle 5.4s ease-in-out infinite;
+}
+
+[data-skin='cosmos'] .sky-stars i::before,
+[data-skin='cosmos'] .sky-stars i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+[data-skin='cosmos'] .sky-stars i::before {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--spark), 0.62), transparent);
+}
+
+[data-skin='cosmos'] .sky-stars i::after {
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(180deg, transparent, rgba(var(--spark), 0.62), transparent);
 }
 
 [data-skin='cosmos'] .sky-stars i:nth-child(1) {
-  top: 14px;
+  top: 16px;
   left: 8%;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   animation-delay: 0.2s;
 }
 
 [data-skin='cosmos'] .sky-stars i:nth-child(2) {
-  top: 38px;
-  left: 30%;
-  width: 14px;
-  height: 14px;
+  top: 34px;
+  left: 29%;
+  width: 18px;
+  height: 18px;
+  --spark: 230, 160, 155;
   animation-delay: 1.1s;
 }
 
 [data-skin='cosmos'] .sky-stars i:nth-child(3) {
-  top: 9px;
-  left: 55%;
-  width: 8px;
-  height: 8px;
-  animation-delay: 1.8s;
+  top: 10px;
+  left: 54%;
+  width: 10px;
+  height: 10px;
+  --spark: 214, 194, 178;
+  animation-delay: 1.9s;
 }
 
 [data-skin='cosmos'] .sky-stars i:nth-child(4) {
-  top: 62px;
-  left: 74%;
-  width: 16px;
-  height: 16px;
+  top: 58px;
+  left: 73%;
+  width: 20px;
+  height: 20px;
   animation-delay: 0.7s;
 }
 
 [data-skin='cosmos'] .sky-stars i:nth-child(5) {
-  top: 20px;
-  left: 92%;
-  width: 9px;
-  height: 9px;
+  top: 22px;
+  left: 91%;
+  width: 12px;
+  height: 12px;
+  --spark: 255, 208, 203;
   animation-delay: 1.5s;
 }
 
@@ -645,16 +725,15 @@
 [data-skin='cosmos'] .plate::before {
   content: '';
   position: absolute;
-  top: 8px;
-  left: -18px;
+  top: 0;
+  left: -24px;
   z-index: 0;
-  width: 150px;
-  height: 150px;
+  width: 156px;
+  height: 156px;
   pointer-events: none;
-  background: var(--cyan);
-  opacity: 0.045;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' fill='none'%3E%3Cg stroke='%23e6a09b' stroke-width='.7'%3E%3Ccircle cx='80' cy='80' r='62' stroke-opacity='.26' stroke-dasharray='1.5 4.5'/%3E%3Ccircle cx='80' cy='80' r='40' stroke-opacity='.14'/%3E%3Cpath d='M80 6 L85 68 L112.5 47.5 L92 75 L154 80 L92 85 L112.5 112.5 L85 92 L80 154 L75 92 L47.5 112.5 L68 85 L6 80 L68 75 L47.5 47.5 L75 68 Z' stroke-opacity='.24'/%3E%3Cpath d='M80 24v112M24 80h112' stroke='%23ece4d2' stroke-opacity='.1' stroke-dasharray='1 4'/%3E%3C/g%3E%3Ccircle cx='80' cy='80' r='1.8' fill='%23e6a09b' fill-opacity='.45'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.62;
   transform: rotate(14deg);
-  clip-path: polygon(50% 0, 57.5% 42.5%, 100% 50%, 57.5% 57.5%, 50% 100%, 42.5% 57.5%, 0 50%, 42.5% 42.5%);
 }
 
 [data-skin='cosmos'] .plate > * {
@@ -1169,12 +1248,9 @@
   }
 }
 
-@keyframes cosmosSweep {
-  0% {
-    transform: translateY(0);
-  }
-  100% {
-    transform: translateY(760%);
+@keyframes cosmosRadar {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -1188,11 +1264,11 @@
   0%,
   100% {
     opacity: 0.25;
-    transform: scale(0.8) rotate(0deg);
+    transform: scale(0.86);
   }
   50% {
     opacity: 0.9;
-    transform: scale(1.08) rotate(10deg);
+    transform: scale(1.05);
   }
 }
 
