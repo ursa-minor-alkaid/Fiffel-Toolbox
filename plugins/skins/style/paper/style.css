@@ -171,9 +171,9 @@
     transparent 4px 8px
   );
 
-  /* 纸纹：极淡的暖色纤维颗粒 */
+  /* 纸纹：极淡的暖色纤维颗粒，底纸略提亮以抵消正片叠底的压暗；竖向帘纹宣纸肌理在纸本作用域的 ::before 上叠加 */
   --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.32 0 0 0 0 0.24 0 0 0 0 0.13 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-  --ambient: var(--paper-grain), #f5f1e7;
+  --ambient: var(--paper-grain), #fffcf2;
   --overlay: none;
 
   /* ---------- 自绘标题栏：书眉 ---------- */
@@ -189,6 +189,15 @@
   --step-1: steps(1, end);
   --titlebar-h: 40px;
   --switch-radius: 0px;
+}
+
+/* 竖向帘纹宣纸肌理（以 ambientCG Paper001 CC0 纸纤维为底叠加竖条纹生成）以正片叠底压进暖纸底色，只留轻微纤维与帘纹，不抢正文 */
+html[data-skin='paper'] body::before {
+  background:
+    var(--paper-grain),
+    url('../assets/paper.jpg') center / auto repeat,
+    #fffcf2;
+  background-blend-mode: multiply, multiply, normal;
 }
 
 /* styles.css 顶部的 :root 选择器带有多余 BOM 字符而未生效，

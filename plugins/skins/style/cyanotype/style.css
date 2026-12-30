@@ -1402,6 +1402,7 @@
 }
 
 [data-skin='cyanotype'] .settings .skin-card {
+  padding: 8px;
   background-color: #1e3755;
   border: 1px solid rgba(86, 125, 166, 0.6);
   border-radius: var(--radius-lg);

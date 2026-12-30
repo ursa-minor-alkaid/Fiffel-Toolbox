@@ -6,6 +6,14 @@
 
 - 插件源码目录改为两层分类结构：工具插件迁入 `plugins/tools/<id>/`，皮肤插件迁入 `plugins/skins/<id>/`，插件模板归入 `plugins/tools/_template/`；构建产物 `out/plugins/<id>/` 与用户插件目录 `userData/plugins/<id>/` 保持一层扁平，并同步三份 README、开发指南、接口配置、皮肤插件开发指南、项目思想、ROADMAP、决策记录、总览 SVG 与设计存档索引中的源码路径。
 - 皮肤插件目录按设置页外观的浅色 / 深色 / 风格三类细分为 `plugins/skins/{light,dark,style}/<id>/`，扫描与构建改为按 `plugin.json` 递归发现而不写死分类目录名，构建产物 `out/plugins/<id>/` 与用户插件目录 `userData/plugins/<id>/` 仍为一层扁平，并同步三份 README、开发指南、皮肤插件开发指南、接口配置、项目思想、ROADMAP、决策记录与总览 SVG 中的皮肤源码路径。
+- 中英文总览图 `docs/assets/fiffel-overview.svg` 与 `docs/assets/fiffel-overview-en.svg` 改用默认配色 token 重绘，皮肤一栏按浅色、深色、风格三组分类展示。
+- 纸本皮肤（`paper`）主区底纹改为竖向帘纹的宣纸肌理 `paper.jpg`（`src/renderer/src/assets/`，构建时复制到 `out/plugins/paper/assets/`）：以 ambientCG Paper001（CC0）的纸纤维高频细节为底，去掉原贴图的大尺度斑驳，叠加细密连续的竖向帘纹与轻微纤维颗粒，整体亮度与对比度保持原强度；正片叠底压进略提亮的暖纸底，不干扰正文。
+- 设置页外观的皮肤分类顺序调整：深色分类中「GitHub 深色」移到首位，顺序为 `github-dark`、`terminal`、`cosmos`。
+
+### Fixed
+
+- 修复外观页皮肤卡片的提示文字在带 `white-space: nowrap` 的皮肤按钮下溢出卡片边框的问题：`.skin-card-hint` 明确 `white-space: normal`，长提示按卡片宽度正常换行。
+- 修复「蓝晒信使」皮肤外观页皮肤卡片文字紧贴外框的问题：卡片补上 8px 内边距，名称与提示文字与描边保持留白。
 
 ## [0.3.3] - 2026-12-30
 

@@ -16,7 +16,7 @@ export const SKIN_CATEGORIES: SkinCategory[] = [
 
 export const SKIN_CATEGORY_ORDER: Record<SkinCategoryId, string[]> = {
   light: ['plain', 'liquid-glass'],
-  dark: ['terminal', 'cosmos', 'github-dark'],
+  dark: ['github-dark', 'terminal', 'cosmos'],
   style: ['paper', 'pasture', 'cyanotype']
 }
 

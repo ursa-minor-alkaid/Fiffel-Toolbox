@@ -676,6 +676,7 @@
   line-height: 16px;
   color: var(--muted);
   overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .settings .skin-card-check {
