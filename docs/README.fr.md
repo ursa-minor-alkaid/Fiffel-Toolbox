@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.3" src="https://img.shields.io/badge/version-0.3.3-3fb950">
+  <img alt="version 0.3.4" src="https://img.shields.io/badge/version-0.3.4-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="8 skins" src="https://img.shields.io/badge/skins-8-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -10,7 +10,7 @@
 
 <p align="center"><a href="../README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | Français</p>
 
-Boîte à outils de bureau personnelle locale, construite avec Electron, React et TypeScript. L'enveloppe fournit la fenêtre et le bac système, l'enveloppe des réglages, le moteur de thèmes, l'hôte de greffons, le stockage et les secrets, ainsi que l'import et l'export de données. Les outils et les thèmes sont des greffons autonomes dans `plugins/<id>/`, déclarés par `plugin.json`. Le dépôt embarque cinq greffons d'outils (Comptabilité, Invites, Configuration d'API, Gestion d'Inbox, HTML Hub) et huit greffons de thème (Blanc simple, Vert terminal, Espace profond, GitHub sombre, Hermès cyanotype, Papier, Verre liquide, Pâturage). Toutes les données restent sur la machine, sans service cloud.
+Boîte à outils de bureau personnelle locale, construite avec Electron, React et TypeScript. L'enveloppe fournit la fenêtre et le bac système, l'enveloppe des réglages, le moteur de thèmes, l'hôte de greffons, le stockage et les secrets, ainsi que l'import et l'export de données. Les outils et les thèmes sont des greffons autonomes dans `plugins/tools/<id>/` et `plugins/skins/<id>/`, déclarés par `plugin.json`. Le dépôt embarque cinq greffons d'outils (Comptabilité, Invites, Configuration d'API, Gestion d'Inbox, HTML Hub) et huit greffons de thème (Blanc simple, Vert terminal, Espace profond, GitHub sombre, Hermès cyanotype, Papier, Verre liquide, Pâturage). Toutes les données restent sur la machine, sans service cloud.
 
 <p align="center"><img src="assets/fiffel-overview-en.svg" alt="Fiffel en un coup d'œil : enveloppe, cinq greffons et huit thèmes" width="960"></p>
 
@@ -22,11 +22,11 @@ Philosophie et maintenance (en chinois) : [项目思想](项目思想.md) · [�
 
 | Greffon | Rôle | Point d'entrée |
 |---|---|---|
-| Comptabilité (`ledger`) | Comptabilité simple en quatre devises (CNY / EUR / USD / GBP) : soldes de comptes, catégories à deux niveaux, étiquettes, récapitulatifs par mois / semaine ISO / intervalle personnalisé, instantanés de taux historiques, registre séparé des grosses dépenses, sauvegarde et restauration complètes, export CSV / Markdown / XLSX | `plugins/ledger/main.ts` |
-| Invites (`prompt-vault`) | Bibliothèque d'invites : titre, emoji, étiquettes, date de mise à jour, version et corps, avec recherche, réordonnancement par glisser-déposer, copie en un clic, export Markdown / JSON, invites intégrées Cherry Studio et migration de l'ancienne version | `plugins/prompt-vault/main.ts` |
-| Configuration d'API (`api-vault`) | Conserve nom, fournisseur, URL de base, liste de modèles et notes ; les clés d'API sont chiffrées via `safeStorage` du système dans un espace de noms par greffon, avec affichage / copie / masquage et export Markdown / JSON | `plugins/api-vault/main.ts` |
-| Gestion d'Inbox (`inbox-manager`) | Recherche tous les dossiers nommés inbox sur la machine, en priorité avec `es.exe` d'Everything et en repli par parcours de répertoires ; filtrage, statistiques de fichiers et d'espace, aperçu, ouverture, épinglage et notes ; export en un clic de la liste courante vers un dossier fixe au format Markdown, et règles d'exclusion intégrées masquant par défaut les chemins système, de dépendances, de cache et temporaires, désactivables sous la liste avec affichage des éléments exclus et du motif | `plugins/inbox-manager/main.ts` |
-| HTML Hub (`webapp`) | Enregistre des fichiers ou dossiers HTML locaux et les sert via le protocole personnalisé `tbx://` avec un shim de persistance `localStorage` injecté ; groupes, réordonnancement, aperçu immersif, rechargement automatique, journaux de console et gestion du stockage | `plugins/webapp/main.ts` |
+| Comptabilité (`ledger`) | Comptabilité simple en quatre devises (CNY / EUR / USD / GBP) : soldes de comptes, catégories à deux niveaux, étiquettes, récapitulatifs par mois / semaine ISO / intervalle personnalisé, instantanés de taux historiques, registre séparé des grosses dépenses, sauvegarde et restauration complètes, export CSV / Markdown / XLSX | `plugins/tools/ledger/main.ts` |
+| Invites (`prompt-vault`) | Bibliothèque d'invites : titre, emoji, étiquettes, date de mise à jour, version et corps, avec recherche, réordonnancement par glisser-déposer, copie en un clic, export Markdown / JSON, invites intégrées Cherry Studio et migration de l'ancienne version | `plugins/tools/prompt-vault/main.ts` |
+| Configuration d'API (`api-vault`) | Conserve nom, fournisseur, URL de base, liste de modèles et notes ; les clés d'API sont chiffrées via `safeStorage` du système dans un espace de noms par greffon, avec affichage / copie / masquage et export Markdown / JSON | `plugins/tools/api-vault/main.ts` |
+| Gestion d'Inbox (`inbox-manager`) | Recherche tous les dossiers nommés inbox sur la machine, en priorité avec `es.exe` d'Everything et en repli par parcours de répertoires ; filtrage, statistiques de fichiers et d'espace, aperçu, ouverture, épinglage et notes ; export en un clic de la liste courante vers un dossier fixe au format Markdown, et règles d'exclusion intégrées masquant par défaut les chemins système, de dépendances, de cache et temporaires, désactivables sous la liste avec affichage des éléments exclus et du motif | `plugins/tools/inbox-manager/main.ts` |
+| HTML Hub (`webapp`) | Enregistre des fichiers ou dossiers HTML locaux et les sert via le protocole personnalisé `tbx://` avec un shim de persistance `localStorage` injecté ; groupes, réordonnancement, aperçu immersif, rechargement automatique, journaux de console et gestion du stockage | `plugins/tools/webapp/main.ts` |
 
 Chaque greffon d'outil est un dossier autonome : `plugin.json` est l'unique source du manifeste, `main.ts` fournit les gestionnaires du processus principal et `view.tsx` fournit l'interface. Le code du processus principal s'exécute dans un `utilityProcess` Electron distinct ; les appels de capacités passent par RPC et sont vérifiés par l'hôte selon les permissions déclarées dans `plugin.json`.
 
@@ -43,7 +43,7 @@ Chaque greffon d'outil est un dossier autonome : `plugin.json` est l'unique sour
 | Verre liquide | `liquid-glass` | Voile blanc-lilas animé, accents mauve discrets, panneaux en verre dépoli |
 | Pâturage | `pasture` | Pâturage pixel, vert prairie, rose crépuscule, illustration de fond |
 
-Les thèmes sont aussi des greffons, avec `kind: "skin"`. Chacun réside dans `plugins/<id>/` avec un `plugin.json` incluant les champs d'aperçu `windowBg` et `swatch`, et un `style.css` définissant tout le contrat de variables de thème. Ajouter ou supprimer un dossier de thème puis lancer la construction met à jour la liste des thèmes et le fond du premier affichage.
+Les thèmes sont aussi des greffons, avec `kind: "skin"`. Chacun réside dans `plugins/skins/<id>/` avec un `plugin.json` incluant les champs d'aperçu `windowBg` et `swatch`, et un `style.css` définissant tout le contrat de variables de thème. Ajouter ou supprimer un dossier de thème puis lancer la construction met à jour la liste des thèmes et le fond du premier affichage.
 
 ## Fonctionnement
 
@@ -69,20 +69,22 @@ Fiffel/
 ├── examples/
 │   └── local-storage-demo.html
 ├── plugins/
-│   ├── _template/            # modèle minimal de greffon, ignoré par la construction, les contrôles et le chargement
-│   ├── api-vault/            # Configuration d'API
-│   ├── inbox-manager/        # Gestion d'Inbox
-│   ├── ledger/               # Comptabilité
-│   ├── prompt-vault/         # Invites
-│   ├── webapp/               # HTML Hub
-│   ├── cosmos/               # greffon de thème
-│   ├── cyanotype/            # greffon de thème
-│   ├── github-dark/          # greffon de thème
-│   ├── liquid-glass/         # greffon de thème
-│   ├── paper/                # greffon de thème
-│   ├── pasture/              # greffon de thème
-│   ├── plain/                # greffon de thème par défaut
-│   └── terminal/             # greffon de thème
+│   ├── tools/                # greffons d'outils
+│   │   ├── _template/        # modèle minimal de greffon, ignoré par la construction, les contrôles et le chargement
+│   │   ├── api-vault/        # Configuration d'API
+│   │   ├── inbox-manager/    # Gestion d'Inbox
+│   │   ├── ledger/           # Comptabilité
+│   │   ├── prompt-vault/     # Invites
+│   │   └── webapp/           # HTML Hub
+│   └── skins/                # greffons de thème
+│       ├── cosmos/           # greffon de thème
+│       ├── cyanotype/        # greffon de thème
+│       ├── github-dark/      # greffon de thème
+│       ├── liquid-glass/     # greffon de thème
+│       ├── paper/            # greffon de thème
+│       ├── pasture/          # greffon de thème
+│       ├── plain/            # greffon de thème par défaut
+│       └── terminal/         # greffon de thème
 ├── scripts/
 │   ├── build-plugins.mjs     # construction par greffon dans out/plugins
 │   ├── build-sdk-modules.mjs # modules React et SDK partagés dans out/sdk
@@ -125,7 +127,7 @@ Fiffel/
 - Construction : `npm run build`, sortie dans `out/` (greffons et thèmes dans `out/plugins/<id>/`, modules partagés dans `out/sdk/`).
 - Contrôle de cohérence des greffons : `node scripts/check-plugins.mjs` (`--strict` renvoie le code de sortie 1 en cas d'erreur).
 - Vérification de types : `npm run typecheck`
-- Modèle de greffon : copier `plugins/_template/` vers `plugins/<nouvel-id>/`, mettre à jour `plugin.json` et l'id du greffon dans `view.tsx` ; les dossiers commençant par `_` sont ignorés par la construction, les contrôles et le chargeur.
+- Modèle de greffon : copier `plugins/tools/_template/` vers `plugins/tools/<nouvel-id>/`, mettre à jour `plugin.json` et l'id du greffon dans `view.tsx` ; les dossiers commençant par `_` dans chaque dossier de catégorie sont ignorés par la construction, les contrôles et le chargeur.
 - Lancement rapide Windows : double-cliquer sur `launch-fiffel.vbs` ; le script construit d'abord puis démarre sans fenêtre de console.
 - Empaquetage : lancer le script local `node scripts/build-exe.mjs` (ni le script ni sa sortie ne sont versionnés), qui produit `dist/Fiffel-<version>/Fiffel.exe` et `dist/Fiffel-<version>-win-x64.zip`.
 - Dossier de données : `%APPDATA%/Fiffel` ; les données des greffons se trouvent dans `plugin-data/<id>/`, les greffons utilisateur dans `plugins/<id>/`, et leur espace utilisé s'affiche dans Réglages > Données.

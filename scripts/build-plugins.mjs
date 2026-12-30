@@ -1,5 +1,5 @@
 /**
- * 插件独立构建：对每个含 plugin.json 的 plugins/<id>/ 产出独立产物。
+ * 插件独立构建：对每个含 plugin.json 的 plugins/<分类>/<id>/ 产出独立产物，产物仍按 id 扁平输出。
  *   out/plugins/<id>/plugin.json   清单原样拷贝
  *   out/plugins/<id>/main.cjs      主进程入口（CJS，platform node，依赖内联）
  *   out/plugins/<id>/view.js       渲染层入口（ESM，react 与 @fiffel/sdk/* 保持 external）
@@ -79,18 +79,35 @@ function parseArgs(argv) {
   return options
 }
 
+/** 遍历 plugins/<分类>/<id>/plugin.json，返回 { id, dir }（id 为叶子目录名，dir 为源目录全路径） */
 function listPlugins(only) {
-  const all = fs
-    .readdirSync(PLUGINS_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    // 下划线开头的目录是脚手架（如 plugins/_template），不参与构建
-    .filter((id) => !id.startsWith('_'))
-    .filter((id) => fs.existsSync(path.join(PLUGINS_DIR, id, 'plugin.json')))
-    .sort()
+  const all = []
+  const seen = new Map()
+  for (const category of fs.readdirSync(PLUGINS_DIR, { withFileTypes: true })) {
+    if (!category.isDirectory()) continue
+    // 下划线开头的目录是脚手架，点号开头的是隐藏目录，不参与构建
+    if (category.name.startsWith('_') || category.name.startsWith('.')) continue
+    const categoryDir = path.join(PLUGINS_DIR, category.name)
+    for (const entry of fs.readdirSync(categoryDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue
+      const dir = path.join(categoryDir, entry.name)
+      if (!fs.existsSync(path.join(dir, 'plugin.json'))) continue
+      // 产物按 id 扁平输出，不同分类下不能出现同名插件
+      if (seen.has(entry.name)) {
+        throw new Error(
+          `插件 id 重复：${entry.name}（plugins/${seen.get(entry.name)} 与 plugins/${category.name}/${entry.name}）`
+        )
+      }
+      seen.set(entry.name, `${category.name}/${entry.name}`)
+      all.push({ id: entry.name, dir })
+    }
+  }
+  all.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   if (!only) return all
-  if (!all.includes(only)) throw new Error(`未找到插件：${only}（plugins/${only}/plugin.json 不存在）`)
-  return [only]
+  const hit = all.find((plugin) => plugin.id === only)
+  if (!hit) throw new Error(`未找到插件：${only}（plugins/<分类>/${only}/plugin.json 不存在）`)
+  return [hit]
 }
 
 function firstOutput(result) {
@@ -203,18 +220,22 @@ function escapeRe(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** 当前 plugins/ 下的插件目录名，用于检查皮肤样式是否混入其他插件 id */
+/** 当前 plugins/<分类>/ 下的插件目录名，用于检查皮肤样式是否混入其他插件 id */
 function listPluginIds() {
   if (!fs.existsSync(PLUGINS_DIR)) return []
-  return fs
-    .readdirSync(PLUGINS_DIR, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isDirectory() &&
-        !entry.name.startsWith('_') &&
-        fs.existsSync(path.join(PLUGINS_DIR, entry.name, 'plugin.json'))
-    )
-    .map((entry) => entry.name)
+  const ids = []
+  for (const category of fs.readdirSync(PLUGINS_DIR, { withFileTypes: true })) {
+    if (!category.isDirectory()) continue
+    if (category.name.startsWith('_') || category.name.startsWith('.')) continue
+    const categoryDir = path.join(PLUGINS_DIR, category.name)
+    for (const entry of fs.readdirSync(categoryDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue
+      if (!fs.existsSync(path.join(categoryDir, entry.name, 'plugin.json'))) continue
+      ids.push(entry.name)
+    }
+  }
+  return ids
 }
 
 /**
@@ -351,8 +372,7 @@ function buildSkin(id, pluginDir, targetDir) {
   }
 }
 
-async function buildPlugin(id, outRoot) {
-  const pluginDir = path.join(PLUGINS_DIR, id)
+async function buildPlugin(id, pluginDir, outRoot) {
   const targetDir = path.join(outRoot, id)
   const manifest = readManifest(pluginDir)
   if (manifest.kind === 'skin') {
@@ -377,9 +397,10 @@ async function main() {
   const plugins = listPlugins(options.only)
   const failures = []
 
-  for (const id of plugins) {
+  for (const plugin of plugins) {
+    const id = plugin.id
     try {
-      await buildPlugin(id, outRoot)
+      await buildPlugin(id, plugin.dir, outRoot)
       console.log(`[build:plugins] ${id} 构建完成 -> ${path.relative(ROOT, path.join(outRoot, id)).split(path.sep).join('/')}`)
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
@@ -393,7 +414,7 @@ async function main() {
     process.exitCode = 1
     return
   }
-  console.log(`[build:plugins] 共构建 ${plugins.length} 个插件：${plugins.join('、')}`)
+  console.log(`[build:plugins] 共构建 ${plugins.length} 个插件：${plugins.map((plugin) => plugin.id).join('、')}`)
 }
 
 main().catch((err) => {

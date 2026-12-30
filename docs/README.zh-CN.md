@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.3" src="https://img.shields.io/badge/version-0.3.3-3fb950">
+  <img alt="version 0.3.4" src="https://img.shields.io/badge/version-0.3.4-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="8 skins" src="https://img.shields.io/badge/skins-8-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -10,7 +10,7 @@
 
 <p align="center"><a href="../README.md">English</a> | 简体中文 | <a href="README.fr.md">Français</a></p>
 
-本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场八套皮肤插件；全部数据保存在本机，不依赖云服务。
+本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场八套皮肤插件；全部数据保存在本机，不依赖云服务。
 
 <p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与八套皮肤" width="960"></p>
 
@@ -22,11 +22,11 @@
 
 | 插件 | 用途 | 入口 |
 |---|---|---|
-| 记账 (`ledger`) | 四币种（CNY / EUR / USD / GBP）单式记账：账户余额、两级分类、标签、按月 / ISO 周 / 自定义区间汇总、历史汇率快照、大额支出独立账本、整库备份恢复与 CSV / Markdown / XLSX 导出 | `plugins/ledger/main.ts` |
-| 提示词 (`prompt-vault`) | 集中保存提示词的仓库：标题、Emoji、标签、更新日期、版本与正文，搜索、拖拽排序、一键复制、Markdown / JSON 导出，内置 Cherry Studio 种子提示词并兼容旧版迁移 | `plugins/prompt-vault/main.ts` |
-| API 配置 (`api-vault`) | 保存 API 名称、服务商、Base URL、模型列表与备注，API Key 经系统 `safeStorage` 按插件命名空间加密，支持显示 / 复制 / 掩码与 Markdown / JSON 导出 | `plugins/api-vault/main.ts` |
-| Inbox 管理 (`inbox-manager`) | 搜索本机所有名为 inbox 的文件夹，优先调用 Everything 的 `es.exe`，缺失时降级为目录扫描；支持过滤、文件数与占用统计、预览、打开、置顶与备注；支持一键导出当前列表到固定目录（Markdown），内置排除规则默认隐藏系统、依赖、缓存与临时路径，可在列表下方关闭并查看被排除项及命中原因 | `plugins/inbox-manager/main.ts` |
-| HTML Hub (`webapp`) | 登记本地 HTML 文件或目录，通过 `tbx://` 自定义协议运行并注入 `localStorage` 持久化 shim；支持分组、拖拽排序、沉浸预览、源文件变动自动刷新、控制台日志与存储管理 | `plugins/webapp/main.ts` |
+| 记账 (`ledger`) | 四币种（CNY / EUR / USD / GBP）单式记账：账户余额、两级分类、标签、按月 / ISO 周 / 自定义区间汇总、历史汇率快照、大额支出独立账本、整库备份恢复与 CSV / Markdown / XLSX 导出 | `plugins/tools/ledger/main.ts` |
+| 提示词 (`prompt-vault`) | 集中保存提示词的仓库：标题、Emoji、标签、更新日期、版本与正文，搜索、拖拽排序、一键复制、Markdown / JSON 导出，内置 Cherry Studio 种子提示词并兼容旧版迁移 | `plugins/tools/prompt-vault/main.ts` |
+| API 配置 (`api-vault`) | 保存 API 名称、服务商、Base URL、模型列表与备注，API Key 经系统 `safeStorage` 按插件命名空间加密，支持显示 / 复制 / 掩码与 Markdown / JSON 导出 | `plugins/tools/api-vault/main.ts` |
+| Inbox 管理 (`inbox-manager`) | 搜索本机所有名为 inbox 的文件夹，优先调用 Everything 的 `es.exe`，缺失时降级为目录扫描；支持过滤、文件数与占用统计、预览、打开、置顶与备注；支持一键导出当前列表到固定目录（Markdown），内置排除规则默认隐藏系统、依赖、缓存与临时路径，可在列表下方关闭并查看被排除项及命中原因 | `plugins/tools/inbox-manager/main.ts` |
+| HTML Hub (`webapp`) | 登记本地 HTML 文件或目录，通过 `tbx://` 自定义协议运行并注入 `localStorage` 持久化 shim；支持分组、拖拽排序、沉浸预览、源文件变动自动刷新、控制台日志与存储管理 | `plugins/tools/webapp/main.ts` |
 
 每个工具插件都是自包含目录：`plugin.json` 为唯一清单来源，`main.ts` 提供主进程处理器，`view.tsx` 提供界面。主进程代码运行在独立的 Electron `utilityProcess` 中，能力调用经 RPC 发起，由宿主对照 `plugin.json` 声明的权限逐项校验。
 
@@ -43,7 +43,7 @@
 | 澄璃 | `liquid-glass` | 白底粉紫动态柔雾、低饱和灰紫、半透明毛玻璃面板 |
 | 牧场 | `pasture` | 像素牧场、草甸青、暮色粉、插画背景 |
 
-皮肤同样是插件，`plugin.json` 中 `kind` 为 `skin`。每个皮肤位于 `plugins/<id>/`，包含带 `windowBg` 与 `swatch` 预览字段的清单以及定义完整主题变量契约的 `style.css`。增删皮肤目录并重新构建即可更新皮肤列表与首屏底色。
+皮肤同样是插件，`plugin.json` 中 `kind` 为 `skin`。每个皮肤位于 `plugins/skins/<id>/`，包含带 `windowBg` 与 `swatch` 预览字段的清单以及定义完整主题变量契约的 `style.css`。增删皮肤目录并重新构建即可更新皮肤列表与首屏底色。
 
 ## 工作方式
 
@@ -69,20 +69,22 @@ Fiffel/
 ├── examples/
 │   └── local-storage-demo.html
 ├── plugins/
-│   ├── _template/            # 最小插件模板，不参与构建、校验与加载
-│   ├── api-vault/            # API 配置
-│   ├── inbox-manager/        # Inbox 管理
-│   ├── ledger/               # 记账
-│   ├── prompt-vault/         # 提示词
-│   ├── webapp/               # HTML Hub
-│   ├── cosmos/               # 皮肤插件
-│   ├── cyanotype/            # 皮肤插件
-│   ├── github-dark/          # 皮肤插件
-│   ├── liquid-glass/         # 皮肤插件
-│   ├── paper/                # 皮肤插件
-│   ├── pasture/              # 皮肤插件
-│   ├── plain/                # 默认皮肤插件
-│   └── terminal/             # 皮肤插件
+│   ├── tools/                # 工具插件
+│   │   ├── _template/        # 最小插件模板，不参与构建、校验与加载
+│   │   ├── api-vault/        # API 配置
+│   │   ├── inbox-manager/    # Inbox 管理
+│   │   ├── ledger/           # 记账
+│   │   ├── prompt-vault/     # 提示词
+│   │   └── webapp/           # HTML Hub
+│   └── skins/                # 皮肤插件
+│       ├── cosmos/           # 皮肤插件
+│       ├── cyanotype/        # 皮肤插件
+│       ├── github-dark/      # 皮肤插件
+│       ├── liquid-glass/     # 皮肤插件
+│       ├── paper/            # 皮肤插件
+│       ├── pasture/          # 皮肤插件
+│       ├── plain/            # 默认皮肤插件
+│       └── terminal/         # 皮肤插件
 ├── scripts/
 │   ├── build-plugins.mjs     # 逐插件构建到 out/plugins
 │   ├── build-sdk-modules.mjs # 共享 React 与 SDK 模块构建到 out/sdk
@@ -125,7 +127,7 @@ Fiffel/
 - 构建：`npm run build`，产物在 `out/`（插件与皮肤在 `out/plugins/<id>/`，共享模块在 `out/sdk/`）。
 - 插件一致性校验：`node scripts/check-plugins.mjs`，加 `--strict` 时存在错误返回退出码 1。
 - 类型检查：`npm run typecheck`
-- 插件模板：把 `plugins/_template/` 复制为 `plugins/<新 id>/`，修改 `plugin.json` 与 `view.tsx` 中的插件 id；下划线开头的目录不构建、不校验、不加载。
+- 插件模板：把 `plugins/tools/_template/` 复制为 `plugins/tools/<新 id>/`，修改 `plugin.json` 与 `view.tsx` 中的插件 id；各分类目录下以 `_` 开头的目录不构建、不校验、不加载。
 - Windows 快速启动：双击 `launch-fiffel.vbs`，脚本会先执行构建再以无控制台窗口方式启动。
 - 打包 exe：使用本地脚本 `node scripts/build-exe.mjs`（脚本与产物不随仓库分发），生成 `dist/Fiffel-<version>/Fiffel.exe` 与 `dist/Fiffel-<version>-win-x64.zip`。
 - 用户数据目录：`%APPDATA%/Fiffel`，插件数据位于 `plugin-data/<id>/`，用户插件放在 `plugins/<id>/`，可在设置页「数据」中查看占用并打开。

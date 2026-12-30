@@ -2,8 +2,8 @@
 
 ## 当前状态
 
-- 版本 0.3.3，五个工具插件已入库：记账、提示词、API 配置、Inbox 管理、HTML Hub。
-- 八套皮肤已迁入 `plugins/<id>/`，以 `kind: 'skin'` 作为插件的一种类型；设置页分为外观、常规、插件、数据、关于五类，插件内分工具插件与皮肤插件，默认皮肤为素白。
+- 版本 0.3.4，插件源码目录改为 `plugins/tools/<id>/`（工具）与 `plugins/skins/<id>/`（皮肤）两层；五个工具插件已入库：记账、提示词、API 配置、Inbox 管理、HTML Hub。
+- 八套皮肤已迁入 `plugins/skins/<id>/`，以 `kind: 'skin'` 作为插件的一种类型；设置页分为外观、常规、插件、数据、关于五类，插件内分工具插件与皮肤插件，默认皮肤为素白。
 - 框架与插件解耦的阶段 0 至 6 已完成：SDK 发布面、`plugin.json` 唯一声明源、构建期 CSS 作用域化与主题契约、插件数据与密钥边界、插件独立构建与运行时装卸、`utilityProcess` 进程隔离、皮肤作为插件类型。
 - 阶段 7 进行中：`scripts/check-plugins.mjs` 已接入 `npm run check:plugins` 与 `npm run check`，开发指南、接口配置与三份 README 按解耦后的结构同步，总验收按自测清单执行。
 - 外壳包含无边框窗口、自绘标题栏、托盘、单实例、开机自启、关闭行为设置与旧数据目录迁移。
@@ -30,7 +30,7 @@
 ### 工程与文档
 
 - [x] 插件一致性检查脚本 `scripts/check-plugins.mjs`，接入 `npm run check:plugins` 与 `npm run check`，存在 error 级问题时阻断
-- [x] 插件开发模板 `plugins/_template/`
+- [x] 插件开发模板 `plugins/tools/_template/`
 - [ ] 插件测试样例
 - [ ] 发布前一致性检查脚本（版本徽章、三份 README 表项、CHANGELOG 段与路径检查）
 - [ ] 视需要在文档中加入可公开的皮肤截图

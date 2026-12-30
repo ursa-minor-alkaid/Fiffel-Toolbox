@@ -2192,7 +2192,7 @@ html[data-density='loose'] {
   --density-group-delta: 4px;
 }
 
-/* 皮肤变量与皮肤专属样式由 plugins/<id>/style.css 提供，运行时按 data-skin 注入 */
+/* 皮肤变量与皮肤专属样式由 plugins/skins/<id>/style.css 提供，运行时按 data-skin 注入 */
 
 /*
  * 皮肤装饰位的中性基线：主区里的星空容器由框架渲染，

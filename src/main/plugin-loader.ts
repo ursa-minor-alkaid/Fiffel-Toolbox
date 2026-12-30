@@ -33,22 +33,33 @@ export interface ScannedPlugin {
 
 let scanned: ScannedPlugin[] = []
 
-/** 安装目录候选：打包后 resources/plugins，开发态 out/plugins 或 plugins */
-function builtinPluginsRoot(): string | null {
+/**
+ * 安装目录候选：打包后 resources/plugins，开发态 out/plugins；两者都不存在时回退到源码布局的
+ * plugins/tools 与 plugins/skins（两层分类目录，collectRoot 只扫描单层，按分类根依次扫描）
+ */
+function builtinPluginsRoots(): string[] {
   const candidates: string[] = []
   if (typeof process.resourcesPath === 'string' && process.resourcesPath) {
     candidates.push(path.join(process.resourcesPath, 'plugins'))
   }
   const appPath = app.getAppPath()
-  candidates.push(path.join(appPath, 'out', 'plugins'), path.join(appPath, 'plugins'))
+  candidates.push(path.join(appPath, 'out', 'plugins'))
   for (const dir of candidates) {
     try {
-      if (statSync(dir).isDirectory()) return dir
+      if (statSync(dir).isDirectory()) return [dir]
     } catch {
       /* 候选不存在，继续下一个 */
     }
   }
-  return null
+  return [path.join(appPath, 'plugins', 'tools'), path.join(appPath, 'plugins', 'skins')].filter(
+    (dir) => {
+      try {
+        return statSync(dir).isDirectory()
+      } catch {
+        return false
+      }
+    }
+  )
 }
 
 function readManifest(dir: string): PluginManifest {
@@ -85,7 +96,7 @@ function collectRoot(root: string, source: PluginSource, out: Map<string, Scanne
   }
   for (const child of children) {
     if (!child.isDirectory()) continue
-    // 下划线开头的目录是脚手架（如 plugins/_template），不作为插件加载
+    // 下划线开头的目录是脚手架（如 plugins/tools/_template），不作为插件加载
     if (child.name.startsWith('_')) continue
     const dir = path.join(root, child.name)
     if (!existsSync(path.join(dir, 'plugin.json'))) continue
@@ -105,8 +116,7 @@ function collectRoot(root: string, source: PluginSource, out: Map<string, Scanne
 /** 只读 plugin.json，不执行任何插件代码；必须在 app ready 之前调用 */
 export function scanPlugins(): ScannedPlugin[] {
   const found = new Map<string, ScannedPlugin>()
-  const builtinRoot = builtinPluginsRoot()
-  if (builtinRoot) collectRoot(builtinRoot, 'builtin', found)
+  for (const root of builtinPluginsRoots()) collectRoot(root, 'builtin', found)
   collectRoot(path.join(app.getPath('userData'), 'plugins'), 'user', found)
   scanned = [...found.values()].sort((a, b) => a.id.localeCompare(b.id))
   return scanned

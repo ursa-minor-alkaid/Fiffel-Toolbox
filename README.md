@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.3" src="https://img.shields.io/badge/version-0.3.3-3fb950">
+  <img alt="version 0.3.4" src="https://img.shields.io/badge/version-0.3.4-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="8 skins" src="https://img.shields.io/badge/skins-8-f59e0b">
   <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -10,7 +10,7 @@
 
 <p align="center">English | <a href="docs/README.zh-CN.md">简体中文</a> | <a href="docs/README.fr.md">Français</a></p>
 
-A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Inbox Manager, HTML Hub) and eight skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture). All data stays on the local machine with no cloud service involved.
+A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/tools/<id>/` and `plugins/skins/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Inbox Manager, HTML Hub) and eight skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture). All data stays on the local machine with no cloud service involved.
 
 <p align="center"><img src="docs/assets/fiffel-overview-en.svg" alt="Fiffel at a Glance: Shell, Five Plugins and Eight Skins" width="960"></p>
 
@@ -22,11 +22,11 @@ Project rationale and maintenance notes (Chinese): [项目思想](docs/项目思
 
 | Plugin | Purpose | Entry point |
 |---|---|---|
-| Ledger (`ledger`) | Four-currency (CNY / EUR / USD / GBP) single-entry bookkeeping: account balances, two-level categories, tags, monthly / ISO-week / custom-range summaries, historical rate snapshots, a separate large-expense ledger, full backup and restore, and CSV / Markdown / XLSX export | `plugins/ledger/main.ts` |
-| Prompts (`prompt-vault`) | A central prompt library: title, emoji, tags, updated date, version and body, with search, drag-to-reorder, one-click copy, Markdown / JSON export, built-in Cherry Studio seed prompts and legacy migration | `plugins/prompt-vault/main.ts` |
-| API Vault (`api-vault`) | Stores API name, provider, base URL, model list and notes; API keys are encrypted with the OS `safeStorage` under a per-plugin namespace, with reveal / copy / masking and Markdown / JSON export | `plugins/api-vault/main.ts` |
-| Inbox Manager (`inbox-manager`) | Finds every folder named inbox on the machine, preferring Everything's `es.exe` and falling back to directory scanning; supports filtering, file and size statistics, preview, open, pin and notes; exports the current list in one click to a fixed directory as Markdown, and hides system, dependency, cache and temporary paths via built-in exclusion rules that can be switched off, with excluded items and hit reasons viewable | `plugins/inbox-manager/main.ts` |
-| HTML Hub (`webapp`) | Registers local HTML files or directories and serves them over the custom `tbx://` protocol with an injected `localStorage` persistence shim; supports groups, drag-to-reorder, immersive preview, auto-reload on file changes, console logs and storage management | `plugins/webapp/main.ts` |
+| Ledger (`ledger`) | Four-currency (CNY / EUR / USD / GBP) single-entry bookkeeping: account balances, two-level categories, tags, monthly / ISO-week / custom-range summaries, historical rate snapshots, a separate large-expense ledger, full backup and restore, and CSV / Markdown / XLSX export | `plugins/tools/ledger/main.ts` |
+| Prompts (`prompt-vault`) | A central prompt library: title, emoji, tags, updated date, version and body, with search, drag-to-reorder, one-click copy, Markdown / JSON export, built-in Cherry Studio seed prompts and legacy migration | `plugins/tools/prompt-vault/main.ts` |
+| API Vault (`api-vault`) | Stores API name, provider, base URL, model list and notes; API keys are encrypted with the OS `safeStorage` under a per-plugin namespace, with reveal / copy / masking and Markdown / JSON export | `plugins/tools/api-vault/main.ts` |
+| Inbox Manager (`inbox-manager`) | Finds every folder named inbox on the machine, preferring Everything's `es.exe` and falling back to directory scanning; supports filtering, file and size statistics, preview, open, pin and notes; exports the current list in one click to a fixed directory as Markdown, and hides system, dependency, cache and temporary paths via built-in exclusion rules that can be switched off, with excluded items and hit reasons viewable | `plugins/tools/inbox-manager/main.ts` |
+| HTML Hub (`webapp`) | Registers local HTML files or directories and serves them over the custom `tbx://` protocol with an injected `localStorage` persistence shim; supports groups, drag-to-reorder, immersive preview, auto-reload on file changes, console logs and storage management | `plugins/tools/webapp/main.ts` |
 
 Each tool plugin is a self-contained directory with `plugin.json` (the single source of manifest data), `main.ts` for main-process handlers and `view.tsx` for the renderer. The main-process code runs in an Electron `utilityProcess`; capabilities are requested over RPC and checked by the host against the permissions declared in `plugin.json`.
 
@@ -43,7 +43,7 @@ Each tool plugin is a self-contained directory with `plugin.json` (the single so
 | Liquid Glass | `liquid-glass` | White-lilac animated mist, muted mauve accents, frosted translucent panels |
 | Pasture | `pasture` | Pixel pasture, meadow teal, dusk pink, illustrated backdrop |
 
-Skins are plugins with `kind: "skin"`. Each sits in `plugins/<id>/` with a `plugin.json` (including `windowBg` and `swatch` preview fields) and a `style.css` that defines the full theme variable contract. Adding or removing a skin directory and running the build updates the skin list and the first-paint background.
+Skins are plugins with `kind: "skin"`. Each sits in `plugins/skins/<id>/` with a `plugin.json` (including `windowBg` and `swatch` preview fields) and a `style.css` that defines the full theme variable contract. Adding or removing a skin directory and running the build updates the skin list and the first-paint background.
 
 ## How It Works
 
@@ -69,20 +69,22 @@ Fiffel/
 ├── examples/
 │   └── local-storage-demo.html
 ├── plugins/
-│   ├── _template/            # minimal plugin template, skipped by build, check and load
-│   ├── api-vault/            # API Vault
-│   ├── inbox-manager/        # Inbox Manager
-│   ├── ledger/               # Ledger
-│   ├── prompt-vault/         # Prompts
-│   ├── webapp/               # HTML Hub
-│   ├── cosmos/               # skin plugin
-│   ├── cyanotype/            # skin plugin
-│   ├── github-dark/          # skin plugin
-│   ├── liquid-glass/         # skin plugin
-│   ├── paper/                # skin plugin
-│   ├── pasture/              # skin plugin
-│   ├── plain/                # default skin plugin
-│   └── terminal/             # skin plugin
+│   ├── tools/                # tool plugins
+│   │   ├── _template/        # minimal plugin template, skipped by build, check and load
+│   │   ├── api-vault/        # API Vault
+│   │   ├── inbox-manager/    # Inbox Manager
+│   │   ├── ledger/           # Ledger
+│   │   ├── prompt-vault/     # Prompts
+│   │   └── webapp/           # HTML Hub
+│   └── skins/                # skin plugins
+│       ├── cosmos/           # skin plugin
+│       ├── cyanotype/        # skin plugin
+│       ├── github-dark/      # skin plugin
+│       ├── liquid-glass/     # skin plugin
+│       ├── paper/            # skin plugin
+│       ├── pasture/          # skin plugin
+│       ├── plain/            # default skin plugin
+│       └── terminal/         # skin plugin
 ├── scripts/
 │   ├── build-plugins.mjs     # per-plugin build into out/plugins
 │   ├── build-sdk-modules.mjs # shared React and SDK modules into out/sdk
@@ -125,7 +127,7 @@ Fiffel/
 - Build: `npm run build`, output in `out/` (`out/plugins/<id>/` for plugins and skins, `out/sdk/` for shared modules).
 - Plugin consistency check: `node scripts/check-plugins.mjs` (add `--strict` to exit with code 1 on errors).
 - Type check: `npm run typecheck`
-- Plugin template: copy `plugins/_template/` to `plugins/<new-id>/`, update `plugin.json` and the plugin id in `view.tsx`; directories starting with `_` are skipped by the build, checks and loader.
+- Plugin template: copy `plugins/tools/_template/` to `plugins/tools/<new-id>/`, update `plugin.json` and the plugin id in `view.tsx`; directories starting with `_` inside each category directory are skipped by the build, checks and loader.
 - Windows quick launch: double-click `launch-fiffel.vbs`; it builds first and then starts the app without a console window.
 - Packaging: run the local script `node scripts/build-exe.mjs` (neither the script nor its output is committed), producing `dist/Fiffel-<version>/Fiffel.exe` and `dist/Fiffel-<version>-win-x64.zip`.
 - User data directory: `%APPDATA%/Fiffel`; plugin data is under `plugin-data/<id>/`, user plugins are placed in `plugins/<id>/`, and usage can be inspected and opened from Settings under Data.

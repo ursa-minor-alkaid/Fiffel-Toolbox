@@ -1,6 +1,6 @@
 /**
  * 构建期 CSS 作用域化（PostCSS 插件）。
- * 只处理 plugins/<id>/ 下的 CSS：
+ * 只处理 plugins/<分类>/<id>/ 下的 CSS：
  * - 普通选择器加前缀 `[data-plugin='<id>'] `；
  * - `:root` 改写为 `[data-plugin='<id>']`；
  * - 以 `html` / `body` 开头的选择器直接抛错终止构建；
@@ -20,8 +20,9 @@ function pluginIdFromFile(file) {
   if (!abs.startsWith(PLUGINS_DIR)) return null
   if (!abs.toLowerCase().endsWith('.css')) return null
   const rest = abs.slice(PLUGINS_DIR.length).split(path.sep)
-  if (rest.length < 2 || !rest[0]) return null
-  return rest[0]
+  // 两层布局：分类/插件/文件，插件 id 取第二段
+  if (rest.length < 3 || !rest[0] || !rest[1]) return null
+  return rest[1]
 }
 
 function isInsideKeyframes(rule) {

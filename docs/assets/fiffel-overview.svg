@@ -31,7 +31,7 @@
 
   <!-- Plugins -->
   <rect x="322" y="96" width="330" height="286" fill="#ffffff" stroke="#dcdcdc"/>
-  <text x="338" y="122" class="h">五个工具插件（plugins/&lt;id&gt;/）</text>
+  <text x="338" y="122" class="h">五个工具插件（plugins/tools/&lt;id&gt;/）</text>
   <line x1="338" y1="132" x2="636" y2="132" stroke="#ececec"/>
 
   <rect x="338" y="142" width="298" height="40" fill="#fafafa" stroke="#ececec"/>
@@ -90,5 +90,5 @@
   <text x="692" y="372" class="desc">kind: skin · 独立插件目录</text>
 
   <line x1="48" y1="406" x2="912" y2="406" stroke="#e2e2e2"/>
-  <text x="48" y="426" class="foot">所有数据保存在本机 %APPDATA%/Fiffel · 插件位于 plugins/&lt;id&gt;/ · 无云同步 · Electron 33 · React 18 · TypeScript</text>
+  <text x="48" y="426" class="foot">所有数据保存在本机 %APPDATA%/Fiffel · 插件位于 plugins/tools|skins/&lt;id&gt; · 无云同步 · Electron 33 · React 18 · TypeScript</text>
 </svg>

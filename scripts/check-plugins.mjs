@@ -2,7 +2,7 @@
 // 用法：node scripts/check-plugins.mjs
 // 存在 error 级问题时退出码 1，仅有 warn 级问题时退出码 0。
 // 完整报告写入 .tmp/check-plugins-report.txt，目录不存在时自动创建。
-// 仅使用 Node 内置模块，插件 id 列表从 plugins/ 目录名动态读取。
+// 仅使用 Node 内置模块，插件 id 列表从 plugins/<分类>/<id> 的叶子目录名动态读取。
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -93,19 +93,34 @@ function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+/** 两层遍历 plugins/<分类>/<id>/，返回 { id, dir }（id 为叶子目录名，dir 为源目录全路径） */
 function listPlugins() {
   if (!fs.existsSync(PLUGINS_DIR)) return []
-  return fs.readdirSync(PLUGINS_DIR, { withFileTypes: true })
-    // 下划线开头的目录是脚手架（如 plugins/_template），不参与校验
-    .filter(
-      (e) =>
-        e.isDirectory() &&
-        !SKIP_DIRS.has(e.name) &&
-        !e.name.startsWith('.') &&
-        !e.name.startsWith('_')
-    )
-    .map((e) => e.name)
-    .sort()
+  const out = []
+  for (const category of fs.readdirSync(PLUGINS_DIR, { withFileTypes: true })) {
+    // 下划线开头的目录是脚手架（如 plugins/tools/_template），不参与校验
+    if (
+      !category.isDirectory() ||
+      SKIP_DIRS.has(category.name) ||
+      category.name.startsWith('.') ||
+      category.name.startsWith('_')
+    ) {
+      continue
+    }
+    const categoryDir = path.join(PLUGINS_DIR, category.name)
+    for (const entry of fs.readdirSync(categoryDir, { withFileTypes: true })) {
+      if (
+        !entry.isDirectory() ||
+        SKIP_DIRS.has(entry.name) ||
+        entry.name.startsWith('.') ||
+        entry.name.startsWith('_')
+      ) {
+        continue
+      }
+      out.push({ id: entry.name, dir: path.join(categoryDir, entry.name) })
+    }
+  }
+  return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
 function lineIndex(text) {
@@ -391,17 +406,18 @@ function scanCssFile(file, pluginId, sharedClasses, allowedVars, options = {}) {
 
 function main() {
   const plugins = listPlugins()
+  const pluginIds = plugins.map((plugin) => plugin.id)
 
   // 预读 plugin.json
   const manifests = new Map()
-  for (const id of plugins) {
-    const manifestPath = path.join(PLUGINS_DIR, id, 'plugin.json')
+  for (const { id, dir } of plugins) {
+    const manifestPath = path.join(dir, 'plugin.json')
     if (!fs.existsSync(manifestPath)) continue
     try {
       const value = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
-      manifests.set(id, { path: manifestPath, value })
+      manifests.set(id, { dir, path: manifestPath, value })
     } catch (err) {
-      manifests.set(id, { path: manifestPath, error: err.message })
+      manifests.set(id, { dir, path: manifestPath, error: err.message })
     }
   }
 
@@ -416,8 +432,7 @@ function main() {
   }
 
   // 1. 结构 + 2. id 字符集
-  for (const id of plugins) {
-    const dir = path.join(PLUGINS_DIR, id)
+  for (const { id, dir } of plugins) {
     if (skinIds.has(id)) {
       // 皮肤不要求 main.ts / view.tsx，只要求清单与 entry.style（缺省 style.css）指向的样式文件
       const styleName = skinStyleName(manifests.get(id))
@@ -443,8 +458,7 @@ function main() {
   }
 
   // 3. 反向引用 + 4. Node 直引 + CSS 检查
-  for (const id of plugins) {
-    const dir = path.join(PLUGINS_DIR, id)
+  for (const { dir } of plugins) {
     for (const file of walk(dir, CODE_EXTS)) {
       scanLines(file, REVERSE_IMPORT_RE, (lineNo, _line, m) => {
         add('reverse-import', 'error', file, lineNo, `反向引用框架内部: ${m[0]}`)
@@ -467,10 +481,10 @@ function main() {
   const themeVars = contract ? contract.themeVars : []
   const skinSlots = contract ? contract.skinSlots : []
   const allowedVars = new Set([...themeVars, ...skinSlots])
-  for (const id of plugins) {
+  for (const { id, dir } of plugins) {
     const isSkin = skinIds.has(id)
-    const otherPluginIds = isSkin ? plugins.filter((other) => other !== id) : []
-    for (const file of walk(path.join(PLUGINS_DIR, id), new Set(['.css']))) {
+    const otherPluginIds = isSkin ? pluginIds.filter((other) => other !== id) : []
+    for (const file of walk(dir, new Set(['.css']))) {
       scanCssFile(file, id, sharedClasses, allowedVars, { skin: isSkin, otherPluginIds })
     }
   }
@@ -481,7 +495,7 @@ function main() {
   if (contract) {
     for (const id of skinIds) {
       const styleName = skinStyleName(manifests.get(id))
-      const file = path.join(PLUGINS_DIR, id, styleName)
+      const file = path.join(manifests.get(id).dir, styleName)
       if (!fs.existsSync(file)) continue
       const audit = auditSkinStyle(fs.readFileSync(file, 'utf8'), id, contract)
       const rootHint = `[data-skin='${id}'] 或 html[data-skin='${id}']`
@@ -533,14 +547,14 @@ function main() {
   const addLeak = (label, re) => {
     if (!leakPatterns.has(label)) leakPatterns.set(label, re)
   }
-  for (const id of plugins) {
+  for (const { id } of plugins) {
     addLeak(`插件 id ${id}`, new RegExp(`\\b${escapeRe(id)}\\b`))
     for (const seg of id.split('-')) {
       if (seg.length >= 4) addLeak(`插件类名前缀 ${seg}-`, new RegExp(`\\b${escapeRe(seg)}-`))
     }
   }
   const schemes = new Set()
-  for (const id of plugins) {
+  for (const { id, dir } of plugins) {
     const manifest = manifests.get(id)
     const protocols = manifest && !manifest.error ? manifest.value?.protocols : null
     if (Array.isArray(protocols)) {
@@ -548,7 +562,7 @@ function main() {
         if (typeof p?.scheme === 'string' && p.scheme.trim()) schemes.add(p.scheme.trim())
       }
     }
-    for (const file of walk(path.join(PLUGINS_DIR, id), CODE_EXTS)) {
+    for (const file of walk(dir, CODE_EXTS)) {
       const text = fs.readFileSync(file, 'utf8')
       const re = /scheme\s*:\s*['"]([^'"]+)['"]/g
       let m
@@ -575,7 +589,7 @@ function main() {
   }
 
   // 9. 契约静态项
-  for (const id of plugins) {
+  for (const { id } of plugins) {
     const manifest = manifests.get(id)
     if (!manifest || manifest.error) continue
     const v = manifest.value
@@ -602,10 +616,10 @@ function main() {
   }
 
   // 10. 声明唯一来源
-  for (const id of plugins) {
+  for (const { id, dir } of plugins) {
     const manifest = manifests.get(id)
     if (!manifest) continue
-    const mainPath = path.join(PLUGINS_DIR, id, 'main.ts')
+    const mainPath = path.join(dir, 'main.ts')
     if (!fs.existsSync(mainPath)) continue
     const text = fs.readFileSync(mainPath, 'utf8')
     const hasImport = /from\s+['"]\.\/plugin\.json['"]/.test(text) && /\bdefineManifest\b/.test(text)
@@ -619,7 +633,7 @@ function main() {
   }
 
   // 14. 权限声明
-  for (const id of plugins) {
+  for (const { id } of plugins) {
     const manifest = manifests.get(id)
     if (!manifest || manifest.error) continue
     const v = manifest.value
@@ -639,8 +653,8 @@ function main() {
   }
 
   // 15. 插件代码不得使用 ctx.userDataPath
-  for (const id of plugins) {
-    for (const file of walk(path.join(PLUGINS_DIR, id), new Set(['.ts', '.tsx']))) {
+  for (const { dir } of plugins) {
+    for (const file of walk(dir, new Set(['.ts', '.tsx']))) {
       scanLines(file, /ctx\.userDataPath\b/, (lineNo) => {
         add('userdata-path', 'error', file, lineNo, '插件代码不得使用 ctx.userDataPath，请改用 ctx.fs / ctx.dataPath')
       })
@@ -666,7 +680,7 @@ function main() {
 
   const out = []
   out.push('插件一致性检查报告')
-  out.push(`插件列表: ${plugins.length ? plugins.join(', ') : '(无)'}`)
+  out.push(`插件列表: ${pluginIds.length ? pluginIds.join(', ') : '(无)'}`)
   out.push('')
   out.push('汇总')
   out.push(`  error: ${counts.error}`)

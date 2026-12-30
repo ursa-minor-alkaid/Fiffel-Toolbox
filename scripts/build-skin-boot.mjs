@@ -1,7 +1,7 @@
 /**
- * 皮肤首屏预置生成：扫描 plugins/<id>/plugin.json 中 kind 为 skin 的清单，
+ * 皮肤首屏预置生成：扫描 plugins/skins/<id>/plugin.json 中 kind 为 skin 的清单，
  * 重写 src/renderer/index.html 中 skin-boot 标记之间的首屏内联块（皮肤 id 列表与各自的 windowBg）。
- * 新增或删除皮肤只需增删 plugins/<id>/ 目录并重新构建，无需手改 index.html。
+ * 新增或删除皮肤只需增删 plugins/skins/<id>/ 目录并重新构建，无需手改 index.html。
  * 用法：node scripts/build-skin-boot.mjs
  */
 import fs from 'node:fs'
@@ -9,7 +9,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const PLUGINS_DIR = path.join(ROOT, 'plugins')
+const SKINS_DIR = path.join(ROOT, 'plugins', 'skins')
 const INDEX_FILE = path.join(ROOT, 'src/renderer/index.html')
 const START_MARKER = '<!-- skin-boot:start -->'
 const END_MARKER = '<!-- skin-boot:end -->'
@@ -23,14 +23,14 @@ function rel(file) {
 
 /** 读取皮肤清单：返回按 id 排序的 { id, windowBg } 列表；windowBg 缺省为 null */
 function readSkins() {
-  if (!fs.existsSync(PLUGINS_DIR)) return []
+  if (!fs.existsSync(SKINS_DIR)) return []
   const skins = []
-  const entries = fs.readdirSync(PLUGINS_DIR, { withFileTypes: true })
+  const entries = fs.readdirSync(SKINS_DIR, { withFileTypes: true })
   for (const entry of entries) {
     if (!entry.isDirectory()) continue
     // 下划线开头的目录是脚手架，不参与扫描
     if (entry.name.startsWith('_')) continue
-    const manifestPath = path.join(PLUGINS_DIR, entry.name, 'plugin.json')
+    const manifestPath = path.join(SKINS_DIR, entry.name, 'plugin.json')
     if (!fs.existsSync(manifestPath)) continue
     let manifest
     try {

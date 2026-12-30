@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.4] - 2026-12-30
+
+### Changed
+
+- 插件源码目录改为两层分类结构：工具插件迁入 `plugins/tools/<id>/`，皮肤插件迁入 `plugins/skins/<id>/`，插件模板归入 `plugins/tools/_template/`；构建产物 `out/plugins/<id>/` 与用户插件目录 `userData/plugins/<id>/` 保持一层扁平，并同步三份 README、开发指南、接口配置、皮肤插件开发指南、项目思想、ROADMAP、决策记录、总览 SVG 与设计存档索引中的源码路径。
+
 ## [0.3.3] - 2026-12-30
 
 ### Added
