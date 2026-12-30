@@ -1,0 +1,4 @@
+provider: github
+owner: ursa-minor-alkaid
+repo: Fiffel-Toolbox
+updaterCacheDirName: fiffel-updater

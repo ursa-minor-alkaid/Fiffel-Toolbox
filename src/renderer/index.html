@@ -31,6 +31,15 @@
           stored = legacy === 'light' ? 'paper' : legacy === 'dark' ? 'terminal' : 'plain'
         }
         document.documentElement.dataset.skin = stored
+        var styles = {"cosmos":"style.css","cyanotype":"style.css","github-dark":"style.css","liquid-glass":"style.css","paper":"style.css","pasture":"style.css","plain":"style.css","terminal":"style.css"}
+        var styleFile = styles[stored]
+        if (styleFile) {
+          var link = document.createElement('link')
+          link.rel = 'stylesheet'
+          link.href = 'fiffel-plugin://' + stored + '/' + styleFile
+          link.dataset.skinStyle = stored
+          document.head.appendChild(link)
+        }
         document.documentElement.dataset.reduceMotion =
           localStorage.getItem('fiffel:reduce-motion') === '1' ? '1' : '0'
         var density = localStorage.getItem('fiffel:density')

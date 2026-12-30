@@ -7,7 +7,8 @@ import type {
   DataImportResult,
   LoginItemState,
   PluginListEntry,
-  StorageEntry
+  StorageEntry,
+  UpdateState
 } from '../shared/types'
 
 contextBridge.exposeInMainWorld('fiffel', {
@@ -38,6 +39,14 @@ contextBridge.exposeInMainWorld('fiffel', {
   openUserDataDir: (): Promise<void> => ipcRenderer.invoke('fiffel:open-user-data'),
   storageUsage: (): Promise<StorageEntry[]> => ipcRenderer.invoke('fiffel:storage-usage'),
   appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('fiffel:app-info'),
+  getUpdateState: (): Promise<UpdateState> => ipcRenderer.invoke('fiffel:update-state'),
+  checkForUpdates: (): Promise<UpdateState> => ipcRenderer.invoke('fiffel:check-update'),
+  startUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('fiffel:start-update'),
+  onUpdateState: (listener: (state: UpdateState) => void): (() => void) => {
+    const handler = (_event: unknown, state: UpdateState): void => listener(state)
+    ipcRenderer.on('fiffel:update-state-changed', handler)
+    return () => ipcRenderer.removeListener('fiffel:update-state-changed', handler)
+  },
   exportData: (pluginIds: string[]): Promise<DataExportResult | null> =>
     ipcRenderer.invoke('fiffel:data-export', pluginIds),
   previewDataImport: (): Promise<DataImportPreview | null> =>

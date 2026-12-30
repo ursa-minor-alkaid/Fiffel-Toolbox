@@ -1,7 +1,7 @@
 {
   "name": "fiffel",
   "productName": "Fiffel",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "private": true,
   "description": "个人桌面工具箱 Fiffel",
   "main": "./out/main/index.js",
@@ -17,6 +17,7 @@
     "check": "npm run typecheck && npm run check:plugins"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "lucide-react": "^1.66.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
@@ -70,6 +71,11 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "ursa-minor-alkaid",
+      "repo": "Fiffel-Toolbox"
     }
   }
 }

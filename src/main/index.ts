@@ -28,6 +28,7 @@ import {
   readAppInfo
 } from './app-settings'
 import { exportDataBundle, previewDataImport, applyDataImport } from './data-portability'
+import { checkForUpdate, getUpdateState, initUpdater, startUpdate } from './updater'
 
 const WINDOW_BG = '#f8f8f8'
 const APP_NAME = 'Fiffel'
@@ -461,6 +462,24 @@ function attachAppIpc(): void {
     return readAppInfo()
   })
 
+  ipcMain.handle('fiffel:update-state', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    assertNoArgs(args, 'fiffel:update-state')
+    return getUpdateState()
+  })
+
+  ipcMain.handle('fiffel:check-update', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    assertNoArgs(args, 'fiffel:check-update')
+    return checkForUpdate()
+  })
+
+  ipcMain.handle('fiffel:start-update', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
+    assertNoArgs(args, 'fiffel:start-update')
+    return startUpdate()
+  })
+
   ipcMain.handle('fiffel:data-export', (event, pluginIds: unknown) => {
     if (!isTrustedRendererEvent(event)) throw new Error('拒绝来自非应用页面的调用')
     if (!isPluginIdList(pluginIds)) throw new Error('插件 ID 列表必须是字符串数组，且元素不能为空')
@@ -515,6 +534,7 @@ if (!hasLock) {
     } catch (err) {
       console.error('激活插件失败', err)
     }
+    initUpdater()
     attachIpc()
     attachPluginManagementIpc()
     attachWindowControls()

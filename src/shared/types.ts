@@ -220,6 +220,35 @@ export interface AppInfo {
   license: string
 }
 
+/** 自动更新流程阶段 */
+export type UpdatePhase =
+  | 'idle'
+  | 'unsupported'
+  | 'checking'
+  | 'up-to-date'
+  | 'available'
+  | 'downloading'
+  | 'downloaded'
+  | 'installing'
+  | 'error'
+
+/** 主进程持有的更新状态，通过 IPC 同步给关于页 */
+export interface UpdateState {
+  phase: UpdatePhase
+  /** 检测到的新版本号，未检测到或尚未检查时为 null */
+  version: string | null
+  /** 失败原因，仅 error 与 unsupported 阶段非空 */
+  error: string | null
+  /** 失败发生的步骤，决定界面提供重新检查还是重试下载 */
+  failedAt: 'check' | 'download' | 'install' | null
+  /** 下载进度百分比，0 到 100 */
+  percent: number
+  /** 已下载字节数 */
+  transferred: number
+  /** 安装包总字节数，未知时为 0 */
+  total: number
+}
+
 /** 设置页数据导入导出列表中的插件条目 */
 export interface PortablePluginInfo {
   pluginId: string

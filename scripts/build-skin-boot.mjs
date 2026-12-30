@@ -1,6 +1,7 @@
 /**
  * 皮肤首屏预置生成：递归扫描 plugins/ 下含 plugin.json 的目录，取其中 kind 为 skin 的清单，
- * 重写 src/renderer/index.html 中 skin-boot 标记之间的首屏内联块（皮肤 id 列表与各自的 windowBg）。
+ * 重写 src/renderer/index.html 中 skin-boot 标记之间的首屏内联块（皮肤 id 列表、样式文件名与各自的 windowBg），
+ * 并在设置 data-skin 后立即插入当前皮肤的样式表链接，避免首屏绘制时落到框架默认配色。
  * 新增或删除皮肤只需增删 plugins/ 下的皮肤目录（如 plugins/skins/<分类>/<id>/）并重新构建，无需手改 index.html。
  * 用法：node scripts/build-skin-boot.mjs
  */
@@ -23,7 +24,14 @@ function rel(file) {
   return path.relative(ROOT, file).split(path.sep).join('/')
 }
 
-/** 读取皮肤清单：递归发现 plugins/ 下含 plugin.json 的目录，返回按 id 排序的 { id, windowBg } 列表；windowBg 缺省为 null */
+/** 读取皮肤样式文件名：entry.style 为非空字符串时取之，否则回落到 style.css */
+function readStyle(manifest) {
+  const raw = manifest.entry && typeof manifest.entry === 'object' ? manifest.entry.style : undefined
+  if (typeof raw === 'string' && raw.trim()) return raw.trim()
+  return 'style.css'
+}
+
+/** 读取皮肤清单：递归发现 plugins/ 下含 plugin.json 的目录，返回按 id 排序的 { id, windowBg, style } 列表；windowBg 缺省为 null */
 function readSkins() {
   const manifests = []
   const walk = (dir, depth) => {
@@ -71,7 +79,7 @@ function readSkins() {
       }
       windowBg = manifest.windowBg
     }
-    skins.push({ id: manifest.id, windowBg })
+    skins.push({ id: manifest.id, windowBg, style: readStyle(manifest) })
   }
   return skins.sort((a, b) => a.id.localeCompare(b.id))
 }
@@ -79,6 +87,7 @@ function readSkins() {
 /** 生成标记之间的首屏内联脚本与样式 */
 function renderBlock(skins) {
   const known = JSON.stringify(skins.map((skin) => skin.id))
+  const styles = JSON.stringify(Object.fromEntries(skins.map((skin) => [skin.id, skin.style])))
   const rules = skins
     .filter((skin) => skin.windowBg)
     .map(
@@ -96,6 +105,15 @@ function renderBlock(skins) {
     "          stored = legacy === 'light' ? 'paper' : legacy === 'dark' ? 'terminal' : 'plain'",
     '        }',
     '        document.documentElement.dataset.skin = stored',
+    `        var styles = ${styles}`,
+    '        var styleFile = styles[stored]',
+    '        if (styleFile) {',
+    "          var link = document.createElement('link')",
+    "          link.rel = 'stylesheet'",
+    "          link.href = 'fiffel-plugin://' + stored + '/' + styleFile",
+    '          link.dataset.skinStyle = stored',
+    '          document.head.appendChild(link)',
+    '        }',
     '        document.documentElement.dataset.reduceMotion =',
     "          localStorage.getItem('fiffel:reduce-motion') === '1' ? '1' : '0'",
     "        var density = localStorage.getItem('fiffel:density')",

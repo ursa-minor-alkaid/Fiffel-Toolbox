@@ -1,4 +1,4 @@
-﻿:root {
+﻿:where(:root) {
   /* ---------- 调色板 ---------- */
   --void: #06050d;
   --ink-bg: #0b0917;
@@ -754,7 +754,7 @@ button.titlebar-btn.close:hover:not(:disabled) {
 }
 
 /* 拖动中的条目底色：各皮肤取与侧栏接近的实色，避免滑动重叠时透出下方文字 */
-:root {
+:where(:root) {
   --nav-drag-bg: var(--panel-2);
 }
 
@@ -2168,7 +2168,7 @@ html[data-reduce-motion='1'] *::after {
 
 /* ---------- 紧凑程度：偏好写入 html[data-density]，改变设置行距与侧边栏插件按钮间距 ---------- */
 
-:root {
+:where(:root) {
   --density-nav-gap-delta: 0px;
   --density-nav-height-delta: 0px;
   --density-nav-pad-delta: 0px;

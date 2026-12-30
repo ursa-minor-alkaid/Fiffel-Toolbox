@@ -124,14 +124,15 @@ jobs:
         run: |
           EXE="dist/Fiffel-${TAG_VERSION}-win-x64-setup.exe"
           SHA="${EXE}.sha256"
+          LATEST="dist/latest.yml"
           NOTES="release-notes.md"
-          if [ ! -f "$EXE" ] || [ ! -f "$SHA" ] || [ ! -f "$NOTES" ]; then
-            echo "::error::缺少发布产物或变更日志：$EXE、$SHA 或 $NOTES"
+          if [ ! -f "$EXE" ] || [ ! -f "$SHA" ] || [ ! -f "$LATEST" ] || [ ! -f "$NOTES" ]; then
+            echo "::error::缺少发布产物或变更日志：$EXE、$SHA、$LATEST 或 $NOTES"
             exit 1
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "Fiffel ${TAG_VERSION}" --notes-file "$NOTES" --latest
-            gh release upload "$TAG" "$EXE" "$SHA" --clobber
+            gh release upload "$TAG" "$EXE" "$SHA" "$LATEST" --clobber
           else
-            gh release create "$TAG" "$EXE" "$SHA" --title "Fiffel ${TAG_VERSION}" --notes-file "$NOTES" --latest
+            gh release create "$TAG" "$EXE" "$SHA" "$LATEST" --title "Fiffel ${TAG_VERSION}" --notes-file "$NOTES" --latest
           fi

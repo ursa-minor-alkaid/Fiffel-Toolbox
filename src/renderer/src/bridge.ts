@@ -6,7 +6,8 @@ import type {
   DataImportResult,
   LoginItemState,
   PluginListEntry,
-  StorageEntry
+  StorageEntry,
+  UpdateState
 } from '../../shared/types'
 
 declare global {
@@ -29,6 +30,10 @@ declare global {
       openUserDataDir(): Promise<void>
       storageUsage(): Promise<StorageEntry[]>
       appInfo(): Promise<AppInfo>
+      getUpdateState(): Promise<UpdateState>
+      checkForUpdates(): Promise<UpdateState>
+      startUpdate(): Promise<UpdateState>
+      onUpdateState(listener: (state: UpdateState) => void): () => void
       exportData(pluginIds: string[]): Promise<DataExportResult | null>
       previewDataImport(): Promise<DataImportPreview | null>
       applyDataImport(filePath: string, pluginIds: string[]): Promise<DataImportResult>

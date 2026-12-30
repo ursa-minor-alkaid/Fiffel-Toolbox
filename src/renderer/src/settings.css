@@ -266,6 +266,25 @@
   margin-top: max(8px, calc(16px + var(--density-group-delta)));
 }
 
+.settings .set-update-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: var(--tag-bg);
+  border: var(--bd) solid var(--tag-border);
+  border-radius: 999px;
+}
+
+.settings .set-update-progress-bar {
+  display: block;
+  height: 100%;
+  background: var(--cyan);
+  border-radius: inherit;
+  transition: width 0.2s linear;
+}
+
 .settings .set-empty {
   margin: 0;
   padding: 16px 2px;
@@ -694,6 +713,34 @@
 
 .settings .modal .set-note {
   margin: 0;
+}
+
+.settings .modal .set-update-error-text {
+  overflow-wrap: anywhere;
+}
+
+.settings .set-update-versions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  background: var(--tag-bg);
+  border: var(--bd) solid var(--tag-border);
+  border-radius: var(--radius);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.settings .set-update-label {
+  color: var(--muted);
+}
+
+.settings .set-update-value {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  font-weight: 500;
+  color: var(--cream);
 }
 
 /* ---------- 响应式：容器查询 ---------- */

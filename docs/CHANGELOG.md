@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.5] - 2026-12-30
+
+### Added
+
+- 设置页「关于」新增自动更新：始终显示「检查更新」按钮，点击后检查 GitHub Release 中的新版本；发现更新时弹出使用全局 `.modal` 样式的确认弹窗，展示最新版本与当前版本并提供「需要」「不需要」按钮，选择「需要」后自动下载完整安装包、显示下载进度、静默安装并重启应用；主进程由 `src/main/updater.ts` 基于 `electron-updater` 管理状态机，新增 `fiffel:update-state`、`fiffel:check-update`、`fiffel:start-update` 通道与状态推送事件 `fiffel:update-state-changed`，预加载与 `src/shared/types.ts` 同步补充 `UpdateState` 类型。
+- 源码模式通过项目根目录的 `dev-app-update.yml` 使用与安装版一致的更新检查与安装流程，Windows 下同样可点击检查更新；更新弹窗的版本信息区使用皮肤主题令牌，可随皮肤样式变化。
+- 检查更新与更新下载、安装失败改为可关闭的全局 `.modal` 弹窗，支持关闭按钮、点击遮罩与 Esc 关闭，并可由皮肤样式覆盖；主进程对网络与发布元数据错误做摘要整理，`latest.yml` 缺失等 404 错误转为可读中文提示，不再把长篇请求头和堆栈直接展示在页面上。
+- 更新采用完整安装包下载，显式设置 `disableDifferentialDownload` 关闭 blockmap 差分；`package.json` 的 `build.publish` 固定 GitHub 仓库来源，发布工作流补充上传 `dist/latest.yml` 供客户端检查版本。
+
+### Fixed
+
+- 修复应用刚打开绘制阶段全屏显示框架默认深紫配色的问题：`scripts/build-skin-boot.mjs` 生成的首屏预置在写入 `data-skin` 后立即按 `fiffel-plugin://<id>/<entry.style>` 插入当前皮肤的样式表链接，使皮肤变量在首屏绘制前生效；`styles.css` 中三处框架默认变量块的选择器由 `:root` 改为 `:where(:root)`，皮肤 `[data-skin]` 规则在样式表注入顺序不同时仍优先于默认值，皮肤清单就绪后的 `applySkin` 仍按原逻辑接管换肤与错误处理。
+
 ## [0.3.4] - 2026-12-30
 
 ### Changed
