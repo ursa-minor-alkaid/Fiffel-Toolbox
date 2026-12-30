@@ -222,6 +222,59 @@
   border-bottom-width: 1px;
 }
 
+/* ---------- 插件视图：提示面板与表单 ---------- */
+
+/* 提示面板：磷光暗槽配左缘亮色指示条，与终端反色交互一致 */
+[data-skin='terminal'] .banner {
+  padding: 12px 14px;
+  border: 1px solid var(--warn-border);
+  border-left: 3px solid var(--warn-ink);
+  border-radius: 0;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 11px;
+  line-height: 1.8;
+  letter-spacing: 0.04em;
+}
+
+[data-skin='terminal'] .banner.info {
+  border-color: var(--info-border);
+  border-left-color: var(--info-ink);
+  background: var(--info-bg);
+  color: var(--info-ink);
+}
+
+/* 表单标签：等宽小字，聚焦转亮绿 */
+[data-skin='terminal'] .field label {
+  font-size: 10px;
+  color: var(--cyan-dim);
+}
+
+[data-skin='terminal'] .field:focus-within label {
+  color: var(--cyan);
+}
+
+/* 面板内输入框：近黑凹槽配暗绿边，聚焦点亮并带一层磷光 */
+[data-skin='terminal'] .banner input:not([type='checkbox']),
+[data-skin='terminal'] .banner select,
+[data-skin='terminal'] .banner textarea {
+  background: var(--inset);
+  border-color: var(--cyan-deep);
+}
+
+[data-skin='terminal'] .banner input:not([type='checkbox']):hover,
+[data-skin='terminal'] .banner select:hover,
+[data-skin='terminal'] .banner textarea:hover {
+  border-color: var(--cyan-dim);
+}
+
+[data-skin='terminal'] .banner input:not([type='checkbox']):focus,
+[data-skin='terminal'] .banner select:focus,
+[data-skin='terminal'] .banner textarea:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px var(--focus-ring), 0 0 10px rgba(125, 255, 176, 0.18);
+}
+
 /* ---- 外壳与设置页适配 ---- */
 
 /* 外壳：40px 顶行内收紧字标与折叠钮，折叠态只留居中折叠钮 */

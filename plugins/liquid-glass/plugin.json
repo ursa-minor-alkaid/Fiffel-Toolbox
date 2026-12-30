@@ -1,0 +1,12 @@
+{
+  "id": "liquid-glass",
+  "name": "澄璃",
+  "description": "白雾柔紫 · 毛玻璃",
+  "kind": "skin",
+  "entry": {
+    "style": "style.css"
+  },
+  "permissions": [],
+  "windowBg": "#ffffff",
+  "swatch": ["#ffffff", "#ece5f3", "#75558b"]
+}

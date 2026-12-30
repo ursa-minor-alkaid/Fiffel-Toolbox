@@ -16,7 +16,6 @@ import { pluginIcon } from './icons'
 import { PluginIconView } from './plugin-icon'
 import { ensurePluginStyle, loadPluginView } from './plugin-runtime'
 import { applySkin, readStoredSkin, resolveSkinId, skinsFromPlugins, type SkinId } from './skins'
-import WhirlAscii from './skins/WhirlAscii'
 import TitleBar, { toggleMaximize } from './TitleBar'
 import SettingsPage from './settings/SettingsPage'
 import { DEFAULT_SECTION, type SectionId, SETTINGS_SECTIONS } from './settings/categories'
@@ -574,7 +573,6 @@ export default function App(): JSX.Element {
         <TitleBar title={title} />
 
         <main className="main">
-          <WhirlAscii />
           <div className="sky-stars" aria-hidden="true">
             <i />
             <i />

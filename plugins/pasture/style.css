@@ -650,6 +650,63 @@
   }
 }
 
+/* ---------- 插件视图：提示面板与表单 ---------- */
+
+/* 提示面板：牧场圆角纸卡 + 左侧色条 + 暖色硬投影，与表格、预览卡片同一套纸面 */
+[data-skin='pasture'] .banner {
+  padding: 12px 14px;
+  border: 1px solid #cfb271;
+  border-left: 4px solid #9a7628;
+  border-radius: var(--radius-lg);
+  background: #fcf3da;
+  color: #7c5a16;
+  font-size: 12px;
+  line-height: 1.75;
+  box-shadow: 3px 3px 0 rgba(122, 105, 60, 0.14);
+}
+
+/* 信息面板：奶油纸底 + 青甸色左边条，正文用浓墨，与卡片内文字一致 */
+[data-skin='pasture'] .banner.info {
+  border-color: #b7cbb8;
+  border-left-color: #4a98a6;
+  background: rgba(254, 252, 244, 0.94);
+  color: #2b3730;
+  box-shadow: 3px 3px 0 rgba(122, 105, 60, 0.14), inset 0 1px 0 #fffdf0;
+}
+
+/* 表单标签：像素字收紧字距，聚焦转深青 */
+[data-skin='pasture'] .field label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #2f6f7e;
+}
+
+[data-skin='pasture'] .field:focus-within label {
+  color: #1b4e58;
+}
+
+/* 面板内输入框：奶油纸槽配像素色边框与内斜面，聚焦加青色光环 */
+[data-skin='pasture'] .banner input:not([type='checkbox']),
+[data-skin='pasture'] .banner select,
+[data-skin='pasture'] .banner textarea {
+  border-color: #c9bc98;
+  background: #fffdf6;
+  box-shadow: inset 1px 1px 0 rgba(122, 105, 60, 0.08);
+}
+
+[data-skin='pasture'] .banner input:not([type='checkbox']):hover,
+[data-skin='pasture'] .banner select:hover,
+[data-skin='pasture'] .banner textarea:hover {
+  border-color: #a98f57;
+}
+
+[data-skin='pasture'] .banner input:not([type='checkbox']):focus,
+[data-skin='pasture'] .banner select:focus,
+[data-skin='pasture'] .banner textarea:focus {
+  border-color: #4a98a6;
+  box-shadow: 0 0 0 2px rgba(74, 152, 166, 0.22);
+}
+
 /* ---- 外壳与设置页适配 ---- */
 
 /* 侧栏顶部 40px 拖拽行：像素字标收紧行高，折叠后只留折叠钮 */

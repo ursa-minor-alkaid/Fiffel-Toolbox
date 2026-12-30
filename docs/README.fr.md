@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.2" src="https://img.shields.io/badge/version-0.3.2-3fb950">
+  <img alt="version 0.3.3" src="https://img.shields.io/badge/version-0.3.3-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
-  <img alt="7 skins" src="https://img.shields.io/badge/skins-7-f59e0b">
+  <img alt="8 skins" src="https://img.shields.io/badge/skins-8-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center"><a href="../README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | Français</p>
 
-Boîte à outils de bureau personnelle locale, construite avec Electron, React et TypeScript. L'enveloppe fournit la fenêtre et le bac système, l'enveloppe des réglages, le moteur de thèmes, l'hôte de greffons, le stockage et les secrets, ainsi que l'import et l'export de données. Les outils et les thèmes sont des greffons autonomes dans `plugins/<id>/`, déclarés par `plugin.json`. Le dépôt embarque cinq greffons d'outils (Comptabilité, Invites, Configuration d'API, Gestion d'Inbox, HTML Hub) et sept greffons de thème (Blanc simple, Vert terminal, Espace profond, Givre, Papier, Blanc tourbillonnant, Pâturage). Toutes les données restent sur la machine, sans service cloud.
+Boîte à outils de bureau personnelle locale, construite avec Electron, React et TypeScript. L'enveloppe fournit la fenêtre et le bac système, l'enveloppe des réglages, le moteur de thèmes, l'hôte de greffons, le stockage et les secrets, ainsi que l'import et l'export de données. Les outils et les thèmes sont des greffons autonomes dans `plugins/<id>/`, déclarés par `plugin.json`. Le dépôt embarque cinq greffons d'outils (Comptabilité, Invites, Configuration d'API, Gestion d'Inbox, HTML Hub) et huit greffons de thème (Blanc simple, Vert terminal, Espace profond, GitHub sombre, Hermès cyanotype, Papier, Verre liquide, Pâturage). Toutes les données restent sur la machine, sans service cloud.
 
-<p align="center"><img src="assets/fiffel-overview-en.svg" alt="Fiffel en un coup d'œil : enveloppe, cinq greffons et sept thèmes" width="960"></p>
+<p align="center"><img src="assets/fiffel-overview-en.svg" alt="Fiffel en un coup d'œil : enveloppe, cinq greffons et huit thèmes" width="960"></p>
 
 Philosophie et maintenance (en chinois) : [项目思想](项目思想.md) · [开发指南](开发指南.md) · [皮肤插件开发指南](皮肤插件开发指南.md) · [接口配置](接口配置.md) · [决策记录](决策记录.md) · [CHANGELOG](CHANGELOG.md) · [ROADMAP](ROADMAP.md)
 
@@ -37,9 +37,10 @@ Chaque greffon d'outil est un dossier autonome : `plugin.json` est l'unique sour
 | Blanc simple (par défaut) | `plain` | Gris neutre, séparateurs fins, polices système |
 | Vert terminal | `terminal` | Terminal CRT, monochrome phosphorescent, sans ombre |
 | Espace profond | `cosmos` | Rétro-futurisme, punk cosmique, index orbital |
-| Givre | `frost` | Lumière froide cobalt, grille fine, étoiles d'angle |
+| GitHub sombre | `github-dark` | Jetons Primer, canevas sombre, accent bleu et boutons principaux verts |
+| Hermès cyanotype | `cyanotype` | Bleu Hermès adouci et Oswald, cyanotypes botaniques sur fond bleu de Prusse |
 | Papier | `paper` | Lecture imprimée, empattements, filets d'encre, papier plat |
-| Blanc tourbillonnant | `whirl` | Expérimentation gris-blanc, animation de caractères, verre dépoli |
+| Verre liquide | `liquid-glass` | Voile blanc-lilas animé, accents mauve discrets, panneaux en verre dépoli |
 | Pâturage | `pasture` | Pâturage pixel, vert prairie, rose crépuscule, illustration de fond |
 
 Les thèmes sont aussi des greffons, avec `kind: "skin"`. Chacun réside dans `plugins/<id>/` avec un `plugin.json` incluant les champs d'aperçu `windowBg` et `swatch`, et un `style.css` définissant tout le contrat de variables de thème. Ajouter ou supprimer un dossier de thème puis lancer la construction met à jour la liste des thèmes et le fond du premier affichage.
@@ -75,12 +76,13 @@ Fiffel/
 │   ├── prompt-vault/         # Invites
 │   ├── webapp/               # HTML Hub
 │   ├── cosmos/               # greffon de thème
-│   ├── frost/                # greffon de thème
+│   ├── cyanotype/            # greffon de thème
+│   ├── github-dark/          # greffon de thème
+│   ├── liquid-glass/         # greffon de thème
 │   ├── paper/                # greffon de thème
 │   ├── pasture/              # greffon de thème
 │   ├── plain/                # greffon de thème par défaut
-│   ├── terminal/             # greffon de thème
-│   └── whirl/                # greffon de thème
+│   └── terminal/             # greffon de thème
 ├── scripts/
 │   ├── build-plugins.mjs     # construction par greffon dans out/plugins
 │   ├── build-sdk-modules.mjs # modules React et SDK partagés dans out/sdk
@@ -93,7 +95,6 @@ Fiffel/
 │   ├── main/                 # processus principal, hôte de greffons, sous-processus et protocoles, réglages, secrets, stockage
 │   ├── preload/              # contextBridge exposant window.fiffel
 │   ├── renderer/             # enveloppe, thèmes, réglages
-│   │   ├── src/skins/        # composants animés de Blanc tourbillonnant
 │   │   └── src/settings/     # réglages en pages
 │   ├── sdk/                  # @fiffel/sdk/main|renderer|theme|paths
 │   ├── shared/               # types partagés et contrat RPC des greffons

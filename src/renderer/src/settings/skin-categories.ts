@@ -15,14 +15,14 @@ export const SKIN_CATEGORIES: SkinCategory[] = [
 ]
 
 export const SKIN_CATEGORY_ORDER: Record<SkinCategoryId, string[]> = {
-  light: ['plain', 'whirl'],
-  dark: ['terminal', 'cosmos'],
-  style: ['frost', 'paper', 'pasture']
+  light: ['plain', 'liquid-glass'],
+  dark: ['terminal', 'cosmos', 'github-dark'],
+  style: ['paper', 'pasture', 'cyanotype']
 }
 
 export function skinCategoryOf(id: SkinId): SkinCategoryId {
-  if (id === 'plain' || id === 'whirl') return 'light'
-  if (id === 'terminal' || id === 'cosmos') return 'dark'
+  if (id === 'plain' || id === 'liquid-glass') return 'light'
+  if (id === 'terminal' || id === 'cosmos' || id === 'github-dark') return 'dark'
   return 'style'
 }
 

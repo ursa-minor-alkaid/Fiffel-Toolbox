@@ -9,3 +9,4 @@ local/
 .workbuddy/
 scripts/build-exe.mjs
 .zcode/
+AGENTS.md

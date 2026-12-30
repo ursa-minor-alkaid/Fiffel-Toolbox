@@ -1,0 +1,1184 @@
+/* --------------------------------------------------------------------------
+   GitHub 深色 · Primer Dark Default
+   令牌取自 Primer Primitives / Primer CSS dark 主题与 github-vscode-theme：
+   画布 #0d1117、叠层与侧栏 #161b22、凹槽 #010409、默认描边 #30363d、次级描边 #21262d，
+   链接与强调蓝 #58a6ff / 强调实色 #1f6feb，主按钮绿 #238636（悬停 #2ea043），
+   选中指示采用 Primer SideNav / UnderlineNav 的橙红 #f78166，文字三级灰阶与 6px / 12px 圆角。
+   -------------------------------------------------------------------------- */
+[data-skin='github-dark'] {
+  color-scheme: dark;
+
+  /* ---------- 内部令牌（Primer 色阶与组件状态） ---------- */
+  --ghd-canvas: #0d1117;
+  --ghd-canvas-subtle: #161b22;
+  --ghd-canvas-inset: #010409;
+  --ghd-gray-7: #21262d;
+  --ghd-gray-6: #30363d;
+  --ghd-gray-5: #484f58;
+  --ghd-fg-default: #e6edf3;
+  --ghd-fg-muted: #8b949e;
+  --ghd-fg-subtle: #7d8590;
+  --ghd-fg-subtlest: #6e7681;
+  --ghd-border-default: #30363d;
+  --ghd-border-muted: #21262d;
+  --ghd-border-subtle: rgba(240, 246, 252, 0.1);
+  --ghd-accent-fg: #58a6ff;
+  --ghd-accent-emphasis: #1f6feb;
+  --ghd-accent-muted: rgba(56, 139, 253, 0.4);
+  --ghd-accent-subtle: rgba(31, 111, 235, 0.14);
+  --ghd-primer-active: #f78166;
+  --ghd-btn-bg: #21262d;
+  --ghd-btn-hover-bg: #30363d;
+  --ghd-btn-hover-border: #8b949e;
+  --ghd-btn-active-bg: #262c32;
+  --ghd-btn-active-border: #6e7681;
+  --ghd-btn-primary-bg: #238636;
+  --ghd-btn-primary-hover-bg: #2ea043;
+  --ghd-neutral-hover: rgba(177, 186, 196, 0.12);
+  --ghd-neutral-press: rgba(177, 186, 196, 0.2);
+  --ghd-nav-hover: #1c2128;
+  --ghd-hover-layer: linear-gradient(rgba(177, 186, 196, 0.06), rgba(177, 186, 196, 0.06));
+  --ghd-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'Cascadia Mono', monospace;
+
+  /* ---------- A 组：调色板（18） ---------- */
+  --void: #0d1117;
+  --panel: #161b22;
+  --panel-2: #21262d;
+  --panel-3: #30363d;
+  --cyan: #58a6ff;
+  --cyan-dim: #8b949e;
+  --cyan-deep: #30363d;
+  --pink: #1f6feb;
+  --pink-hot: #58a6ff;
+  --pink-deep: rgba(56, 139, 253, 0.4);
+  --cream: #e6edf3;
+  --muted: #8b949e;
+  --red: #f85149;
+  --green: #3fb950;
+  --amber: #d29922;
+  --screen: #010409;
+  --pink-glow-soft: transparent;
+  --green-glow-text: none;
+
+  /* ---------- A 组：面层（16） ---------- */
+  --hairline: #21262d;
+  --tag-bg: #21262d;
+  --tag-border: #30363d;
+  --frame-bg: #ffffff;
+  --frame-border: #30363d;
+  --warn-bg: rgba(187, 128, 9, 0.15);
+  --warn-border: rgba(187, 128, 9, 0.4);
+  --warn-ink: #d29922;
+  --info-bg: rgba(56, 139, 253, 0.12);
+  --info-border: rgba(56, 139, 253, 0.35);
+  --info-ink: #79c0ff;
+  --field-bg: #0d1117;
+  --placeholder: #7d8590;
+  --head-bg: #161b22;
+  --row-hover: #1c2128;
+  --nav-active-bg: #21262d;
+
+  /* ---------- A 组：结构与手法（19）与排版（1） ---------- */
+  --bd: 1px;
+  --radius: 6px;
+  --radius-lg: 6px;
+  --motion: 0.12s cubic-bezier(0.33, 1, 0.68, 1);
+  --motion-slow: 0.16s cubic-bezier(0.33, 1, 0.68, 1);
+  --motion-plain: 0.15s ease;
+  --sidebar-motion: 0.2s cubic-bezier(0.33, 1, 0.68, 1);
+  --panel-shadow: none;
+  --pane-accent-shadow: none;
+  --overlay-shadow: 0 12px 32px rgba(1, 4, 9, 0.85);
+  --glow-pink: none;
+  --dot-radius: 50%;
+  --btn-light: transparent;
+  --btn-dark: transparent;
+  --btn-hover-shadow: none;
+  --btn-hover-lift: none;
+  --btn-hover-filter: none;
+  --btn-press-lift: none;
+  --btn-press-shadow: none;
+  --font-heading: var(--font-ui);
+
+  /* ---------- B 组与 C 组：框架扩展必填变量（81） ---------- */
+  --active-bg: #21262d;
+  --ambient: none;
+  --brand-glitch: none;
+  --btn-bevel: none;
+  --btn-edge: rgba(240, 246, 252, 0.1);
+  --btn-face: #21262d;
+  --btn-ink: #c9d1d9;
+  --btn-shadow: none;
+  --caret-block: none;
+  --corner-mark: none;
+  --editor-shadow: none;
+  --field-bg-2: #0d1117;
+  --focus-outline: 2px solid #58a6ff;
+  --focus-ring: rgba(56, 139, 253, 0.3);
+  --font-smoothing: antialiased;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Segoe UI Variable', system-ui, 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif, 'Segoe UI Emoji';
+  --glow-green: none;
+  --heading-size: 20px;
+  --heading-tracking: normal;
+  --heading-weight: 600;
+  --inset: #010409;
+  --inset-ring: transparent;
+  --label-tracking: normal;
+  --list-active-bar: inset 3px 0 0 #f78166;
+  --list-dot: none;
+  --logo-shadow: transparent;
+  --logo-size: 16px;
+  --logo-text-shadow: none;
+  --logo-tracking: normal;
+  --nav-accent: #f78166;
+  --nav-active-bar: none;
+  --nav-drag-bg: #21262d;
+  --nav-hover-bg: #1c2128;
+  --nav-hover-border: transparent;
+  --nav-radius: 6px;
+  --overlay: none;
+  --plate-rule-bg: #30363d;
+  --plate-rule-height: 1px;
+  --preview-surface: #0d1117;
+  --primary-edge: rgba(240, 246, 252, 0.1);
+  --primary-face: #238636;
+  --primary-ink: #ffffff;
+  --row-alt: transparent;
+  --rule-bg: #30363d;
+  --rule-height: 1px;
+  --scrim: rgba(1, 4, 9, 0.8);
+  --scroll-border: transparent;
+  --scroll-radius: 999px;
+  --scroll-size: 10px;
+  --scroll-thumb: rgba(110, 118, 129, 0.4);
+  --scroll-thumb-border: transparent;
+  --scroll-thumb-hover: rgba(110, 118, 129, 0.65);
+  --scroll-thumb-hover-border: transparent;
+  --scroll-track: transparent;
+  --selection-ink: #f0f6fc;
+  --shadow: 0 8px 24px #010409;
+  --shadow-sm: 0 3px 6px #010409;
+  --sidebar-bg: #161b22;
+  --sidebar-border: #30363d;
+  --sidebar-shadow: none;
+  --signal-strip: none;
+  --skeleton-stripe: linear-gradient(90deg, #21262d 0%, #30363d 50%, #21262d 100%);
+  --step-1: ease;
+  --switch-radius: 999px;
+  --text-render: optimizeLegibility;
+  --th-tracking: normal;
+  --th-transform: none;
+  --tile-radius: 6px;
+  --title-text-shadow: none;
+  --titlebar-bg: #161b22;
+  --titlebar-border: #30363d;
+  --titlebar-close-bg: #da3633;
+  --titlebar-close-ink: #ffffff;
+  --titlebar-glyph-radius: 2px;
+  --titlebar-glyph-weight: 1px;
+  --titlebar-h: 40px;
+  --titlebar-hover: rgba(177, 186, 196, 0.1);
+  --titlebar-ink: #c9d1d9;
+  --ui-leading: 1.5;
+  --ui-size: 14px;
+  --violet: #a371f7;
+
+  /* ---------- 补充框架槽位与变量 ---------- */
+  --ink-bg: #010409;
+  --skin-glass-bg: #161b22;
+  --skin-glass-blur: none;
+  --skin-sheet-bg: #161b22;
+  --skin-sheet-opacity: 1;
+  --skin-ghost-solid: #21262d;
+  --skin-ink-border: #30363d;
+  --skin-flat-radius: 6px;
+  --skin-pill-bg: #30363d;
+  --skin-pill-ink: #e6edf3;
+  --skin-count-ink: #e6edf3;
+  --skin-count-glow: none;
+  --skin-count-spacing: 0;
+  --skin-count-transform: none;
+  --skin-count-weight: 500;
+  --skin-chip-font: inherit;
+  --skin-body-font: var(--font-ui);
+  --skin-body-line-height: 1.6;
+  --skin-body-spacing: normal;
+  --skin-caret: #58a6ff;
+  --skin-input-border-width: 1px;
+  --skin-input-border-ink: #30363d;
+  --skin-input-border-bottom-ink: #30363d;
+  --skin-input-shadow: none;
+  --skin-panel-shadow: var(--overlay-shadow);
+  --skin-panel-border-ink: #30363d;
+  --skin-outline-ink: #58a6ff;
+  --skin-undo-bg: #21262d;
+  --skin-row-ink: #e6edf3;
+  --skin-log-ink: #c9d1d9;
+  --skin-label-font: 12px;
+  --skin-chip-shadow: none;
+  --skin-chip-border-ink: #30363d;
+  --skin-trigger-border-ink: #30363d;
+  --skin-pane-bg: #161b22;
+  --skin-pane-blur: none;
+  --skin-pane-border: #30363d;
+  --skin-log-bg: #0d1117;
+  --skin-ghost-border: #58a6ff;
+  --skin-rule-style: solid;
+  --skin-log-size: 12px;
+  --skin-caption-size: 12px;
+  --skin-label-spacing: normal;
+  --skin-label-transform: none;
+  --skin-label-ink: var(--muted);
+  --skin-mono-size: 12px;
+  --skin-control-size: 12px;
+  --skin-pill-padding: 1px 7px;
+  --skin-pill-size: 11px;
+  --skin-pill-border: transparent;
+  --skin-pill-radius: 999px;
+  --skin-pill-hover-ink: #ffffff;
+  --skin-pill-hover-bg: #30363d;
+  --skin-pill-hover-border: transparent;
+  --skin-trigger-hover-bg: #30363d;
+  --skin-trigger-hover-ink: #e6edf3;
+  --skin-trigger-hover-border: #8b949e;
+  --skin-drop-ring: inset 0 0 0 2px #58a6ff;
+  --skin-divider-ink: var(--muted);
+  --skin-option-active-bg: rgba(31, 111, 235, 0.2);
+  --skin-option-active-border: #388bfd;
+}
+
+/* ---------- 全局底板、选区、焦点与滚动条 ---------- */
+
+[data-skin='github-dark'] body {
+  background: var(--void);
+  color: var(--cream);
+}
+
+[data-skin='github-dark'] .shell,
+[data-skin='github-dark'] .main {
+  background: var(--void);
+}
+
+[data-skin='github-dark'] ::selection {
+  background: rgba(56, 139, 253, 0.4);
+  color: #f0f6fc;
+}
+
+[data-skin='github-dark'] :focus-visible {
+  outline: 2px solid var(--ghd-accent-fg);
+  outline-offset: 2px;
+}
+
+[data-skin='github-dark'] ::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+  border: 0;
+}
+
+[data-skin='github-dark'] ::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 2px solid transparent;
+  border-radius: var(--scroll-radius);
+  background-clip: padding-box;
+}
+
+[data-skin='github-dark'] ::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* ---------- 自绘标题栏 ---------- */
+
+[data-skin='github-dark'] .titlebar {
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--titlebar-border);
+}
+
+[data-skin='github-dark'] .titlebar-title {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--titlebar-ink);
+  opacity: 0.9;
+}
+
+[data-skin='github-dark'] button.titlebar-btn:hover:not(:disabled) {
+  background-image: none;
+}
+
+/* ---------- 侧栏、品牌与导航（Primer SideNav） ---------- */
+
+[data-skin='github-dark'] .sidebar {
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+}
+
+[data-skin='github-dark'] .side-head .brand-word {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: normal;
+  color: var(--cream);
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+[data-skin='github-dark'] .brand {
+  padding: 0 8px 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+[data-skin='github-dark'] .brand-rule {
+  display: none;
+}
+
+[data-skin='github-dark'] .brand-meta {
+  font-family: var(--ghd-font-mono);
+  font-size: 11px;
+  letter-spacing: normal;
+  text-transform: lowercase;
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .sidebar-toggle {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 6px;
+}
+
+[data-skin='github-dark'] .sidebar-toggle:hover:not(:disabled) {
+  color: var(--cream);
+  background-color: var(--ghd-neutral-hover);
+  border-color: transparent;
+}
+
+[data-skin='github-dark'] .app.is-collapsed .brand-row {
+  gap: 0;
+}
+
+[data-skin='github-dark'] .app.is-collapsed .brand-word {
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+[data-skin='github-dark'] .nav-group-label {
+  padding: 8px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .nav {
+  gap: max(0px, calc(2px + var(--density-nav-gap-delta)));
+}
+
+[data-skin='github-dark'] .nav-item {
+  color: var(--cream);
+  border-color: transparent;
+  border-radius: var(--nav-radius);
+}
+
+[data-skin='github-dark'] .nav-item[data-tone='0'],
+[data-skin='github-dark'] .nav-item[data-tone='1'],
+[data-skin='github-dark'] .nav-item[data-tone='2'],
+[data-skin='github-dark'] .nav-item[data-tone='3'] {
+  --nav-tone: #f78166;
+}
+
+[data-skin='github-dark'] .nav-item::before {
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+}
+
+[data-skin='github-dark'] .nav-item:hover:not(:disabled):not(.active) {
+  color: var(--cream);
+  background-color: var(--ghd-nav-hover);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] .nav-item.active,
+[data-skin='github-dark'] .nav-item.active:hover:not(:disabled) {
+  color: #f0f6fc;
+  background-color: var(--nav-active-bg);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] .nav-item.active::before {
+  height: 18px;
+}
+
+[data-skin='github-dark'] .nav-label {
+  font-size: 13px;
+  letter-spacing: normal;
+}
+
+[data-skin='github-dark'] .nav-item.active .nav-label {
+  font-weight: 600;
+}
+
+[data-skin='github-dark'] .nav-item.active .nav-desc {
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .nav-tile,
+[data-skin='github-dark'] .nav-item.active .nav-tile {
+  color: var(--muted);
+  background: transparent;
+}
+
+[data-skin='github-dark'] .nav-item:hover .nav-tile,
+[data-skin='github-dark'] .nav-item.active:hover .nav-tile {
+  color: var(--cream);
+  transform: none;
+}
+
+[data-skin='github-dark'] .nav-item.is-dragging {
+  background-color: var(--nav-drag-bg);
+  border-color: var(--ghd-border-default);
+  box-shadow: var(--shadow);
+}
+
+[data-skin='github-dark'] .nav-empty {
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+/* 侧栏底部：设置入口、版本与旧版换肤入口 */
+[data-skin='github-dark'] .sidebar-foot {
+  font-size: 11px;
+  letter-spacing: normal;
+  color: var(--muted);
+  border-top: 1px solid var(--hairline);
+}
+
+[data-skin='github-dark'] .foot-version {
+  padding-left: 8px;
+  font-size: 11px;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .foot-settings {
+  font-size: 13px;
+  letter-spacing: normal;
+  color: var(--cream);
+}
+
+[data-skin='github-dark'] .foot-settings:hover:not(:disabled) {
+  color: var(--cream);
+  background-color: var(--ghd-nav-hover);
+  background-image: none;
+  border-color: transparent;
+}
+
+[data-skin='github-dark'] .foot-settings.active,
+[data-skin='github-dark'] .foot-settings.active:hover:not(:disabled) {
+  color: var(--cream);
+  background-color: var(--nav-active-bg);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: inset 3px 0 0 var(--nav-accent);
+}
+
+[data-skin='github-dark'] .foot-settings.active .foot-settings-text {
+  font-weight: 500;
+}
+
+[data-skin='github-dark'] .skin-switch.compact .skin-trigger,
+[data-skin='github-dark'] .skin-trigger {
+  color: var(--cream);
+  font-size: 12px;
+  letter-spacing: normal;
+  border-radius: var(--nav-radius);
+}
+
+[data-skin='github-dark'] .skin-switch.compact .skin-trigger:hover:not(:disabled),
+[data-skin='github-dark'] .skin-trigger:hover:not(:disabled) {
+  color: var(--cream);
+  background-color: var(--ghd-nav-hover);
+  background-image: none;
+  border-color: transparent;
+}
+
+[data-skin='github-dark'] .skin-trigger-caret {
+  color: var(--muted);
+}
+
+/* ---------- 页首、工具栏、状态栏与通用标记 ---------- */
+
+[data-skin='github-dark'] .plate-kicker {
+  padding: 2px 9px;
+  border-color: var(--tag-border);
+  background: var(--tag-bg);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted);
+  border-radius: 999px;
+}
+
+[data-skin='github-dark'] .plate-version {
+  padding: 2px 9px;
+  border-color: var(--tag-border);
+  background: var(--tag-bg);
+  font-size: 11px;
+  letter-spacing: normal;
+  color: var(--cream);
+  border-radius: 999px;
+}
+
+[data-skin='github-dark'] .plate-version::before {
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] .plate h1 {
+  letter-spacing: normal;
+  text-shadow: none;
+}
+
+[data-skin='github-dark'] .plate p {
+  font-size: 13px;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .plate-rule {
+  animation: none;
+}
+
+[data-skin='github-dark'] .page {
+  animation: fadeIn 0.16s ease both;
+}
+
+[data-skin='github-dark'] .status {
+  font-size: 12px;
+  letter-spacing: normal;
+  color: var(--muted);
+  background: var(--screen);
+  border-top: 1px solid var(--ghd-border-default);
+}
+
+[data-skin='github-dark'] .status .mono,
+[data-skin='github-dark'] .status > span:first-child {
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .status .dot-ok {
+  color: var(--green);
+}
+
+[data-skin='github-dark'] .status .dot-warn {
+  color: var(--amber);
+}
+
+[data-skin='github-dark'] .mono {
+  font-family: var(--ghd-font-mono);
+  font-size: 12px;
+}
+
+[data-skin='github-dark'] .tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: var(--pink-hot);
+}
+
+[data-skin='github-dark'] .tag--muted {
+  background: rgba(110, 118, 129, 0.16);
+  border-color: var(--tag-border);
+  color: #c9d1d9;
+}
+
+[data-skin='github-dark'] .banner,
+[data-skin='github-dark'] .banner.info {
+  border-left-width: 1px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+[data-skin='github-dark'] .empty {
+  font-size: 13px;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .empty-mark {
+  border-color: var(--ghd-gray-5);
+  border-radius: 50%;
+  box-shadow: none;
+  animation: none;
+}
+
+/* ---------- 按钮：Primer Button / ButtonPrimary / ButtonInvisible ---------- */
+
+[data-skin='github-dark'] button {
+  font-weight: 500;
+  letter-spacing: normal;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-plain),
+    border-color var(--motion-plain),
+    color var(--motion-plain),
+    box-shadow var(--motion-plain);
+}
+
+[data-skin='github-dark'] .list-pane-head button {
+  flex: none;
+}
+
+[data-skin='github-dark'] button:hover:not(:where(.ghost, .primary, .titlebar-btn, .nav-item, .skin-menu-item, .skin-trigger, .sidebar-toggle, [data-skin-exempt], .foot-settings, .settings-nav-item, .segmented-item, .skin-card, .switch)):not(:disabled) {
+  background-color: var(--ghd-btn-hover-bg);
+  border-color: var(--ghd-btn-hover-border);
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] button:hover:not(:where(.ghost, .primary, .titlebar-btn, .nav-item, .skin-menu-item, .skin-trigger, .sidebar-toggle, [data-skin-exempt], .foot-settings, .settings-nav-item, .segmented-item, .skin-card, .switch)):active:not(:disabled) {
+  background-color: var(--ghd-btn-active-bg);
+  border-color: var(--ghd-btn-active-border);
+}
+
+[data-skin='github-dark'] button:active:not(:disabled) {
+  transform: none;
+}
+
+[data-skin='github-dark'] button:disabled {
+  filter: none;
+}
+
+[data-skin='github-dark'] button.primary {
+  color: var(--primary-ink);
+  background-color: var(--primary-face);
+  background-image: none;
+  border-color: var(--primary-edge);
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] button.primary:hover:not(:disabled) {
+  color: #ffffff;
+  background-color: var(--ghd-btn-primary-hover-bg);
+  background-image: none;
+  border-color: rgba(240, 246, 252, 0.1);
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] button.primary:active:not(:disabled) {
+  background-color: var(--primary-face);
+  border-color: var(--primary-edge);
+}
+
+[data-skin='github-dark'] button.primary:disabled {
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.5);
+  background-color: rgba(35, 134, 54, 0.4);
+  border-color: rgba(240, 246, 252, 0.1);
+  filter: none;
+}
+
+[data-skin='github-dark'] button.ghost {
+  color: var(--cyan);
+  letter-spacing: normal;
+}
+
+[data-skin='github-dark'] button.ghost:hover:not(:disabled) {
+  color: #79c0ff;
+  background-color: var(--ghd-neutral-hover);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] button.ghost:active:not(:disabled) {
+  background-color: var(--ghd-neutral-press);
+}
+
+[data-skin='github-dark'] button.ghost.is-on {
+  color: var(--green);
+  background-color: rgba(46, 160, 67, 0.14);
+  border-color: rgba(63, 185, 80, 0.35);
+}
+
+[data-skin='github-dark'] button.small {
+  padding: 4px 10px;
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+/* ---------- 表单控件与原生下拉 ---------- */
+
+[data-skin='github-dark'] input,
+[data-skin='github-dark'] select,
+[data-skin='github-dark'] textarea {
+  padding: 6px 12px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--cream);
+  background-color: var(--field-bg);
+  border: 1px solid var(--ghd-border-default);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] input:hover:not(:disabled):not(:focus),
+[data-skin='github-dark'] select:hover:not(:disabled):not(:focus),
+[data-skin='github-dark'] textarea:hover:not(:disabled):not(:focus) {
+  border-color: var(--ghd-btn-hover-border);
+}
+
+[data-skin='github-dark'] input:focus,
+[data-skin='github-dark'] select:focus,
+[data-skin='github-dark'] textarea:focus {
+  border-color: var(--ghd-accent-fg);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+[data-skin='github-dark'] input:focus-visible,
+[data-skin='github-dark'] select:focus-visible,
+[data-skin='github-dark'] textarea:focus-visible {
+  outline: none;
+}
+
+[data-skin='github-dark'] input::placeholder,
+[data-skin='github-dark'] textarea::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+
+[data-skin='github-dark'] input:disabled,
+[data-skin='github-dark'] select:disabled,
+[data-skin='github-dark'] textarea:disabled {
+  opacity: 1;
+  color: var(--ghd-fg-subtlest);
+  background-color: rgba(110, 118, 129, 0.08);
+  border-color: var(--ghd-border-default);
+}
+
+[data-skin='github-dark'] textarea {
+  background-color: var(--field-bg-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+[data-skin='github-dark'] input[type='checkbox'] {
+  padding: 0;
+  accent-color: var(--pink);
+}
+
+[data-skin='github-dark'] select option {
+  background-color: var(--panel);
+  color: var(--cream);
+}
+
+[data-skin='github-dark'] .field label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .field:focus-within label {
+  color: var(--cyan);
+}
+
+/* ---------- 表格 ---------- */
+
+[data-skin='github-dark'] .table-wrap {
+  background: var(--panel);
+  border-color: var(--ghd-border-default);
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] th,
+[data-skin='github-dark'] th:nth-child(4),
+[data-skin='github-dark'] th:nth-child(5),
+[data-skin='github-dark'] th:nth-child(6) {
+  background: var(--head-bg);
+  border-bottom: 1px solid var(--ghd-border-default);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] th:hover {
+  background: var(--panel-2);
+  color: var(--cream);
+}
+
+[data-skin='github-dark'] td,
+[data-skin='github-dark'] td:first-child,
+[data-skin='github-dark'] td:nth-child(3),
+[data-skin='github-dark'] td:nth-child(4),
+[data-skin='github-dark'] td:nth-child(5),
+[data-skin='github-dark'] td:nth-child(6) {
+  font-size: 13px;
+  color: var(--cream);
+  text-shadow: none;
+  border-bottom: 1px solid var(--hairline);
+}
+
+[data-skin='github-dark'] tbody tr:nth-child(even) {
+  background: var(--row-alt);
+}
+
+[data-skin='github-dark'] tbody tr:hover,
+[data-skin='github-dark'] tbody tr:nth-child(even):hover {
+  background: var(--row-hover);
+}
+
+[data-skin='github-dark'] tbody tr.selected,
+[data-skin='github-dark'] tbody tr.selected:hover {
+  background: var(--nav-active-bg);
+}
+
+[data-skin='github-dark'] tbody tr.selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--nav-accent);
+}
+
+/* ---------- 预览、双栏列表与编辑器 ---------- */
+
+[data-skin='github-dark'] .preview {
+  background: var(--preview-surface);
+  border-color: var(--ghd-border-default);
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] .preview-head {
+  border-bottom: 1px solid var(--hairline);
+}
+
+[data-skin='github-dark'] .preview-head::before {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .preview-head .mono {
+  color: var(--cyan);
+}
+
+[data-skin='github-dark'] .preview-row {
+  font-size: 13px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+[data-skin='github-dark'] .preview-row:hover {
+  background: var(--row-hover);
+}
+
+[data-skin='github-dark'] .preview-row > span:nth-child(2) {
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .list-pane,
+[data-skin='github-dark'] .editor {
+  border-color: var(--ghd-border-default);
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] .editor {
+  background: var(--panel);
+}
+
+[data-skin='github-dark'] .list-pane-head {
+  background: var(--head-bg);
+  border-bottom: 1px solid var(--ghd-border-default);
+}
+
+[data-skin='github-dark'] .list-item {
+  border-bottom: 1px solid var(--hairline);
+}
+
+[data-skin='github-dark'] .list-item-title {
+  font-size: 13px;
+  letter-spacing: normal;
+}
+
+[data-skin='github-dark'] .list-item:hover {
+  background: var(--row-hover);
+}
+
+[data-skin='github-dark'] .list-item.active,
+[data-skin='github-dark'] .list-item.active:hover {
+  background: var(--nav-active-bg);
+  box-shadow: var(--list-active-bar);
+}
+
+[data-skin='github-dark'] .list-item.active .list-item-title {
+  color: var(--pink-hot);
+  font-weight: 500;
+}
+
+[data-skin='github-dark'] .list-item-sub {
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+/* ---------- 浮层：右键菜单、模态、换肤菜单 ---------- */
+
+[data-skin='github-dark'] .context-menu,
+[data-skin='github-dark'] .skin-menu {
+  background: #161b22;
+  border: 1px solid var(--ghd-border-default);
+  border-radius: 12px;
+  box-shadow: var(--overlay-shadow);
+}
+
+[data-skin='github-dark'] .context-menu {
+  padding: 4px;
+}
+
+[data-skin='github-dark'] .context-menu button {
+  border-radius: 6px;
+  color: var(--cream);
+  font-weight: 400;
+}
+
+[data-skin='github-dark'] .context-menu button:hover:not(:disabled) {
+  background-color: var(--ghd-btn-hover-bg);
+  border-color: transparent;
+  color: var(--cream);
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] .modal {
+  background: #161b22;
+  border: 1px solid var(--ghd-border-default);
+  border-radius: 12px;
+  box-shadow: var(--overlay-shadow);
+}
+
+[data-skin='github-dark'] .modal-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--cream);
+  border-bottom: 1px solid var(--ghd-border-default);
+}
+
+[data-skin='github-dark'] .skin-menu-item {
+  border-radius: 6px;
+}
+
+[data-skin='github-dark'] .skin-menu-item:hover:not(:disabled) {
+  background-color: var(--ghd-btn-hover-bg);
+  background-image: none;
+  border-color: transparent;
+}
+
+[data-skin='github-dark'] .skin-menu-item.active,
+[data-skin='github-dark'] .skin-menu-item.active:hover:not(:disabled) {
+  background-color: var(--nav-active-bg);
+  background-image: none;
+  border-color: transparent;
+}
+
+[data-skin='github-dark'] .skin-menu-name {
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+[data-skin='github-dark'] .skin-menu-hint {
+  font-size: 11px;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+
+[data-skin='github-dark'] .skin-swatch {
+  border-color: var(--ghd-border-default);
+  border-radius: 6px;
+}
+
+/* ---------- 设置页框架与控件 ---------- */
+
+[data-skin='github-dark'] .settings {
+  --switch-radius: 999px;
+}
+
+[data-skin='github-dark'] .settings .settings-nav {
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--ghd-border-default);
+}
+
+[data-skin='github-dark'] .settings .settings-nav-item {
+  color: var(--cream);
+  font-size: 13px;
+}
+
+[data-skin='github-dark'] .settings .settings-nav-item::before {
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+}
+
+[data-skin='github-dark'] .settings .settings-nav-item:hover:not(:disabled):not(.active) {
+  color: var(--cream);
+  background-color: var(--ghd-nav-hover);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] .settings .settings-nav-item.active,
+[data-skin='github-dark'] .settings .settings-nav-item.active:hover:not(:disabled) {
+  color: #f0f6fc;
+  background-color: var(--nav-active-bg);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin='github-dark'] .settings .settings-nav-item.active > span {
+  font-weight: 600;
+}
+
+[data-skin='github-dark'] .settings .settings-section-head h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+[data-skin='github-dark'] .settings .settings-section-head p {
+  font-size: 13px;
+}
+
+[data-skin='github-dark'] .settings .set-group {
+  background: var(--panel);
+  border: 1px solid var(--ghd-border-default);
+  border-radius: var(--radius-lg);
+}
+
+[data-skin='github-dark'] .settings .set-divider {
+  height: 1px;
+  background: var(--hairline);
+}
+
+[data-skin='github-dark'] .settings .set-tool-icon {
+  color: var(--cyan);
+  border-radius: var(--radius);
+}
+
+[data-skin='github-dark'] .settings .set-path,
+[data-skin='github-dark'] .settings .set-license-text {
+  font-family: var(--ghd-font-mono);
+}
+
+[data-skin='github-dark'] .settings .set-license-text {
+  background: var(--field-bg);
+  border-color: var(--ghd-border-default);
+}
+
+/* 开关：Primer Switch 关为深灰轨道 + 亮灰滑块，开为强调蓝轨道 + 白色滑块 */
+[data-skin='github-dark'] .settings .switch-track {
+  background: var(--ghd-gray-7);
+  border: 1px solid var(--ghd-border-default);
+}
+
+[data-skin='github-dark'] .settings .switch-thumb {
+  background: var(--ghd-fg-muted);
+}
+
+[data-skin='github-dark'] .settings .switch:hover:not(.is-disabled) .switch-track {
+  border-color: var(--ghd-btn-hover-border);
+}
+
+[data-skin='github-dark'] .settings .switch-input:checked + .switch-track {
+  background: var(--ghd-accent-emphasis);
+  border-color: var(--ghd-accent-emphasis);
+}
+
+[data-skin='github-dark'] .settings .switch-input:checked + .switch-track .switch-thumb {
+  background: #ffffff;
+}
+
+[data-skin='github-dark'] .settings .switch-input:focus-visible + .switch-track {
+  outline: 2px solid var(--ghd-accent-fg);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* 分段选择器：Primer SegmentedControl */
+[data-skin='github-dark'] .settings .segmented {
+  height: 30px;
+  padding: 2px;
+  background: var(--ghd-canvas);
+  border: 1px solid var(--ghd-border-default);
+  border-radius: var(--radius);
+}
+
+[data-skin='github-dark'] .settings .segmented-item {
+  height: 24px;
+  padding: 0 10px;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+[data-skin='github-dark'] .settings .segmented-item:hover:not(:disabled):not(.active) {
+  color: var(--cream);
+  background-color: var(--ghd-nav-hover);
+  background-image: none;
+  border-color: transparent;
+}
+
+[data-skin='github-dark'] .settings .segmented-item.active,
+[data-skin='github-dark'] .settings .segmented-item.active:hover:not(:disabled) {
+  color: #f0f6fc;
+  background-color: var(--ghd-gray-7);
+  background-image: none;
+  border-color: var(--ghd-fg-subtlest);
+  box-shadow: none;
+  font-weight: 500;
+}
+
+/* 皮肤卡片 */
+[data-skin='github-dark'] .settings .skin-card-thumb {
+  border-color: var(--ghd-border-default);
+  border-radius: var(--radius);
+}
+
+[data-skin='github-dark'] .settings .skin-card:hover:not(:disabled):not(.active) {
+  background-image: none;
+}
+
+[data-skin='github-dark'] .settings .skin-card:hover:not(:disabled):not(.active) .skin-card-thumb {
+  border-color: var(--ghd-fg-muted);
+}
+
+[data-skin='github-dark'] .settings .skin-card.active .skin-card-thumb {
+  border-color: var(--ghd-accent-fg);
+  box-shadow: 0 0 0 2px rgba(56, 139, 253, 0.3);
+}
+
+[data-skin='github-dark'] .settings .skin-card.active .skin-card-name,
+[data-skin='github-dark'] .settings .skin-card.active .skin-card-check {
+  color: var(--ghd-accent-fg);
+}

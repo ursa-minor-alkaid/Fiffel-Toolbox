@@ -461,6 +461,57 @@ html[data-skin='paper'] {
   letter-spacing: 0.32em;
 }
 
+/* ---------- 插件视图：提示面板与表单 ---------- */
+
+/* 提示面板走纸本卡片：暖纸底、墨线发丝边、左侧 2px 书签线，不用框架的冷灰蓝底与 4px 粗色条 */
+[data-skin='paper'] .banner {
+  padding: 12px 14px;
+  border: 1px solid var(--paper-line-strong);
+  border-left: 2px solid var(--warn-ink);
+  border-radius: 0;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+[data-skin='paper'] .banner.info {
+  border-left-color: var(--cyan);
+  background: var(--paper-lift);
+  color: var(--paper-ink-2);
+}
+
+/* 表单标签用中宋与淡墨，聚焦时转朱砂，与输入框聚焦描边一致 */
+[data-skin='paper'] .field label {
+  color: var(--paper-ink-3);
+  font-family: var(--font-heading);
+}
+
+[data-skin='paper'] .field:focus-within label {
+  color: var(--pink-hot);
+}
+
+/* 面板内输入框：纸白底配重墨线，悬停加深，聚焦朱砂 */
+[data-skin='paper'] .banner input:not([type='checkbox']),
+[data-skin='paper'] .banner select,
+[data-skin='paper'] .banner textarea {
+  border-color: var(--paper-line-strong);
+  background: var(--paper-lift);
+}
+
+[data-skin='paper'] .banner input:not([type='checkbox']):hover,
+[data-skin='paper'] .banner select:hover,
+[data-skin='paper'] .banner textarea:hover {
+  border-color: var(--paper-line-edge);
+}
+
+[data-skin='paper'] .banner input:not([type='checkbox']):focus,
+[data-skin='paper'] .banner select:focus,
+[data-skin='paper'] .banner textarea:focus {
+  border-color: var(--pink);
+  box-shadow: none;
+}
+
 /* ---- 外壳与设置页适配 ---- */
 
 /* 纸本下开关、分段、皮肤色块一律方角；设置页内不带任何毛玻璃 */

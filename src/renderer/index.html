@@ -24,7 +24,7 @@
     <!-- skin-boot:start -->
     <script>
       try {
-        var known = ["cosmos","frost","paper","pasture","plain","terminal","whirl"]
+        var known = ["cosmos","cyanotype","github-dark","liquid-glass","paper","pasture","plain","terminal"]
         var stored = localStorage.getItem('fiffel:skin') || localStorage.getItem('toolbox:skin')
         if (known.indexOf(stored) < 0) {
           var legacy = localStorage.getItem('toolbox:theme')
@@ -47,9 +47,17 @@
       html[data-skin='cosmos'] body {
         background: #06070c;
       }
-      html[data-skin='frost'],
-      html[data-skin='frost'] body {
-        background: #d8e8f6;
+      html[data-skin='cyanotype'],
+      html[data-skin='cyanotype'] body {
+        background: #1b314b;
+      }
+      html[data-skin='github-dark'],
+      html[data-skin='github-dark'] body {
+        background: #0d1117;
+      }
+      html[data-skin='liquid-glass'],
+      html[data-skin='liquid-glass'] body {
+        background: #ffffff;
       }
       html[data-skin='paper'],
       html[data-skin='paper'] body {
@@ -66,10 +74,6 @@
       html[data-skin='terminal'],
       html[data-skin='terminal'] body {
         background: #030805;
-      }
-      html[data-skin='whirl'],
-      html[data-skin='whirl'] body {
-        background: #f1f1ee;
       }
     </style>
     <!-- skin-boot:end -->

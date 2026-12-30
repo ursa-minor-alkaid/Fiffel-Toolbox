@@ -1016,9 +1016,56 @@
   background: rgba(236, 228, 210, 0.04);
 }
 
+/* 提示面板：仪器面板式暗底配左侧刻度条，与表格、预览同一套发丝描边 */
 [data-skin='cosmos'] .banner {
-  border-left-width: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--warn-border);
+  border-left: 3px solid var(--warn-ink);
   border-radius: 1px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: 11.5px;
+  line-height: 1.75;
+  box-shadow: inset 0 1px 0 rgba(236, 228, 210, 0.1);
+}
+
+[data-skin='cosmos'] .banner.info {
+  border-color: var(--info-border);
+  border-left-color: var(--info-ink);
+  background: linear-gradient(180deg, rgba(15, 18, 29, 0.88), rgba(9, 11, 18, 0.9));
+  color: var(--info-ink);
+}
+
+/* 表单标签：仪器刻度式字距，聚焦转玫尘色 */
+[data-skin='cosmos'] .field label {
+  color: var(--cyan-dim);
+}
+
+[data-skin='cosmos'] .field:focus-within label {
+  color: var(--cyan);
+}
+
+/* 面板内输入框：加深凹槽与描边，聚焦加内发光 */
+[data-skin='cosmos'] .banner input:not([type='checkbox']),
+[data-skin='cosmos'] .banner select,
+[data-skin='cosmos'] .banner textarea {
+  background: rgba(0, 0, 0, 0.34);
+  border-color: rgba(236, 228, 210, 0.16);
+}
+
+[data-skin='cosmos'] .banner input:not([type='checkbox']):hover,
+[data-skin='cosmos'] .banner select:hover,
+[data-skin='cosmos'] .banner textarea:hover {
+  border-color: rgba(236, 228, 210, 0.28);
+}
+
+[data-skin='cosmos'] .banner input:not([type='checkbox']):focus,
+[data-skin='cosmos'] .banner select:focus,
+[data-skin='cosmos'] .banner textarea:focus {
+  border-color: rgba(230, 160, 155, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(230, 160, 155, 0.14),
+    inset 0 0 24px rgba(0, 0, 0, 0.28);
 }
 
 /* ---------- 浮层 ---------- */

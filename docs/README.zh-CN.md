@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.2" src="https://img.shields.io/badge/version-0.3.2-3fb950">
+  <img alt="version 0.3.3" src="https://img.shields.io/badge/version-0.3.3-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
-  <img alt="7 skins" src="https://img.shields.io/badge/skins-7-f59e0b">
+  <img alt="8 skins" src="https://img.shields.io/badge/skins-8-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center"><a href="../README.md">English</a> | 简体中文 | <a href="README.fr.md">Français</a></p>
 
-本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、冰霜、纸本、旋白、牧场七套皮肤插件；全部数据保存在本机，不依赖云服务。
+本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场八套皮肤插件；全部数据保存在本机，不依赖云服务。
 
-<p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与七套皮肤" width="960"></p>
+<p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与八套皮肤" width="960"></p>
 
 项目主旨与维护说明：[项目思想](项目思想.md) · [开发指南](开发指南.md) · [皮肤插件开发指南](皮肤插件开发指南.md) · [接口配置](接口配置.md) · [决策记录](决策记录.md) · [更新日志](CHANGELOG.md) · [路线图](ROADMAP.md)
 
@@ -37,9 +37,10 @@
 | 素白（默认） | `plain` | 中性灰、细线分隔、系统字体 |
 | 终端绿 | `terminal` | CRT 终端、磷光单色、无阴影 |
 | 深空 | `cosmos` | 复古未来、宇宙朋克、轨道索引 |
-| 冰霜 | `frost` | 钴蓝冷光、细线网格、角标准星 |
+| GitHub 深色 | `github-dark` | Primer 令牌、深色画布、蓝色强调与绿色主按钮 |
+| 蓝晒信使 | `cyanotype` | 低饱和群青与 Oswald 窄体字、柔和普鲁士蓝晒与植物感光剪影 |
 | 纸本 | `paper` | 印刷读物、衬线字、墨线分隔、全平纸面 |
-| 旋白 | `whirl` | 灰白实验、字符动效、毛玻璃 |
+| 澄璃 | `liquid-glass` | 白底粉紫动态柔雾、低饱和灰紫、半透明毛玻璃面板 |
 | 牧场 | `pasture` | 像素牧场、草甸青、暮色粉、插画背景 |
 
 皮肤同样是插件，`plugin.json` 中 `kind` 为 `skin`。每个皮肤位于 `plugins/<id>/`，包含带 `windowBg` 与 `swatch` 预览字段的清单以及定义完整主题变量契约的 `style.css`。增删皮肤目录并重新构建即可更新皮肤列表与首屏底色。
@@ -75,12 +76,13 @@ Fiffel/
 │   ├── prompt-vault/         # 提示词
 │   ├── webapp/               # HTML Hub
 │   ├── cosmos/               # 皮肤插件
-│   ├── frost/                # 皮肤插件
+│   ├── cyanotype/            # 皮肤插件
+│   ├── github-dark/          # 皮肤插件
+│   ├── liquid-glass/         # 皮肤插件
 │   ├── paper/                # 皮肤插件
 │   ├── pasture/              # 皮肤插件
 │   ├── plain/                # 默认皮肤插件
-│   ├── terminal/             # 皮肤插件
-│   └── whirl/                # 皮肤插件
+│   └── terminal/             # 皮肤插件
 ├── scripts/
 │   ├── build-plugins.mjs     # 逐插件构建到 out/plugins
 │   ├── build-sdk-modules.mjs # 共享 React 与 SDK 模块构建到 out/sdk
@@ -93,7 +95,6 @@ Fiffel/
 │   ├── main/                 # 主进程、插件宿主、子进程与协议、应用设置、密钥与存储
 │   ├── preload/              # contextBridge 暴露 window.fiffel
 │   ├── renderer/             # 外壳、皮肤、设置页
-│   │   ├── src/skins/        # 旋白字符动效组件
 │   │   └── src/settings/     # 页面式设置
 │   ├── sdk/                  # @fiffel/sdk/main|renderer|theme|paths
 │   ├── shared/               # 共享类型与插件 RPC 契约

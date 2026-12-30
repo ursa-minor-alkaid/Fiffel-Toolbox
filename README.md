@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.2" src="https://img.shields.io/badge/version-0.3.2-3fb950">
+  <img alt="version 0.3.3" src="https://img.shields.io/badge/version-0.3.3-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
-  <img alt="7 skins" src="https://img.shields.io/badge/skins-7-f59e0b">
+  <img alt="8 skins" src="https://img.shields.io/badge/skins-8-f59e0b">
   <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center">English | <a href="docs/README.zh-CN.md">简体中文</a> | <a href="docs/README.fr.md">Français</a></p>
 
-A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Inbox Manager, HTML Hub) and seven skin plugins (Plain, Terminal Green, Deep Space, Frost, Paper, Whirl White, Pasture). All data stays on the local machine with no cloud service involved.
+A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Inbox Manager, HTML Hub) and eight skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture). All data stays on the local machine with no cloud service involved.
 
-<p align="center"><img src="docs/assets/fiffel-overview-en.svg" alt="Fiffel at a Glance: Shell, Five Plugins and Seven Skins" width="960"></p>
+<p align="center"><img src="docs/assets/fiffel-overview-en.svg" alt="Fiffel at a Glance: Shell, Five Plugins and Eight Skins" width="960"></p>
 
 Project rationale and maintenance notes (Chinese): [项目思想](docs/项目思想.md) · [开发指南](docs/开发指南.md) · [皮肤插件开发指南](docs/皮肤插件开发指南.md) · [接口配置](docs/接口配置.md) · [决策记录](docs/决策记录.md) · [CHANGELOG](docs/CHANGELOG.md) · [ROADMAP](docs/ROADMAP.md)
 
@@ -37,9 +37,10 @@ Each tool plugin is a self-contained directory with `plugin.json` (the single so
 | Plain (default) | `plain` | Neutral gray, hairline dividers, system fonts |
 | Terminal Green | `terminal` | CRT terminal, phosphor monochrome, no shadows |
 | Deep Space | `cosmos` | Retro-futurism, cosmic punk, orbital index |
-| Frost | `frost` | Cobalt cold light, hairline grid, corner stars |
+| GitHub Dark | `github-dark` | Primer tokens, dark canvas, blue accent and green primary buttons |
+| Cyanotype Hermes | `cyanotype` | Muted Hermes blue and Oswald type, Prussian-blue botanical cyanotypes and organic photogram silhouettes |
 | Paper | `paper` | Print reading, serif type, ink-rule dividers, flat paper |
-| Whirl White | `whirl` | Gray-white experiment, character motion, frosted glass |
+| Liquid Glass | `liquid-glass` | White-lilac animated mist, muted mauve accents, frosted translucent panels |
 | Pasture | `pasture` | Pixel pasture, meadow teal, dusk pink, illustrated backdrop |
 
 Skins are plugins with `kind: "skin"`. Each sits in `plugins/<id>/` with a `plugin.json` (including `windowBg` and `swatch` preview fields) and a `style.css` that defines the full theme variable contract. Adding or removing a skin directory and running the build updates the skin list and the first-paint background.
@@ -75,12 +76,13 @@ Fiffel/
 │   ├── prompt-vault/         # Prompts
 │   ├── webapp/               # HTML Hub
 │   ├── cosmos/               # skin plugin
-│   ├── frost/                # skin plugin
+│   ├── cyanotype/            # skin plugin
+│   ├── github-dark/          # skin plugin
+│   ├── liquid-glass/         # skin plugin
 │   ├── paper/                # skin plugin
 │   ├── pasture/              # skin plugin
 │   ├── plain/                # default skin plugin
-│   ├── terminal/             # skin plugin
-│   └── whirl/                # skin plugin
+│   └── terminal/             # skin plugin
 ├── scripts/
 │   ├── build-plugins.mjs     # per-plugin build into out/plugins
 │   ├── build-sdk-modules.mjs # shared React and SDK modules into out/sdk
@@ -93,7 +95,6 @@ Fiffel/
 │   ├── main/                 # main process, plugin host, process and protocol, settings, secrets, store
 │   ├── preload/              # contextBridge exposing window.fiffel
 │   ├── renderer/             # shell, skins, settings
-│   │   ├── src/skins/        # Whirl motion components
 │   │   └── src/settings/     # page-based settings
 │   ├── sdk/                  # @fiffel/sdk/main|renderer|theme|paths
 │   ├── shared/               # shared types and plugin RPC contract

@@ -1,0 +1,10 @@
+{
+  "id": "cyanotype",
+  "name": "蓝晒信使",
+  "description": "Hermes 群青 · 蓝晒图鉴",
+  "kind": "skin",
+  "entry": { "style": "style.css" },
+  "permissions": [],
+  "windowBg": "#1b314b",
+  "swatch": ["#1b314b", "#567da6", "#2b5a88"]
+}
