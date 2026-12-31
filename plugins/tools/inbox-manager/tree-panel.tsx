@@ -183,7 +183,6 @@ function TreeNodeRow({
             ? 'inbox-manager-tree-row inbox-manager-tree-row-excluded'
             : 'inbox-manager-tree-row'
         }
-        style={{ paddingLeft: node.depth * 14 + 6 }}
         title={node.path}
       >
         {canExpand ? (
@@ -194,7 +193,30 @@ function TreeNodeRow({
             disabled={node.loading}
             aria-label={node.expanded ? '折叠' : '展开'}
           >
-            {node.loading ? '…' : node.expanded ? '▾' : '▸'}
+            {node.loading ? (
+              '…'
+            ) : (
+              <svg
+                className={
+                  node.expanded
+                    ? 'inbox-manager-tree-chevron-icon inbox-manager-tree-chevron-open'
+                    : 'inbox-manager-tree-chevron-icon'
+                }
+                viewBox="0 0 16 16"
+                width="16"
+                height="16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6 3.5 10.5 8 6 12.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
           </button>
         ) : (
           <span className="inbox-manager-tree-chevron inbox-manager-tree-chevron-placeholder" />
@@ -395,6 +417,25 @@ export function WorkspaceTreePanel(): JSX.Element {
     })
   }, [])
 
+  const toggleDrive = useCallback(
+    (root: string): void => {
+      const paths = Object.values(nodes)
+        .filter((node) => node.path.startsWith(root))
+        .map((node) => node.path)
+      setChecked((prev) => {
+        const allChecked = paths.length > 0 && paths.every((path) => prev[path])
+        const next: Record<string, true> = { ...prev }
+        if (allChecked) {
+          for (const path of paths) delete next[path]
+        } else {
+          for (const path of paths) next[path] = true
+        }
+        return next
+      })
+    },
+    [nodes]
+  )
+
   const applyOverride = useCallback(
     async (node: TreeNodeState, mode: TreeOverrideMode): Promise<void> => {
       try {
@@ -524,9 +565,26 @@ export function WorkspaceTreePanel(): JSX.Element {
               const topNodes = Object.values(nodes).filter(
                 (node) => node.depth === 0 && node.path.startsWith(drive.root)
               )
+              const driveNodes = Object.values(nodes).filter((node) =>
+                node.path.startsWith(drive.root)
+              )
+              const allChecked =
+                driveNodes.length > 0 && driveNodes.every((node) => Boolean(checked[node.path]))
+              const someChecked = driveNodes.some((node) => Boolean(checked[node.path]))
               return (
                 <div className="inbox-manager-tree-drive" key={drive.root}>
                   <div className="inbox-manager-tree-drive-head">
+                    <input
+                      type="checkbox"
+                      className="inbox-manager-tree-drive-check"
+                      checked={allChecked}
+                      style={{ width: 'auto' }}
+                      ref={(el) => {
+                        if (el) el.indeterminate = someChecked && !allChecked
+                      }}
+                      onChange={() => toggleDrive(drive.root)}
+                      aria-label={`全选 ${drive.root}`}
+                    />
                     <span className="mono">{drive.root}</span>
                     <span className="dim">{topNodes.length} 个目录</span>
                   </div>
@@ -548,7 +606,7 @@ export function WorkspaceTreePanel(): JSX.Element {
         )}
       </div>
 
-      <div className="banner info" style={{ marginTop: 10 }}>
+      <div className="inbox-manager-exportbar">
         <div className="row" style={{ gap: 8 }}>
           <span className="dim">导出目录</span>
           <input
