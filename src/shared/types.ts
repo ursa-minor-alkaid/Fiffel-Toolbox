@@ -209,6 +209,9 @@ export interface PluginMainModule {
 /** 点关闭按钮时的行为：收进托盘或直接退出 */
 export type CloseAction = 'tray' | 'quit'
 
+/** 自动更新使用的网络模式：跟随系统代理、手动代理或直连 */
+export type UpdateProxyMode = 'system' | 'manual' | 'direct'
+
 /** 应用级设置，由主进程持久化：关闭窗口等行为要在渲染层参与之前就生效 */
 export interface AppSettings {
   closeAction: CloseAction
@@ -216,6 +219,10 @@ export interface AppSettings {
   disabledPlugins: string[]
   /** 界面语言，默认 zh-CN；托盘与原生对话框在渲染层参与前就要用到 */
   locale: Locale
+  /** 更新下载使用的代理模式，默认跟随系统代理 */
+  updateProxyMode: UpdateProxyMode
+  /** 手动代理地址，例如 http://127.0.0.1:7890；仅 manual 模式使用 */
+  updateProxyUrl: string
 }
 
 export interface LoginItemState {

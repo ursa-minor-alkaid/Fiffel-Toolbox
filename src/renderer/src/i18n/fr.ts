@@ -223,6 +223,20 @@ const fr: Record<MessageKey, string> = {
   'settings.about.envLine':
     'Electron {electron} · Chromium {chrome} · Node {node} · Plateforme {platform}',
   'settings.about.license': 'Licence',
+  'settings.about.licenseExpand': 'Développer',
+  'settings.about.licenseCollapse': 'Réduire',
+  'settings.about.proxy.title': 'Proxy de mise à jour',
+  'settings.about.proxy.desc':
+    'Proxy réseau utilisé pour vérifier les mises à jour et télécharger les nouvelles versions',
+  'settings.about.proxy.system': 'Suivre le proxy système',
+  'settings.about.proxy.manual': 'Proxy manuel',
+  'settings.about.proxy.direct': 'Connexion directe',
+  'settings.about.proxy.urlTitle': 'Adresse du proxy',
+  'settings.about.proxy.urlDesc':
+    'Prend en charge http, https, socks4 et socks5 ; la modification est enregistrée à la perte de focus ou avec Entrée',
+  'settings.about.proxy.urlPlaceholder': 'http://127.0.0.1:7890',
+  'settings.about.proxy.error':
+    'Échec de la lecture ou de l’enregistrement du proxy de mise à jour : {error}',
   'settings.about.restrictions': 'Restrictions d’utilisation',
   'settings.about.restrictionsText':
     'Tous les modèles liés à Claude et Anthropic ont interdiction de traiter automatiquement ce logiciel.',

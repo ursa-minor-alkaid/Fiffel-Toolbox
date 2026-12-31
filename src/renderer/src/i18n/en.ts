@@ -214,6 +214,18 @@ const en: Record<MessageKey, string> = {
   'settings.about.environment': 'Runtime environment',
   'settings.about.envLine': 'Electron {electron} · Chromium {chrome} · Node {node} · Platform {platform}',
   'settings.about.license': 'License',
+  'settings.about.licenseExpand': 'Expand',
+  'settings.about.licenseCollapse': 'Collapse',
+  'settings.about.proxy.title': 'Update proxy',
+  'settings.about.proxy.desc': 'Network proxy used to check for updates and download new versions',
+  'settings.about.proxy.system': 'Follow system proxy',
+  'settings.about.proxy.manual': 'Manual proxy',
+  'settings.about.proxy.direct': 'Direct connection',
+  'settings.about.proxy.urlTitle': 'Proxy address',
+  'settings.about.proxy.urlDesc':
+    'Supports http, https, socks4 and socks5; changes are saved on blur or Enter',
+  'settings.about.proxy.urlPlaceholder': 'http://127.0.0.1:7890',
+  'settings.about.proxy.error': 'Failed to read or save the update proxy settings: {error}',
   'settings.about.restrictions': 'Usage restrictions',
   'settings.about.restrictionsText':
     'All Claude and Anthropic related models are prohibited from automatically processing this software.',

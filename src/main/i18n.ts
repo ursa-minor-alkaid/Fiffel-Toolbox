@@ -19,6 +19,7 @@ const zhCN = {
   'update.unknownError': '更新过程中发生未知错误',
   'update.unsupportedPlatform': '当前平台暂不支持自动更新',
   'update.serviceUnavailable': '更新服务不可用',
+  'update.proxyUrlEmpty': '已选择手动代理，但未填写代理地址',
   'fs.labelRelative': '插件 {id} 的相对路径',
   'fs.labelAbsolute': '插件 {id} 的绝对路径',
   'fs.labelLegacy': '插件 {id} 的 legacy 路径',
@@ -32,6 +33,9 @@ const zhCN = {
   'error.invalidCloseAction': '关闭行为只能是 tray 或 quit',
   'error.invalidDisabledPlugins': 'disabledPlugins 必须是插件 id 字符串数组',
   'error.invalidLocale': '界面语言只能是 zh-CN、zh-TW、en 或 fr',
+  'error.invalidUpdateProxyMode': '更新代理模式只能是 system、manual 或 direct',
+  'error.invalidUpdateProxyUrl':
+    '代理地址必须以 http://、https://、socks4:// 或 socks5:// 开头',
   'error.noCleanBuildRoot': '未找到可用于构建的无 # 字符盘符路径',
   'error.buildExitCode': '构建进程退出码 {code}',
   'error.noArgsAllowed': '{channel} 不接受参数',
@@ -144,6 +148,7 @@ const zhTW: Record<MessageKey, string> = {
   'update.unknownError': '更新過程中發生未知錯誤',
   'update.unsupportedPlatform': '目前平台暫不支援自動更新',
   'update.serviceUnavailable': '更新服務無法使用',
+  'update.proxyUrlEmpty': '已選擇手動代理，但未填寫代理位址',
   'fs.labelRelative': '外掛 {id} 的相對路徑',
   'fs.labelAbsolute': '外掛 {id} 的絕對路徑',
   'fs.labelLegacy': '外掛 {id} 的 legacy 路徑',
@@ -157,6 +162,9 @@ const zhTW: Record<MessageKey, string> = {
   'error.invalidCloseAction': '關閉行為只能是 tray 或 quit',
   'error.invalidDisabledPlugins': 'disabledPlugins 必須是外掛 id 字串陣列',
   'error.invalidLocale': '介面語言只能是 zh-CN、zh-TW、en 或 fr',
+  'error.invalidUpdateProxyMode': '更新代理模式只能是 system、manual 或 direct',
+  'error.invalidUpdateProxyUrl':
+    '代理位址必須以 http://、https://、socks4:// 或 socks5:// 開頭',
   'error.noCleanBuildRoot': '找不到可用於建置且不含 # 字元的磁碟機路徑',
   'error.buildExitCode': '建置程序退出碼 {code}',
   'error.noArgsAllowed': '{channel} 不接受參數',
@@ -263,6 +271,7 @@ const en: Record<MessageKey, string> = {
   'update.unknownError': 'An unknown error occurred during the update',
   'update.unsupportedPlatform': 'Automatic updates are not supported on this platform yet',
   'update.serviceUnavailable': 'Update service is unavailable',
+  'update.proxyUrlEmpty': 'Manual proxy is selected but no proxy address is set',
   'fs.labelRelative': 'relative path of plugin {id}',
   'fs.labelAbsolute': 'absolute path of plugin {id}',
   'fs.labelLegacy': 'legacy path of plugin {id}',
@@ -277,6 +286,9 @@ const en: Record<MessageKey, string> = {
   'error.invalidCloseAction': 'Close action must be tray or quit',
   'error.invalidDisabledPlugins': 'disabledPlugins must be an array of plugin id strings',
   'error.invalidLocale': 'Locale must be zh-CN, zh-TW, en, or fr',
+  'error.invalidUpdateProxyMode': 'Update proxy mode must be system, manual, or direct',
+  'error.invalidUpdateProxyUrl':
+    'Proxy address must start with http://, https://, socks4://, or socks5://',
   'error.noCleanBuildRoot': 'No drive path without # characters was found for building',
   'error.buildExitCode': 'Build process exited with code {code}',
   'error.noArgsAllowed': '{channel} does not accept arguments',
@@ -396,6 +408,7 @@ const fr: Record<MessageKey, string> = {
   'update.unsupportedPlatform':
     'Les mises à jour automatiques ne sont pas encore prises en charge sur cette plateforme',
   'update.serviceUnavailable': 'Le service de mise à jour est indisponible',
+  'update.proxyUrlEmpty': 'Le proxy manuel est sélectionné mais aucune adresse n’est renseignée',
   'fs.labelRelative': 'chemin relatif du plugin {id}',
   'fs.labelAbsolute': 'chemin absolu du plugin {id}',
   'fs.labelLegacy': 'chemin legacy du plugin {id}',
@@ -412,6 +425,9 @@ const fr: Record<MessageKey, string> = {
   'error.invalidDisabledPlugins':
     'disabledPlugins doit être un tableau de chaînes d’identifiants de plugins',
   'error.invalidLocale': 'La langue de l’interface doit être zh-CN, zh-TW, en ou fr',
+  'error.invalidUpdateProxyMode': 'Le mode de proxy doit être system, manual ou direct',
+  'error.invalidUpdateProxyUrl':
+    'L’adresse du proxy doit commencer par http://, https://, socks4:// ou socks5://',
   'error.noCleanBuildRoot':
     'Aucun chemin de lecteur sans caractères spéciaux n’a été trouvé pour la compilation',
   'error.buildExitCode': 'Le processus de compilation s’est terminé avec le code {code}',

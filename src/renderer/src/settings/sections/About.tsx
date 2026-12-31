@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { AppInfo, UpdateState } from '../../../../shared/types'
+import { ChevronDown } from 'lucide-react'
+import type { AppInfo, UpdateProxyMode, UpdateState } from '../../../../shared/types'
 import { useI18n, type Translate } from '../../i18n'
 import { formatError } from '../controls'
 
@@ -79,6 +80,13 @@ export default function About(): JSX.Element {
   const [checkPending, setCheckPending] = useState(false)
   const [startPending, setStartPending] = useState(false)
   const [promptOpen, setPromptOpen] = useState(false)
+  const [licenseOpen, setLicenseOpen] = useState(false)
+  const [proxyMode, setProxyMode] = useState<UpdateProxyMode>('system')
+  const [proxyUrl, setProxyUrl] = useState('')
+  const [savedProxyUrl, setSavedProxyUrl] = useState('')
+  const [proxyReady, setProxyReady] = useState(false)
+  const [proxyPending, setProxyPending] = useState(false)
+  const [proxyError, setProxyError] = useState('')
 
   const updateError = update?.phase === 'error' && update.error ? update.error : ''
   const errorText = actionError || updateError
@@ -97,6 +105,26 @@ export default function About(): JSX.Element {
       })
       .catch((error: unknown) => {
         if (alive) setInfoError(formatError(error))
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  // 更新代理设置以主进程为准，读取失败时禁用控件并提示
+  useEffect(() => {
+    let alive = true
+    void window.fiffel
+      .getAppSettings()
+      .then((settings) => {
+        if (!alive) return
+        setProxyMode(settings.updateProxyMode)
+        setProxyUrl(settings.updateProxyUrl)
+        setSavedProxyUrl(settings.updateProxyUrl)
+        setProxyReady(true)
+      })
+      .catch((error: unknown) => {
+        if (alive) setProxyError(formatError(error))
       })
     return () => {
       alive = false
@@ -165,6 +193,41 @@ export default function About(): JSX.Element {
       .then((next) => setUpdate(next))
       .catch((error: unknown) => setActionError(formatError(error)))
       .finally(() => setStartPending(false))
+  }
+
+  const changeProxyMode = (next: UpdateProxyMode): void => {
+    if (!proxyReady || proxyPending) return
+    setProxyPending(true)
+    setProxyError('')
+    void window.fiffel
+      .updateAppSettings({ updateProxyMode: next })
+      .then((settings) => {
+        setProxyMode(settings.updateProxyMode)
+        setProxyUrl(settings.updateProxyUrl)
+        setSavedProxyUrl(settings.updateProxyUrl)
+      })
+      .catch((error: unknown) => setProxyError(formatError(error)))
+      .finally(() => setProxyPending(false))
+  }
+
+  const commitProxyUrl = (): void => {
+    if (!proxyReady || proxyPending) return
+    const next = proxyUrl.trim()
+    if (next === savedProxyUrl) {
+      if (next !== proxyUrl) setProxyUrl(next)
+      return
+    }
+    setProxyPending(true)
+    setProxyError('')
+    void window.fiffel
+      .updateAppSettings({ updateProxyUrl: next })
+      .then((settings) => {
+        setProxyMode(settings.updateProxyMode)
+        setProxyUrl(settings.updateProxyUrl)
+        setSavedProxyUrl(settings.updateProxyUrl)
+      })
+      .catch((error: unknown) => setProxyError(formatError(error)))
+      .finally(() => setProxyPending(false))
   }
 
   const renderUpdateAction = (): JSX.Element => {
@@ -241,6 +304,11 @@ export default function About(): JSX.Element {
           {t('settings.about.infoError', { error: infoError })}
         </div>
       )}
+      {proxyError && (
+        <div className="banner" role="alert">
+          {t('settings.about.proxy.error', { error: proxyError })}
+        </div>
+      )}
       {showErrorModal && (
         <div
           className="modal-backdrop"
@@ -308,6 +376,61 @@ export default function About(): JSX.Element {
         <span className="set-divider" aria-hidden="true" />
         <div className="set-row">
           <span className="set-row-text">
+            <span className="set-row-title">{t('settings.about.proxy.title')}</span>
+            <span className="set-row-desc">{t('settings.about.proxy.desc')}</span>
+          </span>
+          <span className="set-row-control">
+            <span className="set-select-wrap">
+              <select
+                className="set-select"
+                value={proxyMode}
+                aria-label={t('settings.about.proxy.title')}
+                disabled={!proxyReady || proxyPending}
+                onChange={(event) => changeProxyMode(event.target.value as UpdateProxyMode)}
+              >
+                <option value="system">{t('settings.about.proxy.system')}</option>
+                <option value="manual">{t('settings.about.proxy.manual')}</option>
+                <option value="direct">{t('settings.about.proxy.direct')}</option>
+              </select>
+              <ChevronDown
+                className="set-select-arrow"
+                size={14}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </span>
+          </span>
+        </div>
+        {proxyMode === 'manual' && (
+          <>
+            <span className="set-divider" aria-hidden="true" />
+            <div className="set-row">
+              <span className="set-row-text">
+                <span className="set-row-title">{t('settings.about.proxy.urlTitle')}</span>
+                <span className="set-row-desc">{t('settings.about.proxy.urlDesc')}</span>
+              </span>
+              <span className="set-row-control">
+                <input
+                  type="text"
+                  className="set-proxy-input"
+                  value={proxyUrl}
+                  placeholder={t('settings.about.proxy.urlPlaceholder')}
+                  aria-label={t('settings.about.proxy.urlTitle')}
+                  spellCheck={false}
+                  disabled={!proxyReady || proxyPending}
+                  onChange={(event) => setProxyUrl(event.target.value)}
+                  onBlur={commitProxyUrl}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                  }}
+                />
+              </span>
+            </div>
+          </>
+        )}
+        <span className="set-divider" aria-hidden="true" />
+        <div className="set-row">
+          <span className="set-row-text">
             <span className="set-row-title">{t('settings.about.environment')}</span>
             <span className="set-row-desc">
               {info
@@ -324,10 +447,29 @@ export default function About(): JSX.Element {
         {info?.license ? (
           <>
             <span className="set-divider" aria-hidden="true" />
-            <details className="set-license">
-              <summary>{t('settings.about.license')}</summary>
-              <pre className="set-license-text">{info.license}</pre>
-            </details>
+            <div className="set-row">
+              <span className="set-row-text">
+                <span className="set-row-title">{t('settings.about.license')}</span>
+              </span>
+              <span className="set-row-control">
+                <button
+                  type="button"
+                  className="ghost"
+                  aria-expanded={licenseOpen}
+                  aria-controls="settings-license-text"
+                  onClick={() => setLicenseOpen((open) => !open)}
+                >
+                  {licenseOpen
+                    ? t('settings.about.licenseCollapse')
+                    : t('settings.about.licenseExpand')}
+                </button>
+              </span>
+            </div>
+            {licenseOpen && (
+              <pre className="set-license-text" id="settings-license-text">
+                {info.license}
+              </pre>
+            )}
           </>
         ) : null}
         <span className="set-divider" aria-hidden="true" />

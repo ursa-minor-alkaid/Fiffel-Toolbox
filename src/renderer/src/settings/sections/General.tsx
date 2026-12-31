@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { LOCALES, type CloseAction, type Locale } from '../../../../shared/types'
 import { LOCALE_LABELS, useI18n } from '../../i18n'
 import { Switch, Segmented, formatError, type SegmentedOption } from '../controls'
@@ -27,10 +28,6 @@ export default function General(): JSX.Element {
     { value: 'tray', label: t('settings.general.closeAction.tray') },
     { value: 'quit', label: t('settings.general.closeAction.quit') }
   ]
-  const localeOptions: SegmentedOption<Locale>[] = LOCALES.map((value) => ({
-    value,
-    label: LOCALE_LABELS[value]
-  }))
 
   // 读取系统真实的自启状态，失败时显示错误并保持禁用
   useEffect(() => {
@@ -234,13 +231,27 @@ export default function General(): JSX.Element {
             <span className="set-row-desc">{t('settings.general.language.desc')}</span>
           </span>
           <span className="set-row-control">
-            <Segmented
-              value={locale}
-              options={localeOptions}
-              onChange={changeLocale}
-              ariaLabel={t('settings.general.language.title')}
-              disabled={!localeReady || localePending}
-            />
+            <span className="set-select-wrap">
+              <select
+                className="set-select"
+                value={locale}
+                aria-label={t('settings.general.language.title')}
+                disabled={!localeReady || localePending}
+                onChange={(event) => changeLocale(event.target.value as Locale)}
+              >
+                {LOCALES.map((value) => (
+                  <option key={value} value={value}>
+                    {LOCALE_LABELS[value]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="set-select-arrow"
+                size={14}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </span>
           </span>
         </div>
       </div>

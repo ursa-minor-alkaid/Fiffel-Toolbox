@@ -12,14 +12,17 @@ import type {
   CloseAction,
   Locale,
   LoginItemState,
-  StorageEntry
+  StorageEntry,
+  UpdateProxyMode
 } from '../shared/types'
 
 /** 默认设置必须与历史行为一致：关闭按钮收进托盘，界面语言为简体中文 */
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   closeAction: 'tray',
   disabledPlugins: [],
-  locale: 'zh-CN'
+  locale: 'zh-CN',
+  updateProxyMode: 'system',
+  updateProxyUrl: ''
 }
 
 const NS = 'app.settings'
@@ -55,11 +58,23 @@ function isPluginIdList(value: unknown): value is string[] {
   )
 }
 
+function isUpdateProxyMode(value: unknown): value is UpdateProxyMode {
+  return value === 'system' || value === 'manual' || value === 'direct'
+}
+
+/** 代理地址允许留空，非空时必须带支持的协议前缀且不含空白字符 */
+function isUpdateProxyUrl(value: string): boolean {
+  if (!value) return true
+  return /^(https?|socks[45]?):\/\/\S+$/i.test(value)
+}
+
 function cloneSettings(settings: AppSettings): AppSettings {
   return {
     ...settings,
     disabledPlugins: [...settings.disabledPlugins],
-    locale: settings.locale
+    locale: settings.locale,
+    updateProxyMode: settings.updateProxyMode,
+    updateProxyUrl: settings.updateProxyUrl
   }
 }
 
@@ -69,12 +84,17 @@ function normalizeSettings(value: unknown): AppSettings {
   const disabledPlugins = isPluginIdList(value.disabledPlugins)
     ? [...new Set(value.disabledPlugins)]
     : []
+  const rawProxyUrl = typeof value.updateProxyUrl === 'string' ? value.updateProxyUrl.trim() : ''
   return {
     closeAction: isCloseAction(value.closeAction)
       ? value.closeAction
       : DEFAULT_APP_SETTINGS.closeAction,
     disabledPlugins,
-    locale: isLocale(value.locale) ? value.locale : DEFAULT_APP_SETTINGS.locale
+    locale: isLocale(value.locale) ? value.locale : DEFAULT_APP_SETTINGS.locale,
+    updateProxyMode: isUpdateProxyMode(value.updateProxyMode)
+      ? value.updateProxyMode
+      : DEFAULT_APP_SETTINGS.updateProxyMode,
+    updateProxyUrl: isUpdateProxyUrl(rawProxyUrl) ? rawProxyUrl : DEFAULT_APP_SETTINGS.updateProxyUrl
   }
 }
 
@@ -127,6 +147,20 @@ export async function updateAppSettings(patch: unknown): Promise<AppSettings> {
   if (Object.hasOwn(patch, 'locale')) {
     if (!isLocale(patch.locale)) throw new Error(t('error.invalidLocale'))
     next.locale = patch.locale
+  }
+  if (Object.hasOwn(patch, 'updateProxyMode')) {
+    if (!isUpdateProxyMode(patch.updateProxyMode)) {
+      throw new Error(t('error.invalidUpdateProxyMode'))
+    }
+    next.updateProxyMode = patch.updateProxyMode
+  }
+  if (Object.hasOwn(patch, 'updateProxyUrl')) {
+    if (typeof patch.updateProxyUrl !== 'string') {
+      throw new Error(t('error.invalidUpdateProxyUrl'))
+    }
+    const url = patch.updateProxyUrl.trim()
+    if (!isUpdateProxyUrl(url)) throw new Error(t('error.invalidUpdateProxyUrl'))
+    next.updateProxyUrl = url
   }
   await store.write(NS, next)
   cached = next

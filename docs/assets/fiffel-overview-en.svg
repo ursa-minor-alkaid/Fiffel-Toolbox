@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-label="Fiffel at a Glance: Shell, Five Tool Plugins and Eight Skins">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-label="Fiffel at a Glance: Shell, Five Tool Plugins and Nine Skins">
   <title>Fiffel Toolbox at a Glance</title>
-  <desc>Application shell, five tool plugins, and eight skin plugins grouped into light, dark, and style categories</desc>
+  <desc>Application shell, five tool plugins, and nine skin plugins grouped into light, dark, and style categories</desc>
   <style>
     svg {
       --surface:            #F7F6F3;
@@ -36,11 +36,11 @@
   <rect class="bg" x="0" y="0" width="960" height="566"/>
 
   <text class="title" x="32" y="48">Fiffel Toolbox</text>
-  <text class="sub" x="32" y="72">Local-first · Thin shell + plugins · Five tools · Eight skins · No cloud sync</text>
+  <text class="sub" x="32" y="72">Local-first · Thin shell + plugins · Five tools · Nine skins · No cloud sync</text>
 
   <!-- Application shell -->
   <g id="shell">
-    <rect class="panel" x="32" y="100" width="224" height="396" rx="12"/>
+    <rect class="panel" x="32" y="100" width="224" height="408" rx="12"/>
     <text class="h" x="52" y="136">Application Shell</text>
     <text class="mono" x="52" y="158">src/main · src/renderer</text>
     <line class="rule" x1="52" y1="170" x2="236" y2="170"/>
@@ -56,7 +56,7 @@
 
   <!-- Tool plugins (focus) -->
   <g id="tool-plugins">
-    <rect class="panel-focus" x="288" y="100" width="344" height="396" rx="12"/>
+    <rect class="panel-focus" x="288" y="100" width="344" height="408" rx="12"/>
     <text class="h" x="308" y="136">Five Tool Plugins</text>
     <text class="mono" x="308" y="158">plugins/tools/&lt;id&gt;/</text>
     <line class="rule" x1="308" y1="170" x2="612" y2="170"/>
@@ -89,8 +89,8 @@
 
   <!-- Skin plugins -->
   <g id="skin-plugins">
-    <rect class="panel" x="664" y="100" width="264" height="396" rx="12"/>
-    <text class="h" x="684" y="136">Eight Skin Plugins</text>
+    <rect class="panel" x="664" y="100" width="264" height="408" rx="12"/>
+    <text class="h" x="684" y="136">Nine Skin Plugins</text>
     <text class="mono" x="684" y="158">plugins/skins/&lt;cat&gt;/&lt;id&gt;/</text>
     <line class="rule" x1="684" y1="170" x2="908" y2="170"/>
 
@@ -118,6 +118,8 @@
     <text class="mono" x="908" y="436" text-anchor="end">pasture</text>
     <text class="item" x="684" y="462">Cyanotype</text>
     <text class="mono" x="908" y="462" text-anchor="end">cyanotype</text>
+    <text class="item" x="684" y="488">Anti-Human</text>
+    <text class="mono" x="908" y="488" text-anchor="end">anti-human</text>
   </g>
 
   <text class="sub" x="32" y="530">Local data in %APPDATA%/Fiffel · Flat build output in out/plugins/&lt;id&gt;/ · No cloud sync · Electron 33 · React 18 · TypeScript</text>

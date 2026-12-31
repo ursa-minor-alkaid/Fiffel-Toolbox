@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.7] - 2026-12-31
+
+### Added
+
+- 新增风格皮肤「反人类」（`anti-human`）：暖砂纸底、陶土橙强调、衬线标题与发丝线圆角卡片，参考 Anthropic 与 Claude 官网及桌面端的视觉语言；清单带 `zh-TW` / `en` / `fr` 译文，位于 `plugins/skins/style/anti-human/`，外观页归入风格分类。同步三份 README、`docs/接口配置.md`、`docs/项目思想.md`、`docs/ROADMAP.md` 与中英文总览 SVG。
+- 反人类皮肤在设置的五个分类页加入立绘彩蛋：立绘贴右下角并与窗口底边齐平，放大为原尺寸的 1.6 倍，可衬在设置文字与卡片下方；双击隐藏、再次双击同一区域恢复，插件页面不显示。
+- 设置页「关于」新增「更新代理」下拉菜单：跟随系统代理（默认）、手动代理、直连，选择手动代理时显示代理地址输入框，支持 `http://`、`https://`、`socks4://`、`socks5://`，失焦或按回车保存。`AppSettings` 新增 `updateProxyMode` 与 `updateProxyUrl`，复用 `fiffel:get-app-settings` / `fiffel:update-app-settings` 通道；主进程在检查更新与开始下载前对 `electron-updater` 使用的 `electron-updater` 会话调用 `setProxy` 并关闭旧连接，手动模式未填地址时返回错误提示。三份 README、`docs/开发指南.md` 与 `docs/接口配置.md` 同步补充该设置。
+
+### Changed
+
+- 设置页左侧分类顺序调整：常规移到外观之前，默认打开常规；常规中的语言由分段选择器改为下拉菜单（`.set-select`），沿用各皮肤既有的 `select` 规则与主题令牌，箭头与选项面板同样读取皮肤变量。
+
+### Fixed
+
+- 修复设置页「关于」许可证行样式与其他行不一致的问题：由原生 `details` / `summary` 改为与其他项相同的 `.set-row` 结构，标题、字号与对齐方式保持一致，右侧使用 `ghost` 按钮切换展开与收起。
+- 修复记账账户页底部导出按钮吸底条出现明显横条的问题：`.ledger-account-export` 去掉整行不透明底色并改为按按钮内容宽度右对齐，保留滚动时吸底可见，不再与页面背景形成色差横条。
+
 ## [0.3.6] - 2026-12-30
 
 ### Added

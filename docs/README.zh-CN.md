@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.6" src="https://img.shields.io/badge/version-0.3.6-3fb950">
+  <img alt="version 0.3.7" src="https://img.shields.io/badge/version-0.3.7-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
-  <img alt="8 skins" src="https://img.shields.io/badge/skins-8-f59e0b">
+  <img alt="9 skins" src="https://img.shields.io/badge/skins-9-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center"><a href="../README.md">English</a> | 简体中文 | <a href="README.fr.md">Français</a></p>
 
-本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场八套皮肤插件；全部数据保存在本机，不依赖云服务。
+本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场、反人类九套皮肤插件；全部数据保存在本机，不依赖云服务。
 
-<p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与八套皮肤" width="960"></p>
+<p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与九套皮肤" width="960"></p>
 
 项目主旨与维护说明：[项目思想](项目思想.md) · [开发指南](开发指南.md) · [工具插件开发规范](工具插件开发规范.md) · [皮肤插件开发指南](皮肤插件开发指南.md) · [接口配置](接口配置.md) · [决策记录](决策记录.md) · [更新日志](CHANGELOG.md) · [路线图](ROADMAP.md)
 
@@ -42,6 +42,7 @@
 | 纸本 | `paper` | 印刷读物、衬线字、墨线分隔、全平纸面 |
 | 澄璃 | `liquid-glass` | 白底粉紫动态柔雾、低饱和灰紫、半透明毛玻璃面板 |
 | 牧场 | `pasture` | 像素牧场、草甸青、暮色粉、插画背景 |
+| 反人类 | `anti-human` | 暖砂纸底、陶土橙强调、衬线标题、发丝线圆角卡片 |
 
 皮肤同样是插件，`plugin.json` 中 `kind` 为 `skin`。每个皮肤位于 `plugins/skins/<分类>/<id>/`，分类为 `light`、`dark` 与 `style`，与设置页外观的浅色 / 深色 / 风格分组一致；目录内包含带 `windowBg` 与 `swatch` 预览字段的清单以及定义完整主题变量契约的 `style.css`。增删皮肤目录并重新构建即可更新皮肤列表与首屏底色。
 
@@ -52,7 +53,7 @@
 - **插件 SDK 与隔离**：插件只能从 `@fiffel/sdk/main`、`@fiffel/sdk/renderer`、`@fiffel/sdk/theme` 与 `@fiffel/sdk/paths` 导入。渲染层通过 import map 把这些模块与 React 映射到 `fiffel-plugin://__sdk__/*`，外壳与全部插件共用同一份 React 与 SDK 实例。插件样式在构建期作用域化为 `[data-plugin='<id>']`，只能使用共享主题变量与共享类。
 - **皮肤引擎**：皮肤插件声明 `kind: "skin"`，选择器保持 `[data-skin='<id>']`，必须在皮肤根块（`[data-skin='<id>']` 或 `html[data-skin='<id>']`）内定义 `THEME_VARS` 与 `SKIN_REQUIRED_VARS` 中的全部变量。首屏预置由 `scripts/build-skin-boot.mjs` 根据插件清单生成。
 - **本地存储**：插件数据位于 `userData/plugin-data/<id>/`；键值存储采用串行写入与原子替换，损坏文件先备份再停止读写。旧版数据在 `lifecycle.onActivate` 中只复制不删除地迁移，并写入 `.legacy-migrated` 标记。密钥按插件命名空间隔离，密文前缀为 `enc:v1:<id>:`，使用系统 `safeStorage` 加密。
-- **设置页**：页面式设置替换主区，包含外观（皮肤、减少动效、侧栏启动状态、紧凑程度、字号小中大三档）、常规（开机自启、关闭行为、语言简体中文 / 繁體中文 / English / Français、重启应用）、插件（工具插件的启用禁用、重载、卸载用户插件与插件自带设置面板，以及按浅色、深色、风格分类的皮肤插件管理）、数据（数据目录、存储占用，以及按插件开关选择的全局数据导入导出，导入前自动备份）与关于（版本、运行时、检查更新与下载安装更新、许可证）。语言切换即时生效并重建托盘菜单；清单提供 `i18n` 译文时插件与皮肤的名称、描述随宿主语言显示，插件内部文案保持简体中文。
+- **设置页**：页面式设置替换主区，包含常规（开机自启、关闭行为、语言下拉菜单简体中文 / 繁體中文 / English / Français、重启应用）、外观（皮肤、减少动效、侧栏启动状态、紧凑程度、字号小中大三档）、插件（工具插件的启用禁用、重载、卸载用户插件与插件自带设置面板，以及按浅色、深色、风格分类的皮肤插件管理）、数据（数据目录、存储占用，以及按插件开关选择的全局数据导入导出，导入前自动备份）与关于（版本、运行时、更新代理模式与代理地址、检查更新与下载安装更新、许可证）。语言切换即时生效并重建托盘菜单；清单提供 `i18n` 译文时插件与皮肤的名称、描述随宿主语言显示，插件内部文案保持简体中文。
 
 ## 目录
 
@@ -85,6 +86,7 @@ Fiffel/
 │       │   ├── github-dark/  # 皮肤插件
 │       │   └── terminal/     # 皮肤插件
 │       └── style/            # 风格皮肤
+│           ├── anti-human/   # 皮肤插件
 │           ├── cyanotype/    # 皮肤插件
 │           ├── paper/        # 皮肤插件
 │           └── pasture/      # 皮肤插件

@@ -929,12 +929,12 @@
   bottom: 0;
   z-index: 2;
   display: flex;
-  justify-content: flex-end;
+  align-self: flex-end;
   gap: 8px;
   margin-top: auto;
   padding: 6px 2px 2px;
-  /* 吸底条补不透明页面底色（与 .shell 的 --void 一致），避免下方卡片从按钮间隙透出 */
-  background: var(--void);
+  /* 底色透明且只包裹按钮，避免整行背景与页面底色不一致时出现横条 */
+  background: transparent;
 }
 
 .ledger-account-export button {

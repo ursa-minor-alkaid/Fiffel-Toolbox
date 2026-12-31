@@ -1,0 +1,26 @@
+{
+  "id": "anti-human",
+  "name": "反人类",
+  "description": "暖砂 · 陶土橙 · 某知名畜生的风格",
+  "kind": "skin",
+  "entry": {
+    "style": "style.css"
+  },
+  "permissions": [],
+  "windowBg": "#F0EEE6",
+  "swatch": ["#FAF9F5", "#B5532F", "#D97757"],
+  "i18n": {
+    "zh-TW": {
+      "name": "反人類",
+      "description": "暖砂 · 陶土橙 · 某知名畜生的風格"
+    },
+    "en": {
+      "name": "Anti-Human",
+      "description": "Warm sand · terracotta · the style of a certain famous beast"
+    },
+    "fr": {
+      "name": "Anti-Humain",
+      "description": "Sable chaud · terracotta · le style d'une certaine bête célèbre"
+    }
+  }
+}

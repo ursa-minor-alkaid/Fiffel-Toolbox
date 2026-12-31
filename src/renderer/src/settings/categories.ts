@@ -9,7 +9,7 @@ export interface SettingsSection {
   description: string
 }
 
-const SECTION_ORDER: SectionId[] = ['appearance', 'general', 'plugins', 'data', 'about']
+const SECTION_ORDER: SectionId[] = ['general', 'appearance', 'plugins', 'data', 'about']
 
 const SECTION_KEYS: Record<SectionId, { label: MessageKey; description: MessageKey }> = {
   appearance: {
@@ -43,4 +43,4 @@ export function settingsSections(t: Translate): SettingsSection[] {
   }))
 }
 
-export const DEFAULT_SECTION: SectionId = 'appearance'
+export const DEFAULT_SECTION: SectionId = 'general'

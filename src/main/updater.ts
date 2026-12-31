@@ -1,7 +1,8 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, session } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { ProgressInfo, UpdateInfo } from 'electron-updater'
 import type { UpdateState } from '../shared/types'
+import { getAppSettings } from './app-settings'
 import { t } from './i18n'
 
 /** 更新检查、下载与自动安装的状态机，供关于页通过 IPC 读取与订阅 */
@@ -78,6 +79,22 @@ function handleUpdaterError(error: unknown): void {
     transferred: failedAt === 'download' ? state.transferred : 0,
     total: failedAt === 'download' ? state.total : 0
   })
+}
+
+/** 在检查与下载前把设置里的代理模式应用到 electron-updater 专用会话 */
+async function applyUpdateProxy(): Promise<void> {
+  const { updateProxyMode, updateProxyUrl } = getAppSettings()
+  const target = session.fromPartition('electron-updater', { cache: false })
+  if (updateProxyMode === 'direct') {
+    await target.setProxy({ mode: 'direct' })
+  } else if (updateProxyMode === 'manual') {
+    const proxyRules = updateProxyUrl.trim()
+    if (!proxyRules) throw new Error(t('update.proxyUrlEmpty'))
+    await target.setProxy({ mode: 'fixed_servers', proxyRules })
+  } else {
+    await target.setProxy({ mode: 'system' })
+  }
+  await target.closeAllConnections()
 }
 
 function triggerInstall(): void {
@@ -213,6 +230,7 @@ export async function checkForUpdate(): Promise<UpdateState> {
     total: 0
   })
   try {
+    await applyUpdateProxy()
     const result = await autoUpdater.checkForUpdates()
     if (!result && state.phase === 'checking') {
       setState({ phase: 'error', error: t('update.serviceUnavailable'), failedAt: 'check' })
@@ -249,6 +267,7 @@ export async function startUpdate(): Promise<UpdateState> {
     total: 0
   })
   try {
+    await applyUpdateProxy()
     await autoUpdater.downloadUpdate()
   } catch (error) {
     if (state.phase === 'downloading') {

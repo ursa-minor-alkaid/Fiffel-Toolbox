@@ -24,14 +24,14 @@
     <!-- skin-boot:start -->
     <script>
       try {
-        var known = ["cosmos","cyanotype","github-dark","liquid-glass","paper","pasture","plain","terminal"]
+        var known = ["anti-human","cosmos","cyanotype","github-dark","liquid-glass","paper","pasture","plain","terminal"]
         var stored = localStorage.getItem('fiffel:skin') || localStorage.getItem('toolbox:skin')
         if (known.indexOf(stored) < 0) {
           var legacy = localStorage.getItem('toolbox:theme')
           stored = legacy === 'light' ? 'paper' : legacy === 'dark' ? 'terminal' : 'plain'
         }
         document.documentElement.dataset.skin = stored
-        var styles = {"cosmos":"style.css","cyanotype":"style.css","github-dark":"style.css","liquid-glass":"style.css","paper":"style.css","pasture":"style.css","plain":"style.css","terminal":"style.css"}
+        var styles = {"anti-human":"style.css","cosmos":"style.css","cyanotype":"style.css","github-dark":"style.css","liquid-glass":"style.css","paper":"style.css","pasture":"style.css","plain":"style.css","terminal":"style.css"}
         var styleFile = styles[stored]
         if (styleFile) {
           var link = document.createElement('link')
@@ -54,6 +54,10 @@
       html,
       body {
         background: #06050d;
+      }
+      html[data-skin='anti-human'],
+      html[data-skin='anti-human'] body {
+        background: #F0EEE6;
       }
       html[data-skin='cosmos'],
       html[data-skin='cosmos'] body {

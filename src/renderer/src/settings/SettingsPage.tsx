@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react'
+import type { MouseEvent } from 'react'
 import { Boxes, Database, Info, Palette, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { PluginListEntry } from '../../../shared/types'
@@ -36,12 +38,23 @@ export default function SettingsPage({
   plugins
 }: SettingsPageProps): JSX.Element {
   const { t } = useI18n()
+  const [portraitHidden, setPortraitHidden] = useState(false)
+  const portraitRef = useRef<HTMLDivElement>(null)
   const sections = settingsSections(t)
   const current = sections.find((item) => item.id === section) ?? sections[0]
   const titleId = `settings-title-${current.id}`
 
+  const handleDoubleClick = (event: MouseEvent<HTMLDivElement>): void => {
+    if (skin !== 'anti-human') return
+    const rect = portraitRef.current?.getBoundingClientRect()
+    if (!rect || rect.width === 0 || rect.height === 0) return
+    const { clientX, clientY } = event
+    if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return
+    setPortraitHidden((hidden) => !hidden)
+  }
+
   return (
-    <div className="settings">
+    <div className="settings" onDoubleClick={handleDoubleClick}>
       <nav className="settings-nav" aria-label={t('settings.nav.aria')}>
         {sections.map((item) => {
           const Icon = NAV_ICONS[item.id]
@@ -60,6 +73,14 @@ export default function SettingsPage({
           )
         })}
       </nav>
+
+      {skin === 'anti-human' && (
+        <div
+          ref={portraitRef}
+          className={`settings-skin-figure${portraitHidden ? ' is-hidden' : ''}`}
+          aria-hidden="true"
+        />
+      )}
 
       <div className="settings-body">
         <section className="settings-section" aria-labelledby={titleId}>
