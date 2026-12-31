@@ -491,10 +491,21 @@ function attachAppIpc(): void {
     return startUpdate()
   })
 
-  ipcMain.handle('fiffel:data-export', (event, pluginIds: unknown) => {
+  ipcMain.handle('fiffel:data-export', (event, pluginIds: unknown, options: unknown) => {
     if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     if (!isPluginIdList(pluginIds)) throw new Error(t('error.invalidPluginIdList'))
-    return exportDataBundle(pluginIds)
+    let includeSecrets = false
+    if (options !== undefined && options !== null) {
+      if (typeof options !== 'object' || Array.isArray(options)) {
+        throw new Error(t('error.invalidDataExportOptions'))
+      }
+      const value = (options as { includeSecrets?: unknown }).includeSecrets
+      if (value !== undefined) {
+        if (typeof value !== 'boolean') throw new Error(t('error.invalidDataExportOptions'))
+        includeSecrets = value
+      }
+    }
+    return exportDataBundle(pluginIds, { includeSecrets })
   })
 
   ipcMain.handle('fiffel:data-import-preview', (event, ...args: unknown[]) => {

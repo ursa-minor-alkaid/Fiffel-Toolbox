@@ -4,6 +4,7 @@ import path from 'node:path'
 import { callPluginHandler, listManifests } from './plugin-host'
 import { t } from './i18n'
 import type {
+  DataExportOptions,
   DataExportResult,
   DataImportPreview,
   DataImportResult,
@@ -174,7 +175,10 @@ export function listPortablePlugins(): PortablePluginInfo[] {
 }
 
 /** 导出所选插件的可移植数据；用户取消返回 null */
-export async function exportDataBundle(pluginIds: string[]): Promise<DataExportResult | null> {
+export async function exportDataBundle(
+  pluginIds: string[],
+  options?: DataExportOptions
+): Promise<DataExportResult | null> {
   const ids = uniquePluginIds(pluginIds)
   const now = new Date()
   const picked = await dialog.showSaveDialog({
@@ -203,7 +207,11 @@ export async function exportDataBundle(pluginIds: string[]): Promise<DataExportR
     }
     let payload: unknown
     try {
-      payload = await callPluginHandler(pluginId, method, undefined)
+      payload = await callPluginHandler(
+        pluginId,
+        method,
+        options?.includeSecrets ? { includeSecrets: true } : undefined
+      )
     } catch (err) {
       // 任一插件导出失败都放弃整次导出，不写半截文件
       throw new Error(t('error.exportPluginFailed', { name, reason: errorMessage(err) }))

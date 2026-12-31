@@ -71,7 +71,7 @@
 .ledger-composer {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
   padding: 12px 14px;
   background: var(--panel);
   border: max(1px, var(--bd)) solid var(--hairline);
@@ -81,25 +81,39 @@
 .ledger-composer-main {
   display: flex;
   align-items: stretch;
-  gap: 8px;
+  gap: 10px;
 }
 
+/* 分段按钮合并为一组，只保留外圈圆角，避免相邻描边叠出双弧线 */
 .ledger-seg {
   display: flex;
+  flex: none;
+  border-radius: var(--radius);
 }
 
 .ledger-seg-btn {
-  padding: 8px 12px;
+  padding: 8px 14px;
   color: var(--muted);
   background: transparent;
   border: max(1px, var(--bd)) solid var(--hairline);
+  border-radius: 0;
   box-shadow: none;
   font-family: var(--skin-chip-font, inherit);
   font-size: 12px;
 }
 
+.ledger-seg-btn:first-child {
+  border-top-left-radius: var(--radius);
+  border-bottom-left-radius: var(--radius);
+}
+
+.ledger-seg-btn:last-child {
+  border-top-right-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+}
+
 .ledger-seg-btn + .ledger-seg-btn {
-  margin-left: calc(-1 * var(--bd));
+  margin-left: calc(-1 * max(1px, var(--bd)));
 }
 
 .ledger-seg-btn:hover:not(:disabled) {
@@ -111,6 +125,8 @@
 }
 
 .ledger-seg-btn.is-on {
+  position: relative;
+  z-index: 1;
   color: var(--pink-hot);
   background: var(--panel-3);
   border-color: var(--pink);
@@ -119,7 +135,7 @@
 }
 
 .ledger-currency {
-  width: 96px;
+  width: 104px;
   flex: 0 0 auto;
 }
 
@@ -149,10 +165,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 没有汇率换算提示时不占位，避免第一行与第二行之间多出一段空白 */
+.ledger-hint:empty {
+  display: none;
+}
+
 .ledger-meta-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -308,7 +329,7 @@
   border-color: var(--skin-input-border-ink, var(--hairline));
   box-shadow:
     var(--skin-input-shadow, 0 0 0 transparent),
-    var(--skin-panel-shadow, 0 0 0 transparent);
+    var(--panel-shadow, 0 0 0 transparent);
 }
 
 .ledger-chip-add::placeholder {
@@ -362,9 +383,9 @@
 .ledger-periodbar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
-  padding: 2px 0;
+  padding: 2px 14px;
 }
 
 .ledger-label {
@@ -385,6 +406,7 @@
 }
 
 .ledger-period-text {
+  margin-left: 2px;
   font-size: 10.5px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -406,7 +428,7 @@
 /* ---------- 汇总 ---------- */
 
 .ledger-summary {
-  padding: 11px 14px;
+  padding: 12px 14px;
   background: var(--panel);
   border: max(1px, var(--bd)) solid var(--hairline);
   border-radius: var(--radius-lg);
@@ -482,8 +504,9 @@
 .ledger-exportbar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
+  padding: 0 14px;
 }
 
 .ledger-exportbar button {
@@ -1100,11 +1123,11 @@
   }
 }
 
-/* 容器面板：毛玻璃与浮层阴影走皮肤槽位 */
+/* 容器面板：与其它插件视图的列表、编辑区共用面板阴影与毛玻璃槽位 */
 .ledger-composer,
 .ledger-summary,
 .ledger-list {
-  box-shadow: var(--skin-panel-shadow, none);
-  -webkit-backdrop-filter: var(--skin-glass-blur, none);
-  backdrop-filter: var(--skin-glass-blur, none);
+  box-shadow: var(--panel-shadow, none);
+  -webkit-backdrop-filter: var(--skin-pane-blur, none);
+  backdrop-filter: var(--skin-pane-blur, none);
 }

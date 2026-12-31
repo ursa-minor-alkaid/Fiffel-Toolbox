@@ -43,6 +43,7 @@ const zhCN = {
   'error.invalidLoginItem': '开机自启参数必须是布尔值',
   'error.openUserDataFailed': '打开用户数据目录失败: {message}',
   'error.invalidPluginIdList': '插件 ID 列表必须是字符串数组，且元素不能为空',
+  'error.invalidDataExportOptions': '数据导出选项格式不正确：includeSecrets 必须是布尔值',
   'error.importPayloadNotObject': '导入参数必须是对象',
   'error.invalidBundlePath': '数据包路径必须是非空字符串',
   'error.pluginMissingManifest': '插件缺少 manifest',
@@ -172,6 +173,7 @@ const zhTW: Record<MessageKey, string> = {
   'error.invalidLoginItem': '開機自啟動參數必須是布林值',
   'error.openUserDataFailed': '開啟使用者資料目錄失敗: {message}',
   'error.invalidPluginIdList': '外掛 ID 清單必須是字串陣列，且元素不能為空',
+  'error.invalidDataExportOptions': '資料匯出選項格式不正確：includeSecrets 必須是布林值',
   'error.importPayloadNotObject': '匯入參數必須是物件',
   'error.invalidBundlePath': '資料包路徑必須是非空字串',
   'error.pluginMissingManifest': '外掛缺少 manifest',
@@ -296,6 +298,7 @@ const en: Record<MessageKey, string> = {
   'error.invalidLoginItem': 'The launch-at-login value must be a boolean',
   'error.openUserDataFailed': 'Failed to open the user data directory: {message}',
   'error.invalidPluginIdList': 'Plugin ID list must be an array of non-empty strings',
+  'error.invalidDataExportOptions': 'Invalid data export options: includeSecrets must be a boolean',
   'error.importPayloadNotObject': 'Import payload must be an object',
   'error.invalidBundlePath': 'Bundle path must be a non-empty string',
   'error.pluginMissingManifest': 'Plugin is missing manifest',
@@ -438,6 +441,8 @@ const fr: Record<MessageKey, string> = {
     'Échec de l’ouverture du répertoire des données utilisateur : {message}',
   'error.invalidPluginIdList':
     'La liste d’identifiants de plugins doit être un tableau de chaînes non vides',
+  'error.invalidDataExportOptions':
+    'Options d’export des données invalides : includeSecrets doit être un booléen',
   'error.importPayloadNotObject': 'Les paramètres d’importation doivent être un objet',
   'error.invalidBundlePath': 'Le chemin du paquet doit être une chaîne non vide',
   'error.pluginMissingManifest': 'Le plugin n’a pas de manifest',

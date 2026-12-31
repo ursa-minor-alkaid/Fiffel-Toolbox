@@ -181,6 +181,9 @@ const en: Record<MessageKey, string> = {
   'settings.data.partialFail': 'Some plugins failed to import, see the results above',
   'settings.data.noPortable': 'No plugins support import/export yet',
   'settings.data.portableSwitchAria': '{name} import/export',
+  'settings.data.secretModeAria': 'API key export mode',
+  'settings.data.secretMode.exclude': 'Exclude keys',
+  'settings.data.secretMode.include': 'Include keys (plaintext)',
 
   // About
   'settings.about.update.idle': 'Click the button on the right to check for a new version',

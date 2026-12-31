@@ -285,6 +285,12 @@ export interface PortablePluginInfo {
   canImport: boolean
 }
 
+/** 全局数据导出选项 */
+export interface DataExportOptions {
+  /** API 配置导出时是否包含明文密钥，默认 false */
+  includeSecrets?: boolean
+}
+
 export interface DataExportResult {
   filePath: string
   exportedAt: string

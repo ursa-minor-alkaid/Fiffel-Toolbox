@@ -15,6 +15,7 @@ import {
 
 export interface PluginsSectionProps {
   plugins: PluginListEntry[]
+  onRefreshPlugins(): Promise<PluginListEntry[]>
 }
 
 interface PanelBoundaryProps {
@@ -107,7 +108,10 @@ function PluginSettingsPanel({ entry }: PluginSettingsPanelProps): JSX.Element {
   )
 }
 
-export default function Plugins({ plugins }: PluginsSectionProps): JSX.Element {
+export default function Plugins({
+  plugins,
+  onRefreshPlugins
+}: PluginsSectionProps): JSX.Element {
   const { t, locale } = useI18n()
   const [list, setList] = useState<PluginListEntry[]>(plugins)
   const [busy, setBusy] = useState<string | null>(null)
@@ -130,22 +134,31 @@ export default function Plugins({ plugins }: PluginsSectionProps): JSX.Element {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [confirmTarget])
 
-  const refresh = (): Promise<void> =>
-    window.fiffel.listPlugins().then((next: PluginListEntry[]) => {
+  const refresh = (): Promise<PluginListEntry[]> =>
+    onRefreshPlugins().then((next) => {
       setList(next)
+      return next
     })
 
   const toggleEnabled = (entry: PluginListEntry, enabled: boolean): void => {
     if (busy) return
     setBusy(entry.id)
     setError('')
+    // 先按目标状态更新开关，等待主进程加载或卸载期间不出现开关回弹与整列变灰
+    setList((current) =>
+      current.map((item) => (item.id === entry.id ? { ...item, enabled } : item))
+    )
     void window.fiffel
       .setPluginEnabled(entry.id, enabled)
       .then(() => refresh())
       .catch((reason: unknown) => {
         setError(`${localizeManifest(entry, locale).name}：${formatError(reason)}`)
         // 启用失败时刷新列表以展示失败状态与错误摘要
-        void refresh().catch(() => undefined)
+        void refresh().catch(() => {
+          setList((current) =>
+            current.map((item) => (item.id === entry.id ? { ...item, enabled: !enabled } : item))
+          )
+        })
       })
       .finally(() => {
         setBusy(null)
@@ -200,7 +213,7 @@ export default function Plugins({ plugins }: PluginsSectionProps): JSX.Element {
         {items.map((plugin, index) => {
           const isUser = plugin.source === 'user'
           const text = localizeManifest(plugin, locale)
-          const pending = busy !== null
+          const rowBusy = busy === plugin.id
           const detail = [
             text.description ?? '',
             plugin.version ? `v${plugin.version}` : '',
@@ -238,7 +251,7 @@ export default function Plugins({ plugins }: PluginsSectionProps): JSX.Element {
                   <button
                     type="button"
                     className="ghost"
-                    disabled={pending}
+                    disabled={rowBusy}
                     onClick={() => reload(plugin)}
                   >
                     {t('settings.plugins.reload')}
@@ -247,7 +260,7 @@ export default function Plugins({ plugins }: PluginsSectionProps): JSX.Element {
                     <button
                       type="button"
                       className="ghost"
-                      disabled={pending}
+                      disabled={rowBusy}
                       onClick={() => setConfirmTarget(plugin)}
                     >
                       {t('settings.plugins.uninstall')}
@@ -255,7 +268,6 @@ export default function Plugins({ plugins }: PluginsSectionProps): JSX.Element {
                   )}
                   <Switch
                     checked={plugin.enabled}
-                    disabled={pending}
                     onChange={(next) => toggleEnabled(plugin, next)}
                     label={t('settings.plugins.enableAria', { name: text.name })}
                   />

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
   AppInfo,
   AppSettings,
+  DataExportOptions,
   DataExportResult,
   DataImportPreview,
   DataImportResult,
@@ -47,8 +48,11 @@ contextBridge.exposeInMainWorld('fiffel', {
     ipcRenderer.on('fiffel:update-state-changed', handler)
     return () => ipcRenderer.removeListener('fiffel:update-state-changed', handler)
   },
-  exportData: (pluginIds: string[]): Promise<DataExportResult | null> =>
-    ipcRenderer.invoke('fiffel:data-export', pluginIds),
+  exportData: (
+    pluginIds: string[],
+    options?: DataExportOptions
+  ): Promise<DataExportResult | null> =>
+    ipcRenderer.invoke('fiffel:data-export', pluginIds, options),
   previewDataImport: (): Promise<DataImportPreview | null> =>
     ipcRenderer.invoke('fiffel:data-import-preview'),
   applyDataImport: (filePath: string, pluginIds: string[]): Promise<DataImportResult> =>

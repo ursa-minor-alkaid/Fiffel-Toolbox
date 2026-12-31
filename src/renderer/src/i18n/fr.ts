@@ -186,6 +186,9 @@ const fr: Record<MessageKey, string> = {
     'L’import a échoué pour certains plugins, consultez les résultats ci-dessus',
   'settings.data.noPortable': 'Aucun plugin importable ou exportable pour le moment',
   'settings.data.portableSwitchAria': 'Import et export de {name}',
+  'settings.data.secretModeAria': 'Mode d’export des clés API',
+  'settings.data.secretMode.exclude': 'Sans clés',
+  'settings.data.secretMode.include': 'Avec clés (en clair)',
 
   // À propos
   'settings.about.update.idle': 'Cliquez sur le bouton à droite pour vérifier les mises à jour',

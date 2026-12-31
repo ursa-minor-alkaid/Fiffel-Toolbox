@@ -37,7 +37,7 @@ interface LegacyVault {
 
 const STORE_KEY = 'apis'
 
-/** 全局导入导出的 API 配置载荷，不含密钥密文与明文 */
+/** 全局导入导出的 API 配置载荷，默认不含密钥，选择包含密钥时写入明文 key */
 interface PortableApiEntry {
   id: string
   name: string
@@ -46,6 +46,8 @@ interface PortableApiEntry {
   models: string[]
   note: string
   updatedAt: number
+  key?: string
+  keyDecryptFailed?: boolean
 }
 
 interface PortableApiData {
@@ -98,7 +100,7 @@ async function writeApis(ctx: PluginContext, apis: ApiEntry[]): Promise<void> {
   await ctx.storage.set(STORE_KEY, { apis, legacyImported: true })
 }
 
-/** 导出与导入回传都用同一套纯配置字段，不含密钥 */
+/** 导出与导入回传共用的纯配置字段；key 仅在导出选择包含密钥时出现 */
 function toPortableApi(api: ApiEntry): PortableApiEntry {
   return {
     id: api.id,
@@ -169,8 +171,12 @@ interface ExportAllInput {
   includeSecrets: boolean
 }
 
+interface PortableExportInput {
+  includeSecrets: boolean
+}
+
 interface PortableImportInput {
-  apis: ApiEntry[]
+  apis: PortableApiEntry[]
 }
 
 /** 入参缺省视为空对象，其余必须是对象 */
@@ -343,16 +349,38 @@ const handlers = {
     }
   }),
 
-  /** 全局数据导出：只输出配置字段，密钥属于本机绑定内容不导出 */
+  /** 全局数据导出：默认只输出配置字段，选择包含密钥时附带明文密钥 */
   portableExport: defineHandler({
-    input: () => undefined,
-    run: async (_args, ctx): Promise<PortableApiData> => {
+    input: (raw): PortableExportInput => {
+      const label = 'api-vault.portableExport 入参'
+      const payload = argsObject(raw, label)
+      const includeSecrets =
+        payload.includeSecrets === undefined || payload.includeSecrets === null
+          ? false
+          : expectBoolean(payload.includeSecrets, `${label}.includeSecrets`)
+      return { includeSecrets }
+    },
+    run: async ({ includeSecrets }, ctx): Promise<PortableApiData> => {
       const apis = await readApis(ctx)
-      return { apis: apis.map(toPortableApi) }
+      if (!includeSecrets) return { apis: apis.map(toPortableApi) }
+      const entries: PortableApiEntry[] = []
+      for (const api of apis) {
+        const entry = toPortableApi(api)
+        if (api.keyCipher) {
+          try {
+            const value = await ctx.secrets.decrypt(api.keyCipher)
+            if (value) entry.key = value
+          } catch {
+            entry.keyDecryptFailed = true
+          }
+        }
+        entries.push(entry)
+      }
+      return { apis: entries }
     }
   }),
 
-  /** 全局导入：整库覆盖 API 配置，密钥一律清空，保留本机旧库迁移标记 */
+  /** 全局导入：整库覆盖 API 配置；包内不含密钥时清空密钥，含明文密钥时在本机重新加密 */
   portableImport: defineHandler({
     input: (raw): PortableImportInput => {
       const label = 'api-vault.portableImport 入参'
@@ -364,7 +392,7 @@ const handlers = {
         throw new Error(`${label}：导入数据格式不正确：缺少 apis 数组`)
       }
       const seen = new Set<string>()
-      const apis: ApiEntry[] = []
+      const apis: PortableApiEntry[] = []
       for (const item of payload.apis) {
         if (!item || typeof item !== 'object' || Array.isArray(item)) {
           throw new Error(`${label}：导入数据格式不正确：API 条目不是对象`)
@@ -388,26 +416,51 @@ const handlers = {
         ) {
           throw new Error(`${label}：导入数据格式不正确：API 配置字段缺失或类型错误`)
         }
+        if (entry.key !== undefined && entry.key !== null && typeof entry.key !== 'string') {
+          throw new Error(`${label}：导入数据格式不正确：API 配置密钥类型错误`)
+        }
         seen.add(entry.id)
-        apis.push({
+        const parsed: PortableApiEntry = {
           id: entry.id,
           name: entry.name as string,
           provider: entry.provider as string,
           baseUrl: entry.baseUrl as string,
           models: [...(entry.models as string[])],
-          // 密钥属于本机绑定内容，导入时一律置空，读取与解密逻辑按无密钥处理
-          keyCipher: '',
           note: entry.note as string,
           updatedAt: entry.updatedAt as number
-        })
+        }
+        if (typeof entry.key === 'string' && entry.key) parsed.key = entry.key
+        apis.push(parsed)
       }
       return { apis }
     },
     run: async ({ apis }, ctx): Promise<PortableApiData> => {
-      const stored = await ctx.storage.get<StoredApiState>(STORE_KEY, { apis: [] })
+      const stored: ApiEntry[] = []
+      for (const item of apis) {
+        let keyCipher = ''
+        if (item.key) {
+          try {
+            keyCipher = await ctx.secrets.encrypt(item.key)
+          } catch {
+            throw new Error(`导入 ${item.name || item.id} 的密钥失败：当前环境无法加密密钥`)
+          }
+        }
+        stored.push({
+          id: item.id,
+          name: item.name,
+          provider: item.provider,
+          baseUrl: item.baseUrl,
+          models: [...item.models],
+          // 包内不含密钥时置空；包含明文密钥时在本机重新加密保存
+          keyCipher,
+          note: item.note,
+          updatedAt: item.updatedAt
+        })
+      }
+      const current = await ctx.storage.get<StoredApiState>(STORE_KEY, { apis: [] })
       // 保留本机已完成的旧库迁移标记；首次使用也视为已初始化，避免导入后再从旧合并仓库迁移
-      await ctx.storage.set(STORE_KEY, { apis, legacyImported: stored.legacyImported ?? true })
-      return { apis: apis.map(toPortableApi) }
+      await ctx.storage.set(STORE_KEY, { apis: stored, legacyImported: current.legacyImported ?? true })
+      return { apis: stored.map(toPortableApi) }
     }
   })
 }

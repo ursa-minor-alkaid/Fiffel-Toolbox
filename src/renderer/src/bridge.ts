@@ -1,6 +1,7 @@
 import type {
   AppInfo,
   AppSettings,
+  DataExportOptions,
   DataExportResult,
   DataImportPreview,
   DataImportResult,
@@ -34,7 +35,10 @@ declare global {
       checkForUpdates(): Promise<UpdateState>
       startUpdate(): Promise<UpdateState>
       onUpdateState(listener: (state: UpdateState) => void): () => void
-      exportData(pluginIds: string[]): Promise<DataExportResult | null>
+      exportData(
+        pluginIds: string[],
+        options?: DataExportOptions
+      ): Promise<DataExportResult | null>
       previewDataImport(): Promise<DataImportPreview | null>
       applyDataImport(filePath: string, pluginIds: string[]): Promise<DataImportResult>
       platform: NodeJS.Platform

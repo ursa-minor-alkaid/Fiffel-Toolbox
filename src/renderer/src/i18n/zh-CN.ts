@@ -171,6 +171,9 @@ const zhCN = {
   'settings.data.partialFail': '部分插件导入失败，请查看上方结果',
   'settings.data.noPortable': '当前没有可导入导出的插件',
   'settings.data.portableSwitchAria': '{name} 导入导出',
+  'settings.data.secretModeAria': 'API 密钥导出方式',
+  'settings.data.secretMode.exclude': '不包含密钥',
+  'settings.data.secretMode.include': '包含密钥（明文）',
 
   // 关于
   'settings.about.update.idle': '点击右侧按钮检查是否有新版本',

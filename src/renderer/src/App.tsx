@@ -1,5 +1,6 @@
 import {
   Component,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -288,6 +289,13 @@ function AppShell(): JSX.Element {
   const skins = useMemo(() => skinsFromPlugins(allPlugins, locale), [allPlugins, locale])
   const skinsReady = manifestState === 'ready' && skins.length > 0
   const resolvedSkin = skinsReady ? resolveSkinId(skins, skin) : skin
+
+  const refreshPlugins = useCallback(async (): Promise<PluginListEntry[]> => {
+    const list = await api.listPlugins()
+    setAllPlugins(list)
+    setManifestState('ready')
+    return applyOrder(list, order)
+  }, [order])
 
   useEffect(() => {
     let alive = true
@@ -658,6 +666,7 @@ function AppShell(): JSX.Element {
               skins={skins}
               onSkinChange={setSkin}
               plugins={plugins}
+              onRefreshPlugins={refreshPlugins}
             />
           ) : (
             <>

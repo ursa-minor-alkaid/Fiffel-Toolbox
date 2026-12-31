@@ -329,12 +329,14 @@ html[data-skin='anti-human'] {
 /* ---------- 侧栏与品牌 ---------- */
 
 [data-skin='anti-human'] .sidebar {
+  padding-top: 4px;
   background: var(--sidebar-bg);
   border-right: 1px solid var(--sidebar-border);
   box-shadow: none;
 }
 
 [data-skin='anti-human'] .side-head {
+  padding: 0 6px 0 12px;
   background: transparent;
 }
 
@@ -377,7 +379,7 @@ html[data-skin='anti-human'] {
 }
 
 [data-skin='anti-human'] .brand {
-  margin: 0 6px;
+  margin: 0 6px 0 10px;
   padding: 0 2px 10px;
   border-bottom: 0;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import type {
   AppInfo,
   DataExportResult,
@@ -33,6 +34,7 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
   const [fetchedPlugins, setFetchedPlugins] = useState<PluginManifest[]>([])
   const [enabledIds, setEnabledIds] = useState<string[] | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [includeSecrets, setIncludeSecrets] = useState(false)
   const [exportResult, setExportResult] = useState<DataExportResult | null>(null)
   const [exportError, setExportError] = useState('')
   const [previewing, setPreviewing] = useState(false)
@@ -140,7 +142,7 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
     setExportError('')
     setExportResult(null)
     void window.fiffel
-      .exportData(enabledExportIds)
+      .exportData(enabledExportIds, { includeSecrets })
       .then((result: DataExportResult | null) => {
         if (result) setExportResult(result)
       })
@@ -427,6 +429,26 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
                     )}
                   </span>
                   <span className="set-row-control">
+                    {plugin.id === 'api-vault' && (
+                      <span className="set-select-wrap">
+                        <select
+                          className="set-select"
+                          value={includeSecrets ? 'include' : 'exclude'}
+                          aria-label={t('settings.data.secretModeAria')}
+                          disabled={exporting || !enabled}
+                          onChange={(event) => setIncludeSecrets(event.target.value === 'include')}
+                        >
+                          <option value="exclude">{t('settings.data.secretMode.exclude')}</option>
+                          <option value="include">{t('settings.data.secretMode.include')}</option>
+                        </select>
+                        <ChevronDown
+                          className="set-select-arrow"
+                          size={14}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </span>
+                    )}
                     <Switch
                       checked={enabled}
                       onChange={(next) => togglePortablePlugin(plugin.id, next)}

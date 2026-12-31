@@ -19,6 +19,7 @@ export interface SettingsPageProps {
   skins: Skin[]
   onSkinChange(skin: SkinId): void
   plugins: PluginListEntry[]
+  onRefreshPlugins(): Promise<PluginListEntry[]>
 }
 
 const NAV_ICONS: Record<SectionId, LucideIcon> = {
@@ -35,7 +36,8 @@ export default function SettingsPage({
   skin,
   skins,
   onSkinChange,
-  plugins
+  plugins,
+  onRefreshPlugins
 }: SettingsPageProps): JSX.Element {
   const { t } = useI18n()
   const [portraitHidden, setPortraitHidden] = useState(false)
@@ -46,6 +48,14 @@ export default function SettingsPage({
 
   const handleDoubleClick = (event: MouseEvent<HTMLDivElement>): void => {
     if (skin !== 'anti-human') return
+    // 只响应设置页空白区域的双击，避免按钮、下拉菜单与卡片内容误触发
+    const target = event.target
+    if (
+      !(target instanceof Element) ||
+      !target.matches('.settings, .settings-body, .settings-section')
+    ) {
+      return
+    }
     const rect = portraitRef.current?.getBoundingClientRect()
     if (!rect || rect.width === 0 || rect.height === 0) return
     const { clientX, clientY } = event
@@ -92,7 +102,9 @@ export default function SettingsPage({
             <Appearance skin={skin} skins={skins} onSkinChange={onSkinChange} />
           )}
           {current.id === 'general' && <General />}
-          {current.id === 'plugins' && <Plugins plugins={plugins} />}
+          {current.id === 'plugins' && (
+            <Plugins plugins={plugins} onRefreshPlugins={onRefreshPlugins} />
+          )}
           {current.id === 'data' && <Data plugins={plugins} />}
           {current.id === 'about' && <About />}
         </section>

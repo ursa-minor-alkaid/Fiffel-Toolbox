@@ -169,6 +169,9 @@ const zhTW: Record<MessageKey, string> = {
   'settings.data.partialFail': '部分外掛匯入失敗，請查看上方結果',
   'settings.data.noPortable': '目前沒有可匯入匯出的外掛',
   'settings.data.portableSwitchAria': '{name} 匯入匯出',
+  'settings.data.secretModeAria': 'API 金鑰匯出方式',
+  'settings.data.secretMode.exclude': '不包含金鑰',
+  'settings.data.secretMode.include': '包含金鑰（明文）',
 
   // 關於
   'settings.about.update.idle': '點擊右側按鈕檢查是否有新版本',
