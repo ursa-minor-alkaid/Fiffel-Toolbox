@@ -226,7 +226,7 @@ function TreeNodeRow({
               恢复排除
             </button>
           )}
-          {!isExcluded && node.override !== 'exclude' && (
+          {!isExcluded && node.override === null && (
             <button className="ghost small" onClick={() => onSetOverride(node, 'exclude')}>
               排除
             </button>
@@ -443,6 +443,7 @@ export function WorkspaceTreePanel(): JSX.Element {
   }
 
   const checkedPaths = useMemo(() => pruneChecked(Object.keys(checked)), [checked])
+  const checkedCount = Object.keys(checked).length
 
   const exportChecked = async (): Promise<void> => {
     if (!checkedPaths.length) {
@@ -508,7 +509,7 @@ export function WorkspaceTreePanel(): JSX.Element {
         </button>
         <div className="spacer" />
         <span className="dim">
-          已勾选 {Object.keys(checked).length} 项 · 手动调整 {overrideCount} 项
+          已勾选 {checkedCount} 项 · 手动调整 {overrideCount} 项
         </span>
       </div>
 
@@ -567,12 +568,18 @@ export function WorkspaceTreePanel(): JSX.Element {
             浏览…
           </button>
           <button className="primary" onClick={() => void exportChecked()} disabled={exporting}>
-            {exporting ? '导出中…' : `导出勾选的 ${checkedPaths.length} 个文件夹`}
+            {exporting ? '导出中…' : `导出勾选的 ${checkedCount} 个文件夹`}
           </button>
         </div>
         <span className="dim">
           勾选目录后导出该目录及其下三级子文件夹；被排除的目录不会写入导出文件。导出的文件直接写入该目录，不弹窗。
         </span>
+        {checkedPaths.length < checkedCount && (
+          <span className="dim">
+            其中 {checkedCount - checkedPaths.length} 项已包含在上级勾选里，不重复导出，实际导出{' '}
+            {checkedPaths.length} 个根目录。
+          </span>
+        )}
       </div>
     </>
   )
