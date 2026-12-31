@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.8" src="https://img.shields.io/badge/version-0.3.8-3fb950">
+  <img alt="version 0.3.9" src="https://img.shields.io/badge/version-0.3.9-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="9 skins" src="https://img.shields.io/badge/skins-9-f59e0b">
   <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -10,7 +10,7 @@
 
 <p align="center">English | <a href="docs/README.zh-CN.md">简体中文</a> | <a href="docs/README.fr.md">Français</a></p>
 
-A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/tools/<id>/` and `plugins/skins/<category>/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Inbox Manager, HTML Hub) and nine skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture, Anti-Human). All data stays on the local machine with no cloud service involved.
+A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/tools/<id>/` and `plugins/skins/<category>/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Integration Manager, HTML Hub) and nine skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture, Anti-Human). All data stays on the local machine with no cloud service involved.
 
 <p align="center"><img src="docs/assets/fiffel-overview-en.svg" alt="Fiffel at a Glance: Shell, Five Plugins and Nine Skins" width="960"></p>
 
@@ -25,7 +25,7 @@ Project rationale and maintenance notes (Chinese): [项目思想](docs/项目思
 | Ledger (`ledger`) | Four-currency (CNY / EUR / USD / GBP) single-entry bookkeeping: account balances, two-level categories, tags, monthly / ISO-week / custom-range summaries, historical rate snapshots, a separate large-expense ledger, full backup and restore, and CSV / Markdown / XLSX export | `plugins/tools/ledger/main.ts` |
 | Prompts (`prompt-vault`) | A central prompt library: title, emoji, tags, updated date, version and body, with search, drag-to-reorder, one-click copy, Markdown / JSON export, built-in Cherry Studio seed prompts and legacy migration | `plugins/tools/prompt-vault/main.ts` |
 | API Vault (`api-vault`) | Stores API name, provider, base URL, model list and notes; API keys are encrypted with the OS `safeStorage` under a per-plugin namespace, with reveal / copy / masking and Markdown / JSON export | `plugins/tools/api-vault/main.ts` |
-| Inbox Manager (`inbox-manager`) | Finds every folder named inbox on the machine, preferring Everything's `es.exe` and falling back to directory scanning; supports filtering, file and size statistics, preview, open, pin and notes; exports the current list in one click to a fixed directory as Markdown, and hides system, dependency, cache and temporary paths via built-in exclusion rules that can be switched off, with excluded items and hit reasons viewable | `plugins/tools/inbox-manager/main.ts` |
+| Integration Manager (`inbox-manager`) | Two switchable panels always mounted, switching does not re-run searches: a workspace file tree that scans every drive except the system drive, excludes software and system-generated directories, shows directories and their three levels of subfolders as a collapsible tree, and exports checked directories as Markdown; and Inbox Manager, which finds every folder named inbox on the machine, preferring Everything's `es.exe` and falling back to directory scanning, and supports filtering, file and size statistics, preview, open, pin and notes, one-click export of the current list to a fixed directory as Markdown, and built-in exclusion rules that can be switched off, with excluded items and hit reasons viewable | `plugins/tools/inbox-manager/main.ts` |
 | HTML Hub (`webapp`) | Registers local HTML files or directories and serves them over the custom `tbx://` protocol with an injected `localStorage` persistence shim; supports groups, drag-to-reorder, immersive preview, auto-reload on file changes, console logs and storage management | `plugins/tools/webapp/main.ts` |
 
 Each tool plugin is a self-contained directory with `plugin.json` (the single source of manifest data), `main.ts` for main-process handlers and `view.tsx` for the renderer. The main-process code runs in an Electron `utilityProcess`; capabilities are requested over RPC and checked by the host against the permissions declared in `plugin.json`.
@@ -66,14 +66,14 @@ Fiffel/
 ├── LICENSE
 ├── launch-fiffel.vbs         # Windows quick launcher
 ├── bin/
-│   └── es.exe                # bundled Everything command-line tool for Inbox Manager
+│   └── es.exe                # bundled Everything command-line tool for the Inbox Manager panel
 ├── examples/
 │   └── local-storage-demo.html
 ├── plugins/
 │   ├── tools/                # tool plugins
 │   │   ├── _template/        # minimal plugin template, skipped by build, check and load
 │   │   ├── api-vault/        # API Vault
-│   │   ├── inbox-manager/    # Inbox Manager
+│   │   ├── inbox-manager/    # Integration Manager
 │   │   ├── ledger/           # Ledger
 │   │   ├── prompt-vault/     # Prompts
 │   │   └── webapp/           # HTML Hub
@@ -117,7 +117,7 @@ Fiffel/
 │   ├── 决策记录.md
 │   ├── 工具插件开发规范.md
 │   ├── 皮肤插件开发指南.md
-│   ├── 设计/                 # historical design docs for Ledger and Inbox Manager
+│   ├── 设计/                 # historical design docs for Ledger and Integration Manager
 │   └── assets/               # README figures
 ├── README.md
 └── .gitignore
@@ -144,7 +144,7 @@ Fiffel/
 - UI: lucide-react 1.66.0, react-dom 18.3.1
 - Export: xlsx 0.18.5 (devDependency, bundled into plugin outputs at build time)
 - Ledger: exchange rates from `frankfurter.app` (optional; rates can be entered manually offline)
-- Inbox Manager: optional Everything `es.exe` (prefers the bundled `bin/es.exe`, then PATH and common install paths; falls back to directory scanning when missing)
+- Integration Manager: optional Everything `es.exe` for the Inbox Manager panel only (prefers the bundled `bin/es.exe`, then PATH and common install paths; falls back to directory scanning when missing); the workspace file tree reads directories directly and does not depend on Everything
 - API Vault: relies on Electron `safeStorage` (DPAPI on Windows)
 - HTML Hub: no extra dependencies; uses an Electron custom protocol
 

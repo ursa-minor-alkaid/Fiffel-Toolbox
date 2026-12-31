@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePlugin, formatSize, formatTime } from '@fiffel/sdk/renderer'
+import { WorkspaceTreePanel } from './tree-panel'
+import './inbox-manager.css'
 
 interface InboxRow {
   path: string
@@ -65,7 +67,7 @@ type SortKey = 'path' | 'modified' | 'fileCount' | 'totalSize'
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
-export default function InboxView(): JSX.Element {
+export function InboxPanel(): JSX.Element {
   const { invoke } = usePlugin('inbox-manager')
   const [rows, setRows] = useState<InboxRow[]>([])
   const [source, setSource] = useState<'everything' | 'fallback'>('everything')
@@ -699,6 +701,38 @@ export default function InboxView(): JSX.Element {
           {source === 'everything' ? '索引来源：Everything' : '索引来源：目录遍历（降级）'}
         </span>
         {esPathUsed && <span className="dim mono">{esPathUsed}</span>}
+      </div>
+    </>
+  )
+}
+
+type PanelKey = 'tree' | 'inbox'
+
+export default function IntegrationView(): JSX.Element {
+  const [panel, setPanel] = useState<PanelKey>('tree')
+  return (
+    <>
+      <div className="inbox-manager-tabs">
+        <button
+          className={panel === 'tree' ? 'inbox-manager-tab inbox-manager-tab-active' : 'inbox-manager-tab'}
+          data-skin-exempt=""
+          onClick={() => setPanel('tree')}
+        >
+          工作区域文件树
+        </button>
+        <button
+          className={panel === 'inbox' ? 'inbox-manager-tab inbox-manager-tab-active' : 'inbox-manager-tab'}
+          data-skin-exempt=""
+          onClick={() => setPanel('inbox')}
+        >
+          Inbox 管理
+        </button>
+      </div>
+      <div className={panel === 'tree' ? 'inbox-manager-panel' : 'inbox-manager-panel inbox-manager-panel-hidden'}>
+        <WorkspaceTreePanel />
+      </div>
+      <div className={panel === 'inbox' ? 'inbox-manager-panel' : 'inbox-manager-panel inbox-manager-panel-hidden'}>
+        <InboxPanel />
       </div>
     </>
   )

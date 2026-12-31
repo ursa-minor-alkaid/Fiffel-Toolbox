@@ -1,22 +1,23 @@
 {
   "id": "inbox-manager",
-  "name": "Inbox 管理",
-  "icon": "inbox",
-  "description": "搜索本机所有名为 inbox 的文件夹，支持按内置规则排除系统与依赖目录，并把列表导出为 Markdown",
-  "version": "0.2.0",
+  "name": "整合管理",
+  "icon": "layers",
+  "description": "工作区域文件树与 Inbox 管理：扫描系统盘之外的盘并以可折叠树展示目录及下三级子文件夹，支持排除规则与勾选导出 Markdown；Inbox 管理搜索本机所有名为 inbox 的文件夹",
+  "version": "0.3.0",
+  "timeoutMs": 90000,
   "permissions": ["storage", "fs:any", "exec", "dialog"],
   "i18n": {
     "zh-TW": {
-      "name": "Inbox 管理",
-      "description": "搜尋本機所有名為 inbox 的資料夾，支援依內建規則排除系統與相依性目錄，並將清單匯出為 Markdown"
+      "name": "整合管理",
+      "description": "工作區域檔案樹與 Inbox 管理：掃描系統碟之外的磁碟並以可折疊樹展示目錄及下三層子資料夾，支援排除規則與勾選匯出 Markdown；Inbox 管理搜尋本機所有名為 inbox 的資料夾"
     },
     "en": {
-      "name": "Inbox Manager",
-      "description": "Search every folder named inbox on this machine, exclude system and dependency folders with built-in rules, and export the list as Markdown"
+      "name": "Integration Manager",
+      "description": "Workspace file tree and Inbox management: scans drives other than the system drive and shows directories with up to three levels of subfolders in a collapsible tree, with exclusion rules and checkbox export to Markdown; Inbox management searches every folder named inbox on this machine"
     },
     "fr": {
-      "name": "Gestion d'Inbox",
-      "description": "Recherche tous les dossiers nommés inbox sur la machine, exclut les dossiers système et de dépendances selon des règles intégrées et exporte la liste au format Markdown"
+      "name": "Gestion d'intégration",
+      "description": "Arborescence de fichiers d'espace de travail et gestion des Inbox : analyse les lecteurs autres que le lecteur système et affiche les répertoires et trois niveaux de sous-dossiers dans une arborescence repliable, avec des règles d'exclusion et une exportation Markdown par cases à cocher ; la gestion des Inbox recherche tous les dossiers nommés inbox sur la machine"
     }
   }
 }

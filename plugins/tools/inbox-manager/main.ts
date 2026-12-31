@@ -17,7 +17,15 @@ import type {
   SearchResult,
   StartEverythingResult,
   ExcludedRow,
-  ExportResult
+  ExportResult,
+  DriveItem,
+  DrivesResult,
+  TreeDirItem,
+  TreeDirsResult,
+  TreeOverrideMode,
+  TreeOverridesResult,
+  TreeMarkdownResult,
+  TreeWriteResult
 } from './types'
 import { basename, dirname, isAbsolute, joinPath } from '@fiffel/sdk/paths'
 
@@ -34,7 +42,30 @@ const DEFAULT_SETTINGS: InboxSettings = {
   exactMatch: true,
   extraRoots: [],
   exportDir: '',
-  excludeEnabled: true
+  excludeEnabled: true,
+  treeExportDir: '',
+  treeExcludeEnabled: true
+}
+
+/** 把存储里的局部设置与默认值合并成完整设置对象，逐字段做类型回落 */
+async function readSettings(ctx: PluginContext): Promise<InboxSettings> {
+  const raw = await ctx.storage.get<Partial<InboxSettings>>('settings', DEFAULT_SETTINGS)
+  return {
+    esPath: typeof raw?.esPath === 'string' ? raw.esPath : DEFAULT_SETTINGS.esPath,
+    exactMatch: typeof raw?.exactMatch === 'boolean' ? raw.exactMatch : DEFAULT_SETTINGS.exactMatch,
+    extraRoots: Array.isArray(raw?.extraRoots) ? raw.extraRoots : [],
+    exportDir: typeof raw?.exportDir === 'string' ? raw.exportDir : DEFAULT_SETTINGS.exportDir,
+    excludeEnabled:
+      typeof raw?.excludeEnabled === 'boolean'
+        ? raw.excludeEnabled
+        : DEFAULT_SETTINGS.excludeEnabled,
+    treeExportDir:
+      typeof raw?.treeExportDir === 'string' ? raw.treeExportDir : DEFAULT_SETTINGS.treeExportDir,
+    treeExcludeEnabled:
+      typeof raw?.treeExcludeEnabled === 'boolean'
+        ? raw.treeExcludeEnabled
+        : DEFAULT_SETTINGS.treeExcludeEnabled
+  }
 }
 
 type MetaMap = Record<string, { note: string; pinned: boolean }>
@@ -103,6 +134,93 @@ export function matchExcludeRule(absPath: string): string | null {
   if (VERSION_PATTERN.test(name)) return '软件生成名称（版本号）'
   if (BACKUP_SUFFIX_PATTERN.test(name)) return '软件生成名称（备份或临时后缀）'
   return null
+}
+
+type TreeOverrides = Record<string, TreeOverrideMode>
+
+const TREE_DIR_LIMIT = 400
+const TREE_NODE_LIMIT = 6000
+const TREE_MAX_DEPTH = 3
+const TREE_SCAN_CONCURRENCY = 32
+const TREE_OVERRIDES_KEY = 'tree-overrides'
+
+/** 并发上限执行映射，单项失败返回 null，不中断整体 */
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<(R | null)[]> {
+  const results: (R | null)[] = new Array(items.length).fill(null)
+  const total = items.length
+  if (!total) return results
+  const concurrency = Math.max(1, Math.min(limit, total))
+  let cursor = 0
+  const runner = async (): Promise<void> => {
+    while (cursor < total) {
+      const index = cursor
+      cursor += 1
+      try {
+        results[index] = await worker(items[index], index)
+      } catch {
+        results[index] = null
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: concurrency }, () => runner()))
+  return results
+}
+
+/** 读覆盖表，键为 normalizeKey 归一化后的路径 */
+async function readTreeOverrides(ctx: PluginContext): Promise<TreeOverrides> {
+  const raw = await ctx.storage.get<TreeOverrides>(TREE_OVERRIDES_KEY, {})
+  const result: TreeOverrides = {}
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return result
+  for (const [key, value] of Object.entries(raw)) {
+    if (value !== 'include' && value !== 'exclude') continue
+    const normalized = normalizeKey(key)
+    if (normalized) result[normalized] = value
+  }
+  return result
+}
+
+/** 综合手动覆盖、规则开关与内置规则，得到最终排除结论 */
+function resolveTreeExclusion(
+  absPath: string,
+  overrides: TreeOverrides,
+  excludeEnabled: boolean
+): { ruleReason: string | null; override: TreeOverrideMode | null; excluded: string | null } {
+  const ruleReason = matchExcludeRule(absPath)
+  const override = overrides[normalizeKey(absPath)] ?? null
+  if (override === 'include') return { ruleReason, override, excluded: null }
+  if (override === 'exclude') return { ruleReason, override, excluded: '手动排除' }
+  return { ruleReason, override, excluded: excludeEnabled ? ruleReason : null }
+}
+
+/** 读单个目录下的直接子文件夹，按名称不区分大小写排序 */
+async function listChildDirs(
+  ctx: PluginContext,
+  dir: string
+): Promise<{ dirs: { name: string; path: string }[]; error: string }> {
+  let names: string[]
+  try {
+    names = await ctx.fs.listAt(dir)
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err)
+    return { dirs: [], error: detail || '未知错误' }
+  }
+  const prefix = /[\\/]+$/.test(dir) ? dir : `${dir}\\`
+  const stats = await mapWithConcurrency(names, TREE_SCAN_CONCURRENCY, async (name) => {
+    const full = `${prefix}${name}`
+    const stat = await ctx.fs.statAt(full)
+    return stat.isDirectory ? { name, path: full } : null
+  })
+  const dirs = stats.filter((item): item is { name: string; path: string } => item !== null)
+  dirs.sort((a, b) => {
+    const left = a.name.toLowerCase()
+    const right = b.name.toLowerCase()
+    return left < right ? -1 : left > right ? 1 : 0
+  })
+  return { dirs, error: '' }
 }
 
 /** 设置里的 esPath 只接受真实存在的 es.exe，非法时跳过并回退自动探测 */
@@ -304,9 +422,13 @@ function exportStamp(now = new Date()): string {
   return `${date}-${time}`
 }
 
-/** 同名已存在时依次追加 -2、-3，保留 -100 之后的毫秒回退 */
-async function uniqueExportTarget(ctx: PluginContext, directory: string): Promise<string> {
-  const base = `inbox-list-${exportStamp()}`
+/** 同名已存在时依次追加 -2、-3，保留 -100 之后的毫秒回退；prefix 为导出文件名前缀 */
+async function uniqueExportTarget(
+  ctx: PluginContext,
+  directory: string,
+  prefix = 'inbox-list-'
+): Promise<string> {
+  const base = `${prefix}${exportStamp()}`
   for (let index = 1; index <= 100; index += 1) {
     const name = index === 1 ? `${base}.md` : `${base}-${index}.md`
     const target = joinPath(directory, name)
@@ -337,6 +459,8 @@ interface SetSettingsInput {
   extraRoots?: string[]
   exportDir?: string
   excludeEnabled?: boolean
+  treeExportDir?: string
+  treeExcludeEnabled?: boolean
 }
 
 function parseSetSettingsInput(raw: unknown): SetSettingsInput {
@@ -360,6 +484,15 @@ function parseSetSettingsInput(raw: unknown): SetSettingsInput {
   }
   if (input.excludeEnabled !== undefined && input.excludeEnabled !== null) {
     result.excludeEnabled = expectBoolean(input.excludeEnabled, `${label}.excludeEnabled`)
+  }
+  if (input.treeExportDir !== undefined && input.treeExportDir !== null) {
+    result.treeExportDir = expectText(input.treeExportDir, `${label}.treeExportDir`)
+  }
+  if (input.treeExcludeEnabled !== undefined && input.treeExcludeEnabled !== null) {
+    result.treeExcludeEnabled = expectBoolean(
+      input.treeExcludeEnabled,
+      `${label}.treeExcludeEnabled`
+    )
   }
   return result
 }
@@ -459,27 +592,29 @@ const handlers: Record<string, PluginHandler> = {
     },
 
     async getSettings(_args, ctx): Promise<InboxSettings> {
-      return ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
+      return readSettings(ctx)
     },
 
     setSettings: defineHandler({
       input: parseSetSettingsInput,
       run: async (input, ctx): Promise<InboxSettings> => {
-        const current = await ctx.storage.get<InboxSettings>('settings', DEFAULT_SETTINGS)
-        const rawExportDir = input.exportDir ? input.exportDir.trim() : ''
-        const exportDir = rawExportDir && isAbsolute(rawExportDir) ? rawExportDir : ''
-        const excludeEnabled =
-          input.excludeEnabled !== undefined
-            ? input.excludeEnabled
-            : typeof current?.excludeEnabled === 'boolean'
-              ? current.excludeEnabled
-              : DEFAULT_SETTINGS.excludeEnabled
-        const merged: InboxSettings = {
-          esPath: input.esPath ?? DEFAULT_SETTINGS.esPath,
-          exactMatch: input.exactMatch ?? DEFAULT_SETTINGS.exactMatch,
-          extraRoots: input.extraRoots ?? DEFAULT_SETTINGS.extraRoots,
-          exportDir,
-          excludeEnabled
+        const current = await readSettings(ctx)
+        const merged: InboxSettings = { ...current }
+        if (input.esPath !== undefined) merged.esPath = input.esPath
+        if (input.exactMatch !== undefined) merged.exactMatch = input.exactMatch
+        if (input.extraRoots !== undefined) merged.extraRoots = input.extraRoots
+        if (input.exportDir !== undefined) {
+          const rawExportDir = input.exportDir.trim()
+          merged.exportDir = rawExportDir && isAbsolute(rawExportDir) ? rawExportDir : ''
+        }
+        if (input.excludeEnabled !== undefined) merged.excludeEnabled = input.excludeEnabled
+        if (input.treeExportDir !== undefined) {
+          const rawTreeExportDir = input.treeExportDir.trim()
+          merged.treeExportDir =
+            rawTreeExportDir && isAbsolute(rawTreeExportDir) ? rawTreeExportDir : ''
+        }
+        if (input.treeExcludeEnabled !== undefined) {
+          merged.treeExcludeEnabled = input.treeExcludeEnabled
         }
         await ctx.storage.set('settings', merged)
         return merged
@@ -698,6 +833,173 @@ const handlers: Record<string, PluginHandler> = {
         meta[key] = { note: meta[key]?.note ?? '', pinned }
         await ctx.storage.set('meta', meta)
         return true
+      }
+    }),
+
+    /** 探测 A-Z 盘符，跳过系统盘，只返回真实存在且为目录的盘 */
+    async listDrives(_args, ctx): Promise<DrivesResult> {
+      const systemDrive = (process.env['SystemDrive'] ?? 'C:')
+        .replace(/[:\\/]+$/, '')
+        .toUpperCase()
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+      const probes = await Promise.all(
+        letters.map(async (letter): Promise<DriveItem | null> => {
+          if (letter === systemDrive) return null
+          const root = `${letter}:\\`
+          try {
+            const stat = await ctx.fs.statAt(root)
+            return stat.isDirectory ? { letter, root } : null
+          } catch {
+            return null
+          }
+        })
+      )
+      const drives = probes.filter((item): item is DriveItem => item !== null)
+      return { drives }
+    },
+
+    listTreeDirs: defineHandler({
+      input: (raw: unknown) => {
+        const label = 'inbox-manager.listTreeDirs 入参'
+        const input = expectObject(raw, label)
+        const path = expectString(input.path, `${label}.path`)
+        if (!isAbsolute(path)) throw new Error(`${label}.path 必须是绝对路径`)
+        return { path }
+      },
+      run: async ({ path: target }, ctx): Promise<TreeDirsResult> => {
+        const settings = await readSettings(ctx)
+        const excludeEnabled = settings.treeExcludeEnabled !== false
+        const overrides = await readTreeOverrides(ctx)
+        const listed = await listChildDirs(ctx, target)
+        if (listed.error) return { items: [], truncated: false, total: 0 }
+        const items: TreeDirItem[] = listed.dirs.map((dir) => {
+          const decision = resolveTreeExclusion(dir.path, overrides, excludeEnabled)
+          return {
+            name: dir.name,
+            path: dir.path,
+            ruleReason: decision.ruleReason,
+            override: decision.override,
+            excluded: decision.excluded
+          }
+        })
+        const total = items.length
+        return {
+          items: items.slice(0, TREE_DIR_LIMIT),
+          truncated: total > TREE_DIR_LIMIT,
+          total
+        }
+      }
+    }),
+
+    async getTreeOverrides(_args, ctx): Promise<TreeOverridesResult> {
+      return { overrides: await readTreeOverrides(ctx) }
+    },
+
+    setTreeOverride: defineHandler({
+      input: (raw: unknown): { path: string; mode: TreeOverrideMode | 'reset' } => {
+        const label = 'inbox-manager.setTreeOverride 入参'
+        const input = expectObject(raw, label)
+        const path = expectString(input.path, `${label}.path`)
+        if (!isAbsolute(path)) throw new Error(`${label}.path 必须是绝对路径`)
+        const mode = expectString(input.mode, `${label}.mode`)
+        if (mode !== 'include' && mode !== 'exclude' && mode !== 'reset') {
+          throw new Error(`${label}.mode 只能是 include、exclude 或 reset`)
+        }
+        return { path, mode }
+      },
+      run: async ({ path: target, mode }, ctx): Promise<TreeOverridesResult> => {
+        const overrides = await readTreeOverrides(ctx)
+        const key = normalizeKey(target)
+        if (mode === 'reset') {
+          delete overrides[key]
+        } else if (key) {
+          overrides[key] = mode
+        }
+        await ctx.storage.set(TREE_OVERRIDES_KEY, overrides)
+        return { overrides }
+      }
+    }),
+
+    buildTreeMarkdown: defineHandler({
+      input: (raw: unknown) => {
+        const label = 'inbox-manager.buildTreeMarkdown 入参'
+        const input = expectObject(raw, label)
+        const path = expectString(input.path, `${label}.path`)
+        if (!isAbsolute(path)) throw new Error(`${label}.path 必须是绝对路径`)
+        return { path }
+      },
+      run: async ({ path: target }, ctx): Promise<TreeMarkdownResult> => {
+        const settings = await readSettings(ctx)
+        const excludeEnabled = settings.treeExcludeEnabled !== false
+        const overrides = await readTreeOverrides(ctx)
+        const rootChildren = await listChildDirs(ctx, target)
+        if (rootChildren.error) {
+          return {
+            ok: false,
+            markdown: '',
+            count: 0,
+            truncated: false,
+            message: `无法读取目录：${rootChildren.error}`
+          }
+        }
+        const entries: string[] = []
+        const stack: { name: string; path: string; depth: number }[] = []
+        /** 过滤被排除的子目录后按原顺序压栈，使弹出顺序为深度优先且父节点在前 */
+        const pushChildren = (children: { name: string; path: string }[], depth: number): void => {
+          for (let index = children.length - 1; index >= 0; index -= 1) {
+            const child = children[index]
+            const decision = resolveTreeExclusion(child.path, overrides, excludeEnabled)
+            if (decision.excluded !== null) continue
+            stack.push({ name: child.name, path: child.path, depth })
+          }
+        }
+        pushChildren(rootChildren.dirs, 1)
+        let count = 0
+        let truncated = false
+        while (stack.length) {
+          if (count >= TREE_NODE_LIMIT) {
+            truncated = true
+            break
+          }
+          const node = stack.pop()!
+          entries.push(`${'  '.repeat(node.depth - 1)}- ${node.name}`)
+          count += 1
+          if (node.depth < TREE_MAX_DEPTH) {
+            const listed = await listChildDirs(ctx, node.path)
+            if (!listed.error && listed.dirs.length) pushChildren(listed.dirs, node.depth + 1)
+          }
+        }
+        const markdown = entries.length
+          ? [`## ${target}`, '', ...entries].join('\n')
+          : [`## ${target}`, '', '_（无子文件夹）_'].join('\n')
+        return { ok: true, markdown, count, truncated, message: '' }
+      }
+    }),
+
+    writeTreeMarkdown: defineHandler({
+      input: (raw: unknown) => {
+        const label = 'inbox-manager.writeTreeMarkdown 入参'
+        const input = expectObject(raw, label)
+        return { content: expectText(input.content, `${label}.content`) }
+      },
+      run: async ({ content }, ctx): Promise<TreeWriteResult> => {
+        const settings = await readSettings(ctx)
+        const dir = settings.treeExportDir.trim()
+        if (!dir || !isAbsolute(dir)) {
+          return { ok: false, path: null, message: '请先在下方指定导出目录' }
+        }
+        if (!content.trim()) {
+          return { ok: false, path: null, message: '没有可导出的内容' }
+        }
+        try {
+          await ctx.fs.mkdirAt(dir)
+          const target = await uniqueExportTarget(ctx, dir, 'workspace-tree-')
+          await ctx.fs.writeTextAt(target, content)
+          return { ok: true, path: target, message: '' }
+        } catch (err) {
+          const detail = err instanceof Error ? err.message : String(err)
+          return { ok: false, path: null, message: `导出失败：${detail}` }
+        }
       }
     })
 }

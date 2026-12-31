@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.9] - 2026-12-31
+
+### Added
+
+- 整合管理新增「工作区域文件树」子板块：扫描系统盘之外的所有盘，只读访问（`ctx.fs.listAt` / `ctx.fs.statAt`），不写入用户磁盘；以可折叠树展示目录及其下三级子文件夹，懒加载，点开文件夹才读取下一级；内置排除规则复用 Inbox 管理的系统目录、依赖与缓存、临时目录、GUID、哈希串、版本号、备份或临时后缀与隐藏目录规则，可在界面关闭，被排除目录以弱化样式加原因标签显示，支持逐项强制纳入或排除并持久化覆盖表；勾选目录后导出为 Markdown 嵌套无序列表（每层缩进 2 空格，各根为 `## <绝对路径>` 段），写入用户指定导出目录，文件名 `workspace-tree-YYYYMMDD-HHMMSS.md`；单目录返回上限 400 个文件夹，单根导出上限 6000 个，超出时截断并在界面与导出文件提示；不依赖 Everything。
+- 整合管理主进程新增 `listDrives`、`listTreeDirs`、`getTreeOverrides`、`setTreeOverride`、`buildTreeMarkdown`、`writeTreeMarkdown` 六个 handler。
+- 整合管理设置新增 `treeExportDir`（工作树导出目录绝对路径，空串为未设置）与 `treeExcludeEnabled`（是否启用工作树排除规则，默认开启），新增存储键 `tree-overrides`，落盘为 `<userData>/plugin-data/inbox-manager/store/tree-overrides.json`。
+- 新增 `plugins/tools/inbox-manager/inbox-manager.css`，类名全部以 `inbox-manager-` 开头，配色只用框架契约变量与带回退值的皮肤槽位，九套皮肤无需改样式文件即可覆盖。
+
+### Changed
+
+- 插件显示名由「Inbox 管理」改为「整合管理」（插件 id 与目录名 `inbox-manager` 不变），简中与繁中为「整合管理」、英文为 `Integration Manager`、法文为 `Gestion d'intégration`；图标由 `inbox` 改为 `layers`；插件 `version` 升至 0.3.0，清单新增 `timeoutMs: 90000`，权限保持 `storage`、`fs:any`、`exec`、`dialog` 不变。
+- 整合管理视图拆为「工作区域文件树」与「Inbox 管理」两个始终挂载、可点击切换的子板块，切换不重新搜索；Inbox 管理子板块的功能与代码原样平移，仍优先调用 Everything 的 `es.exe`，失败时降级为目录扫描。
+
 ## [0.3.8] - 2026-12-31
 
 ### Added

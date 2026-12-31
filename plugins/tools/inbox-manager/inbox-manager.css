@@ -1,0 +1,129 @@
+/* 整合管理：标签栏、面板与工作区域文件树。
+   类名统一使用 inbox-manager- 前缀，颜色与边框取自框架主题变量。 */
+
+.inbox-manager-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 30px;
+  border-bottom: max(1px, var(--bd)) solid var(--hairline);
+}
+
+.inbox-manager-tab {
+  padding: 7px 14px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+  transition: color var(--motion), border-color var(--motion);
+}
+
+.inbox-manager-tab:hover:not(:disabled) {
+  color: var(--cream);
+  box-shadow: none;
+  transform: none;
+}
+
+.inbox-manager-tab-active {
+  color: var(--cream);
+  border-bottom-color: var(--pink);
+}
+
+.inbox-manager-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.inbox-manager-panel-hidden {
+  display: none;
+}
+
+.inbox-manager-tree {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-size: var(--skin-mono-size, 12px);
+}
+
+.inbox-manager-tree-drive {
+  padding-bottom: 6px;
+}
+
+.inbox-manager-tree-drive-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px 4px;
+  color: var(--muted);
+  border-bottom: max(1px, var(--bd)) solid var(--hairline);
+}
+
+.inbox-manager-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+}
+
+.inbox-manager-tree-row:hover {
+  background: var(--row-hover);
+}
+
+.inbox-manager-tree-row-excluded {
+  opacity: 0.72;
+}
+
+.inbox-manager-tree-row-excluded .inbox-manager-tree-name {
+  color: var(--muted);
+}
+
+.inbox-manager-tree-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  padding: 0;
+  font-size: 11px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.inbox-manager-tree-chevron:hover:not(:disabled) {
+  color: var(--cream);
+  box-shadow: none;
+  transform: none;
+}
+
+.inbox-manager-tree-chevron-placeholder {
+  visibility: hidden;
+}
+
+.inbox-manager-tree-name {
+  overflow-wrap: anywhere;
+}
+
+.inbox-manager-tree-tag {
+  color: var(--amber);
+}
+
+.inbox-manager-tree-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.inbox-manager-tree-children {
+  margin-left: 14px;
+  border-left: max(1px, var(--bd)) solid var(--hairline);
+}

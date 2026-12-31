@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.8" src="https://img.shields.io/badge/version-0.3.8-3fb950">
+  <img alt="version 0.3.9" src="https://img.shields.io/badge/version-0.3.9-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="9 skins" src="https://img.shields.io/badge/skins-9-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
@@ -10,7 +10,7 @@
 
 <p align="center"><a href="../README.md">English</a> | 简体中文 | <a href="README.fr.md">Français</a></p>
 
-本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、Inbox 管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场、反人类九套皮肤插件；全部数据保存在本机，不依赖云服务。
+本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、整合管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场、反人类九套皮肤插件；全部数据保存在本机，不依赖云服务。
 
 <p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与九套皮肤" width="960"></p>
 
@@ -25,7 +25,7 @@
 | 记账 (`ledger`) | 四币种（CNY / EUR / USD / GBP）单式记账：账户余额、两级分类、标签、按月 / ISO 周 / 自定义区间汇总、历史汇率快照、大额支出独立账本、整库备份恢复与 CSV / Markdown / XLSX 导出 | `plugins/tools/ledger/main.ts` |
 | 提示词 (`prompt-vault`) | 集中保存提示词的仓库：标题、Emoji、标签、更新日期、版本与正文，搜索、拖拽排序、一键复制、Markdown / JSON 导出，内置 Cherry Studio 种子提示词并兼容旧版迁移 | `plugins/tools/prompt-vault/main.ts` |
 | API 配置 (`api-vault`) | 保存 API 名称、服务商、Base URL、模型列表与备注，API Key 经系统 `safeStorage` 按插件命名空间加密，支持显示 / 复制 / 掩码与 Markdown / JSON 导出 | `plugins/tools/api-vault/main.ts` |
-| Inbox 管理 (`inbox-manager`) | 搜索本机所有名为 inbox 的文件夹，优先调用 Everything 的 `es.exe`，缺失时降级为目录扫描；支持过滤、文件数与占用统计、预览、打开、置顶与备注；支持一键导出当前列表到固定目录（Markdown），内置排除规则默认隐藏系统、依赖、缓存与临时路径，可在列表下方关闭并查看被排除项及命中原因 | `plugins/tools/inbox-manager/main.ts` |
+| 整合管理 (`inbox-manager`) | 两个可点击切换、始终挂载的子板块，切换不重新搜索：工作区域文件树扫描系统盘之外的所有盘，排除软件与系统生成的目录，以可折叠树展示目录及其下三级子文件夹，勾选后导出 Markdown；Inbox 管理搜索本机所有名为 inbox 的文件夹，优先调用 Everything 的 `es.exe`，缺失时降级为目录扫描，支持过滤、文件数与占用统计、预览、打开、置顶与备注，支持一键导出当前列表到固定目录（Markdown），内置排除规则默认隐藏系统、依赖、缓存与临时路径，可在列表下方关闭并查看被排除项及命中原因 | `plugins/tools/inbox-manager/main.ts` |
 | HTML Hub (`webapp`) | 登记本地 HTML 文件或目录，通过 `tbx://` 自定义协议运行并注入 `localStorage` 持久化 shim；支持分组、拖拽排序、沉浸预览、源文件变动自动刷新、控制台日志与存储管理 | `plugins/tools/webapp/main.ts` |
 
 每个工具插件都是自包含目录：`plugin.json` 为唯一清单来源，`main.ts` 提供主进程处理器，`view.tsx` 提供界面。主进程代码运行在独立的 Electron `utilityProcess` 中，能力调用经 RPC 发起，由宿主对照 `plugin.json` 声明的权限逐项校验。
@@ -66,14 +66,14 @@ Fiffel/
 ├── LICENSE
 ├── launch-fiffel.vbs         # Windows 快速启动脚本
 ├── bin/
-│   └── es.exe                # Inbox 管理随附的 Everything 命令行工具
+│   └── es.exe                # 整合管理（Inbox 管理子板块）随附的 Everything 命令行工具
 ├── examples/
 │   └── local-storage-demo.html
 ├── plugins/
 │   ├── tools/                # 工具插件
 │   │   ├── _template/        # 最小插件模板，不参与构建、校验与加载
 │   │   ├── api-vault/        # API 配置
-│   │   ├── inbox-manager/    # Inbox 管理
+│   │   ├── inbox-manager/    # 整合管理
 │   │   ├── ledger/           # 记账
 │   │   ├── prompt-vault/     # 提示词
 │   │   └── webapp/           # HTML Hub
@@ -117,7 +117,7 @@ Fiffel/
 │   ├── 决策记录.md
 │   ├── 工具插件开发规范.md
 │   ├── 皮肤插件开发指南.md
-│   ├── 设计/                 # 记账与 Inbox 管理的历史设计文档
+│   ├── 设计/                 # 记账与整合管理的历史设计文档
 │   └── assets/               # README 配图
 ├── README.md
 └── .gitignore
@@ -144,7 +144,7 @@ Fiffel/
 - 界面：lucide-react 1.66.0、react-dom 18.3.1
 - 导出：xlsx 0.18.5（devDependencies，构建期内联进插件产物）
 - 记账：汇率来自 `frankfurter.app`（可选，离线时可手动填写汇率）
-- Inbox 管理：可选 Everything 的 `es.exe`（优先使用随附 `bin/es.exe`，其次 PATH 与常见安装路径；缺失时降级为目录扫描）
+- 整合管理：Inbox 管理子板块可选 Everything 的 `es.exe`（优先使用随附 `bin/es.exe`，其次 PATH 与常见安装路径；缺失时降级为目录扫描），工作区域文件树直接读取目录，不依赖 Everything
 - API 配置：依赖 Electron `safeStorage`（Windows 上为 DPAPI）
 - HTML Hub：无额外依赖，使用 Electron 自定义协议
 

@@ -77,7 +77,7 @@
     <text class="sub" x="320" y="343">密钥按插件加密 · 掩码显示与导出</text>
 
     <rect class="card" x="308" y="364" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="385">Inbox 管理</text>
+    <text class="item-m" x="320" y="385">整合管理</text>
     <text class="mono" x="600" y="385" text-anchor="end">inbox-manager</text>
     <text class="sub" x="320" y="403">Everything 优先搜索 · 排除规则 · 导出</text>
 
