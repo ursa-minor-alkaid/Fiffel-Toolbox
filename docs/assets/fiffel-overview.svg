@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-label="Fiffel 总览：应用外壳、五个工具插件与十套皮肤">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-label="Fiffel 总览：应用外壳、六个工具插件与十套皮肤">
   <title>Fiffel 桌面工具箱总览</title>
-  <desc>应用外壳、五个工具插件与按浅色、深色、风格三类组织的十套皮肤插件</desc>
+  <desc>应用外壳、六个工具插件与按浅色、深色、风格三类组织的十套皮肤插件</desc>
   <style>
     svg {
       --surface:            #F7F6F3;
@@ -36,7 +36,7 @@
   <rect class="bg" x="0" y="0" width="960" height="566"/>
 
   <text class="title" x="32" y="48">Fiffel 桌面工具箱</text>
-  <text class="sub" x="32" y="72">本地优先 · 薄外壳 + 插件化 · 五个工具插件 · 十套皮肤 · 无云同步</text>
+  <text class="sub" x="32" y="72">本地优先 · 薄外壳 + 插件化 · 六个工具插件 · 十套皮肤 · 无云同步</text>
 
   <!-- 应用外壳 -->
   <g id="shell">
@@ -57,34 +57,39 @@
   <!-- 工具插件（焦点） -->
   <g id="tool-plugins">
     <rect class="panel-focus" x="288" y="100" width="344" height="408" rx="12"/>
-    <text class="h" x="308" y="136">五个工具插件</text>
+    <text class="h" x="308" y="136">六个工具插件</text>
     <text class="mono" x="308" y="158">plugins/tools/&lt;id&gt;/</text>
     <line class="rule" x1="308" y1="170" x2="612" y2="170"/>
 
-    <rect class="card" x="308" y="184" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="205">记账</text>
-    <text class="mono" x="600" y="205" text-anchor="end">ledger</text>
-    <text class="sub" x="320" y="223">四币种账本 · 大额账本 · 多格式导出</text>
+    <rect class="card" x="308" y="184" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="203">记账</text>
+    <text class="mono" x="600" y="203" text-anchor="end">ledger</text>
+    <text class="sub" x="320" y="220">四币种账本 · 大额账本 · 多格式导出</text>
 
-    <rect class="card" x="308" y="244" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="265">提示词</text>
-    <text class="mono" x="600" y="265" text-anchor="end">prompt-vault</text>
-    <text class="sub" x="320" y="283">提示词库 · 搜索 · 拖拽排序 · 种子提示词</text>
+    <rect class="card" x="308" y="236" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="255">提示词</text>
+    <text class="mono" x="600" y="255" text-anchor="end">prompt-vault</text>
+    <text class="sub" x="320" y="272">提示词库 · 搜索 · 拖拽排序 · 种子提示词</text>
 
-    <rect class="card" x="308" y="304" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="325">API 配置</text>
-    <text class="mono" x="600" y="325" text-anchor="end">api-vault</text>
-    <text class="sub" x="320" y="343">密钥按插件加密 · 掩码显示与导出</text>
+    <rect class="card" x="308" y="288" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="307">API 配置</text>
+    <text class="mono" x="600" y="307" text-anchor="end">api-vault</text>
+    <text class="sub" x="320" y="324">密钥按插件加密 · 掩码显示与导出</text>
 
-    <rect class="card" x="308" y="364" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="385">整合管理</text>
-    <text class="mono" x="600" y="385" text-anchor="end">inbox-manager</text>
-    <text class="sub" x="320" y="403">Everything 优先搜索 · 排除规则 · 导出</text>
+    <rect class="card" x="308" y="340" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="359">整合管理</text>
+    <text class="mono" x="600" y="359" text-anchor="end">inbox-manager</text>
+    <text class="sub" x="320" y="376">Everything 优先搜索 · 排除规则 · 导出</text>
 
-    <rect class="card" x="308" y="424" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="445">HTML Hub</text>
-    <text class="mono" x="600" y="445" text-anchor="end">webapp</text>
-    <text class="sub" x="320" y="463">本地 HTML 面板 · tbx:// 协议 · 存储注入</text>
+    <rect class="card" x="308" y="392" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="411">HTML Hub</text>
+    <text class="mono" x="600" y="411" text-anchor="end">webapp</text>
+    <text class="sub" x="320" y="428">本地 HTML 面板 · tbx:// 协议 · 存储注入</text>
+
+    <rect class="card" x="308" y="444" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="463">语音备忘录</text>
+    <text class="mono" x="600" y="463" text-anchor="end">voice-memo</text>
+    <text class="sub" x="320" y="480">录音转文字 · 备忘录与文件夹管理</text>
   </g>
 
   <!-- 皮肤插件 -->

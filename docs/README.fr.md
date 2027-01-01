@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.11" src="https://img.shields.io/badge/version-0.3.11-3fb950">
-  <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
+  <img alt="version 0.3.12" src="https://img.shields.io/badge/version-0.3.12-3fb950">
+  <img alt="6 plugins" src="https://img.shields.io/badge/plugins-6-8957e5">
   <img alt="10 skins" src="https://img.shields.io/badge/skins-10-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center"><a href="../README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | Français</p>
 
-Boîte à outils de bureau personnelle locale, construite avec Electron, React et TypeScript. L'enveloppe fournit la fenêtre et le bac système, l'enveloppe des réglages, le moteur de thèmes, l'hôte de greffons, le stockage et les secrets, ainsi que l'import et l'export de données. Les outils et les thèmes sont des greffons autonomes dans `plugins/tools/<id>/` et `plugins/skins/<catégorie>/<id>/`, déclarés par `plugin.json`. Le dépôt embarque cinq greffons d'outils (Comptabilité, Invites, Configuration d'API, Gestion d'intégration, HTML Hub) et dix greffons de thème (Blanc simple, Vert terminal, Espace profond, GitHub sombre, Hermès cyanotype, Papier, Verre liquide, Pâturage, Anti-Humain, Windows 11). Toutes les données restent sur la machine, sans service cloud.
+Boîte à outils de bureau personnelle locale, construite avec Electron, React et TypeScript. L'enveloppe fournit la fenêtre et le bac système, l'enveloppe des réglages, le moteur de thèmes, l'hôte de greffons, le stockage et les secrets, ainsi que l'import et l'export de données. Les outils et les thèmes sont des greffons autonomes dans `plugins/tools/<id>/` et `plugins/skins/<catégorie>/<id>/`, déclarés par `plugin.json`. Le dépôt embarque six greffons d'outils (Comptabilité, Invites, Configuration d'API, Gestion d'intégration, HTML Hub, Mémo vocal) et dix greffons de thème (Blanc simple, Vert terminal, Espace profond, GitHub sombre, Hermès cyanotype, Papier, Verre liquide, Pâturage, Anti-Humain, Windows 11). Toutes les données restent sur la machine, sans service cloud.
 
-<p align="center"><img src="assets/fiffel-overview-en.svg" alt="Fiffel en un coup d'œil : enveloppe, cinq greffons et dix thèmes" width="960"></p>
+<p align="center"><img src="assets/fiffel-overview-en.svg" alt="Fiffel en un coup d'œil : enveloppe, six greffons et dix thèmes" width="960"></p>
 
 Philosophie et maintenance (en chinois) : [项目思想](项目思想.md) · [开发指南](开发指南.md) · [工具插件开发规范](工具插件开发规范.md) · [皮肤插件开发指南](皮肤插件开发指南.md) · [接口配置](接口配置.md) · [决策记录](决策记录.md) · [CHANGELOG](CHANGELOG.md) · [ROADMAP](ROADMAP.md)
 
@@ -27,6 +27,7 @@ Philosophie et maintenance (en chinois) : [项目思想](项目思想.md) · [�
 | Configuration d'API (`api-vault`) | Conserve nom, fournisseur, URL de base, liste de modèles et notes ; les clés d'API sont chiffrées via `safeStorage` du système dans un espace de noms par greffon, avec affichage / copie / masquage et export Markdown / JSON | `plugins/tools/api-vault/main.ts` |
 | Gestion d'intégration (`inbox-manager`) | Deux panneaux commutables toujours montés, le basculement ne relance pas les recherches : l'arborescence des fichiers de l'espace de travail parcourt tous les disques sauf le disque système, exclut les dossiers générés par les logiciels et le système, présente les dossiers et leurs trois niveaux de sous-dossiers en arborescence repliable et exporte les dossiers cochés en Markdown ; Gestion d'Inbox recherche tous les dossiers nommés inbox sur la machine, en priorité avec `es.exe` d'Everything et en repli par parcours de répertoires, avec filtrage, statistiques de fichiers et d'espace, aperçu, ouverture, épinglage et notes, export en un clic de la liste courante vers un dossier fixe au format Markdown, et règles d'exclusion intégrées masquant par défaut les chemins système, de dépendances, de cache et temporaires, désactivables sous la liste avec affichage des éléments exclus et du motif | `plugins/tools/inbox-manager/main.ts` |
 | HTML Hub (`webapp`) | Enregistre des fichiers ou dossiers HTML locaux et les sert via le protocole personnalisé `tbx://` avec un shim de persistance `localStorage` injecté ; groupes, réordonnancement, aperçu immersif, rechargement automatique, journaux de console et gestion du stockage | `plugins/tools/webapp/main.ts` |
+| Mémo vocal (`voice-memo`) | Enregistrement au micro dans l'application (deux minutes maximum par prise, avec avertissement à l'approche de la limite et arrêt forcé à l'échéance), envoyé à la reconnaissance vocale DeepSeek `POST https://api.deepseek.com/v1/tools/asr` (`multipart/form-data`, champ `file`, authentification Bearer, WAV PCM 16 bits ou Ogg Opus uniquement, 8 Mio et 120 secondes maximum par requête, sans flux ni horodatage) ; le texte reconnu est inséré au curseur du mémo ouvert ; gestion des mémos et des dossiers (création, suppression, renommage, réordonnancement par glisser-déposer, déplacement), édition manuelle avec alerte de modification externe, emplacement de stockage au choix avec migration, export Markdown d'un mémo et zip d'un dossier ou d'une sélection, clé d'API saisie dans les réglages du greffon | `plugins/tools/voice-memo/main.ts` |
 
 Chaque greffon d'outil est un dossier autonome : `plugin.json` est l'unique source du manifeste, `main.ts` fournit les gestionnaires du processus principal et `view.tsx` fournit l'interface. Le code du processus principal s'exécute dans un `utilityProcess` Electron distinct ; les appels de capacités passent par RPC et sont vérifiés par l'hôte selon les permissions déclarées dans `plugin.json`.
 
@@ -77,6 +78,7 @@ Fiffel/
 │   │   ├── inbox-manager/    # Gestion d'intégration
 │   │   ├── ledger/           # Comptabilité
 │   │   ├── prompt-vault/     # Invites
+│   │   ├── voice-memo/       # Mémo vocal
 │   │   └── webapp/           # HTML Hub
 │   └── skins/                # greffons de thème
 │       ├── light/            # thèmes clairs
@@ -149,6 +151,7 @@ Fiffel/
 - Gestion d'intégration : `es.exe` d'Everything facultatif pour le panneau Gestion d'Inbox uniquement (priorité au `bin/es.exe` fourni, puis PATH et chemins d'installation courants ; repli sur un parcours de répertoires) ; l'arborescence des fichiers de l'espace de travail lit directement les répertoires et n'a pas besoin d'Everything
 - Configuration d'API : dépend de `safeStorage` d'Electron (DPAPI sous Windows)
 - HTML Hub : aucune dépendance supplémentaire ; utilise un protocole personnalisé d'Electron
+- Mémo vocal : la transcription passe par la reconnaissance vocale DeepSeek (`https://api.deepseek.com/v1/tools/asr`) ; la clé d'API repose sur `safeStorage` d'Electron
 
 ## Licence
 

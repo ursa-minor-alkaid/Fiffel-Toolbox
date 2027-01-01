@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-label="Fiffel at a Glance: Shell, Five Tool Plugins and Ten Skins">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-label="Fiffel at a Glance: Shell, Six Tool Plugins and Ten Skins">
   <title>Fiffel Toolbox at a Glance</title>
-  <desc>Application shell, five tool plugins, and ten skin plugins grouped into light, dark, and style categories</desc>
+  <desc>Application shell, six tool plugins, and ten skin plugins grouped into light, dark, and style categories</desc>
   <style>
     svg {
       --surface:            #F7F6F3;
@@ -36,7 +36,7 @@
   <rect class="bg" x="0" y="0" width="960" height="566"/>
 
   <text class="title" x="32" y="48">Fiffel Toolbox</text>
-  <text class="sub" x="32" y="72">Local-first · Thin shell + plugins · Five tools · Ten skins · No cloud sync</text>
+  <text class="sub" x="32" y="72">Local-first · Thin shell + plugins · Six tools · Ten skins · No cloud sync</text>
 
   <!-- Application shell -->
   <g id="shell">
@@ -57,34 +57,39 @@
   <!-- Tool plugins (focus) -->
   <g id="tool-plugins">
     <rect class="panel-focus" x="288" y="100" width="344" height="408" rx="12"/>
-    <text class="h" x="308" y="136">Five Tool Plugins</text>
+    <text class="h" x="308" y="136">Six Tool Plugins</text>
     <text class="mono" x="308" y="158">plugins/tools/&lt;id&gt;/</text>
     <line class="rule" x1="308" y1="170" x2="612" y2="170"/>
 
-    <rect class="card" x="308" y="184" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="205">Ledger</text>
-    <text class="mono" x="600" y="205" text-anchor="end">ledger</text>
-    <text class="sub" x="320" y="223">4 currencies · big expenses · export</text>
+    <rect class="card" x="308" y="184" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="203">Ledger</text>
+    <text class="mono" x="600" y="203" text-anchor="end">ledger</text>
+    <text class="sub" x="320" y="220">4 currencies · big expenses · export</text>
 
-    <rect class="card" x="308" y="244" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="265">Prompts</text>
-    <text class="mono" x="600" y="265" text-anchor="end">prompt-vault</text>
-    <text class="sub" x="320" y="283">Search · drag sort · seed prompts</text>
+    <rect class="card" x="308" y="236" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="255">Prompts</text>
+    <text class="mono" x="600" y="255" text-anchor="end">prompt-vault</text>
+    <text class="sub" x="320" y="272">Search · drag sort · seed prompts</text>
 
-    <rect class="card" x="308" y="304" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="325">API Vault</text>
-    <text class="mono" x="600" y="325" text-anchor="end">api-vault</text>
-    <text class="sub" x="320" y="343">Per-plugin key encryption · export</text>
+    <rect class="card" x="308" y="288" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="307">API Vault</text>
+    <text class="mono" x="600" y="307" text-anchor="end">api-vault</text>
+    <text class="sub" x="320" y="324">Per-plugin key encryption · export</text>
 
-    <rect class="card" x="308" y="364" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="385">Integration Manager</text>
-    <text class="mono" x="600" y="385" text-anchor="end">inbox-manager</text>
-    <text class="sub" x="320" y="403">Everything search · exclude rules</text>
+    <rect class="card" x="308" y="340" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="359">Integration Manager</text>
+    <text class="mono" x="600" y="359" text-anchor="end">inbox-manager</text>
+    <text class="sub" x="320" y="376">Everything search · exclude rules</text>
 
-    <rect class="card" x="308" y="424" width="304" height="52" rx="8"/>
-    <text class="item-m" x="320" y="445">HTML Hub</text>
-    <text class="mono" x="600" y="445" text-anchor="end">webapp</text>
-    <text class="sub" x="320" y="463">Local HTML via tbx:// · storage shim</text>
+    <rect class="card" x="308" y="392" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="411">HTML Hub</text>
+    <text class="mono" x="600" y="411" text-anchor="end">webapp</text>
+    <text class="sub" x="320" y="428">Local HTML via tbx:// · storage shim</text>
+
+    <rect class="card" x="308" y="444" width="304" height="46" rx="8"/>
+    <text class="item-m" x="320" y="463">Voice Memo</text>
+    <text class="mono" x="600" y="463" text-anchor="end">voice-memo</text>
+    <text class="sub" x="320" y="480">In-app recording · transcription · memos</text>
   </g>
 
   <!-- Skin plugins -->

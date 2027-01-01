@@ -1,0 +1,39 @@
+{
+  "id": "voice-memo",
+  "name": "语音备忘录",
+  "version": "0.1.0",
+  "kind": "tool",
+  "description": "应用内录音并调用 DeepSeek 语音识别，把文字写入当前备忘录的光标位置；支持备忘录与文件夹管理、Markdown 与压缩包导出、自选存储位置",
+  "icon": {
+    "type": "svg",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\"/></svg>"
+  },
+  "permissions": ["storage", "secrets", "dialog", "fs:any"],
+  "timeoutMs": 120000,
+  "settings": {
+    "title": "语音备忘录",
+    "export": "VoiceMemoSettingsPanel"
+  },
+  "portability": {
+    "export": "portableExport",
+    "import": "portableImport",
+    "description": "备忘录与文件夹结构；API key 默认不导出"
+  },
+  "i18n": {
+    "zh-TW": {
+      "name": "語音備忘錄",
+      "description": "應用內錄音並呼叫 DeepSeek 語音辨識，把文字寫入目前備忘錄的游標位置；支援備忘錄與資料夾管理、Markdown 與壓縮檔匯出、自選儲存位置",
+      "portabilityDescription": "備忘錄與資料夾結構；API key 預設不匯出"
+    },
+    "en": {
+      "name": "Voice Memo",
+      "description": "Record in the app and transcribe with DeepSeek speech recognition, inserting text at the cursor of the open memo; manage memos and folders, export Markdown or zip archives, and choose where data is stored",
+      "portabilityDescription": "Memo and folder structure; the API key is not exported by default"
+    },
+    "fr": {
+      "name": "Mémo vocal",
+      "description": "Enregistrez dans l'application et transcrivez avec la reconnaissance vocale DeepSeek, le texte étant inséré au curseur du mémo ouvert ; gestion des mémos et dossiers, export Markdown ou archive zip, choix de l'emplacement de stockage",
+      "portabilityDescription": "Structure des mémos et dossiers ; la clé API n'est pas exportée par défaut"
+    }
+  }
+}

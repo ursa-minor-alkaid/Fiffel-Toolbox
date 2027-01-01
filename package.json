@@ -1,7 +1,7 @@
 {
   "name": "fiffel",
   "productName": "Fiffel",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "private": true,
   "description": "个人桌面工具箱 Fiffel",
   "main": "./out/main/index.js",

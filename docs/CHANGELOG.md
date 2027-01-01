@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.12] - 2027-01-01
+
+### Added
+
+- 新增工具插件「语音备忘录」（`voice-memo`，版本 0.1.0，源码目录 `plugins/tools/voice-memo/`，权限 `storage`、`secrets`、`dialog`、`fs:any`，`timeoutMs: 120000`，清单贡献设置面板 `VoiceMemoSettingsPanel` 并声明 `portableExport` / `portableImport`）：应用内麦克风录音，单次上限 2 分钟，临近上限（最后 10 秒）提示、到点强制停止；仅在打开备忘录时可录音，录音交给 DeepSeek 官方语音识别接口 `POST https://api.deepseek.com/v1/tools/asr`（`multipart/form-data`，字段 `file`，Bearer 鉴权，仅收 16-bit PCM WAV 或 Ogg Opus，单次不超过 8 MiB 与 120 秒，非流式、无时间戳），识别文字以纯文本插入当前备忘录的光标位置；不保存原始音频、不可回放。支持备忘录与文件夹的新建、删除、重命名与移动到指定文件夹（右键菜单）、拖拽排序、拖入文件夹归入文件夹与移动文件夹顺序，识别内容可手动编辑，保存时检测到磁盘文件被外部修改则提示「重新载入」或「仍然覆盖」。
+- 语音备忘录数据以纯文件树落盘，无索引文件：文件夹即真实目录，备忘录即 `.md` 文件，元数据写入 YAML front-matter（`title` / `order` / `createdAt` / `updatedAt`），文件夹排序元数据存于该目录的 `.folder.json`。默认数据目录为 `<userData>/plugin-data/voice-memo/memos/`，可自选目录并实际使用 `<所选目录>/voice-memo/` 专用子目录，切换时迁移数据并删除旧的数据存储文件夹，自定义位置不可用时提示并回退默认位置；在插件外修改文件后重新打开插件即读盘生效。单个备忘录导出剥离 front-matter 的 Markdown（`# 标题` + 空行 + 正文），单个文件夹或多选导出保留目录层级、跳过 `.folder.json` 的 zip，导出目录可选并记住。DeepSeek API key 在插件内「设置」浮层填写，经 `ctx.secrets` 加密后只存插件设置，不随导出带出；参与宿主「数据」页全局导入导出（备忘录与文件夹结构，不含本机绝对路径）。
+- 三份 README 的插件表与目录树、`docs/接口配置.md`（新增第 10 节及数据文件与外部接口条目）、`docs/ROADMAP.md` 与中英文总览 SVG 同步语音备忘录。
+
 ## [0.3.11] - 2027-01-01
 
 ### Added

@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.11" src="https://img.shields.io/badge/version-0.3.11-3fb950">
-  <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
+  <img alt="version 0.3.12" src="https://img.shields.io/badge/version-0.3.12-3fb950">
+  <img alt="6 plugins" src="https://img.shields.io/badge/plugins-6-8957e5">
   <img alt="10 skins" src="https://img.shields.io/badge/skins-10-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center"><a href="../README.md">English</a> | 简体中文 | <a href="README.fr.md">Français</a></p>
 
-本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、整合管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场、反人类、Windows 11 十套皮肤插件；全部数据保存在本机，不依赖云服务。
+本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、整合管理、HTML Hub 与语音备忘录六个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场、反人类、Windows 11 十套皮肤插件；全部数据保存在本机，不依赖云服务。
 
-<p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与十套皮肤" width="960"></p>
+<p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、六个插件与十套皮肤" width="960"></p>
 
 项目主旨与维护说明：[项目思想](项目思想.md) · [开发指南](开发指南.md) · [工具插件开发规范](工具插件开发规范.md) · [皮肤插件开发指南](皮肤插件开发指南.md) · [接口配置](接口配置.md) · [决策记录](决策记录.md) · [更新日志](CHANGELOG.md) · [路线图](ROADMAP.md)
 
@@ -27,6 +27,7 @@
 | API 配置 (`api-vault`) | 保存 API 名称、服务商、Base URL、模型列表与备注，API Key 经系统 `safeStorage` 按插件命名空间加密，支持显示 / 复制 / 掩码与 Markdown / JSON 导出 | `plugins/tools/api-vault/main.ts` |
 | 整合管理 (`inbox-manager`) | 两个可点击切换、始终挂载的子板块，切换不重新搜索：工作区域文件树扫描系统盘之外的所有盘，排除软件与系统生成的目录，以可折叠树展示目录及其下三级子文件夹，勾选后导出 Markdown；Inbox 管理搜索本机所有名为 inbox 的文件夹，优先调用 Everything 的 `es.exe`，缺失时降级为目录扫描，支持过滤、文件数与占用统计、预览、打开、置顶与备注，支持一键导出当前列表到固定目录（Markdown），内置排除规则默认隐藏系统、依赖、缓存与临时路径，可在列表下方关闭并查看被排除项及命中原因 | `plugins/tools/inbox-manager/main.ts` |
 | HTML Hub (`webapp`) | 登记本地 HTML 文件或目录，通过 `tbx://` 自定义协议运行并注入 `localStorage` 持久化 shim；支持分组、拖拽排序、沉浸预览、源文件变动自动刷新、控制台日志与存储管理 | `plugins/tools/webapp/main.ts` |
+| 语音备忘录 (`voice-memo`) | 应用内麦克风录音（单次上限 2 分钟，临近上限提示、到点强制停止），交由 DeepSeek 语音识别接口 `POST https://api.deepseek.com/v1/tools/asr`（`multipart/form-data`，字段 `file`，Bearer 鉴权，仅接受 16-bit PCM WAV 或 Ogg Opus，单次不超过 8 MiB 与 120 秒，非流式、无时间戳）转为文字并插入当前打开备忘录的光标位置；支持备忘录与文件夹的新建、删除、重命名、拖拽排序与移动，手动编辑与外部修改冲突提示，存储位置可选并迁移，单个导出 Markdown、文件夹或多选导出 zip，API key 在插件设置中填写 | `plugins/tools/voice-memo/main.ts` |
 
 每个工具插件都是自包含目录：`plugin.json` 为唯一清单来源，`main.ts` 提供主进程处理器，`view.tsx` 提供界面。主进程代码运行在独立的 Electron `utilityProcess` 中，能力调用经 RPC 发起，由宿主对照 `plugin.json` 声明的权限逐项校验。
 
@@ -77,6 +78,7 @@ Fiffel/
 │   │   ├── inbox-manager/    # 整合管理
 │   │   ├── ledger/           # 记账
 │   │   ├── prompt-vault/     # 提示词
+│   │   ├── voice-memo/       # 语音备忘录
 │   │   └── webapp/           # HTML Hub
 │   └── skins/                # 皮肤插件
 │       ├── light/            # 浅色皮肤
@@ -149,6 +151,7 @@ Fiffel/
 - 整合管理：Inbox 管理子板块可选 Everything 的 `es.exe`（优先使用随附 `bin/es.exe`，其次 PATH 与常见安装路径；缺失时降级为目录扫描），工作区域文件树直接读取目录，不依赖 Everything
 - API 配置：依赖 Electron `safeStorage`（Windows 上为 DPAPI）
 - HTML Hub：无额外依赖，使用 Electron 自定义协议
+- 语音备忘录：语音识别使用 DeepSeek 语音识别接口 `https://api.deepseek.com/v1/tools/asr`，API key 依赖 Electron `safeStorage` 加密
 
 ## 许可证
 

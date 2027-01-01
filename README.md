@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.11" src="https://img.shields.io/badge/version-0.3.11-3fb950">
-  <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
+  <img alt="version 0.3.12" src="https://img.shields.io/badge/version-0.3.12-3fb950">
+  <img alt="6 plugins" src="https://img.shields.io/badge/plugins-6-8957e5">
   <img alt="10 skins" src="https://img.shields.io/badge/skins-10-f59e0b">
   <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center">English | <a href="docs/README.zh-CN.md">简体中文</a> | <a href="docs/README.fr.md">Français</a></p>
 
-A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/tools/<id>/` and `plugins/skins/<category>/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Integration Manager, HTML Hub) and ten skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture, Anti-Human, Windows 11). All data stays on the local machine with no cloud service involved.
+A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/tools/<id>/` and `plugins/skins/<category>/<id>/` declared by `plugin.json`. The repository bundles six tool plugins (Ledger, Prompts, API Vault, Integration Manager, HTML Hub, Voice Memo) and ten skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture, Anti-Human, Windows 11). All data stays on the local machine with no cloud service involved.
 
-<p align="center"><img src="docs/assets/fiffel-overview-en.svg" alt="Fiffel at a Glance: Shell, Five Plugins and Ten Skins" width="960"></p>
+<p align="center"><img src="docs/assets/fiffel-overview-en.svg" alt="Fiffel at a Glance: Shell, Six Plugins and Ten Skins" width="960"></p>
 
 Project rationale and maintenance notes (Chinese): [项目思想](docs/项目思想.md) · [开发指南](docs/开发指南.md) · [工具插件开发规范](docs/工具插件开发规范.md) · [皮肤插件开发指南](docs/皮肤插件开发指南.md) · [接口配置](docs/接口配置.md) · [决策记录](docs/决策记录.md) · [CHANGELOG](docs/CHANGELOG.md) · [ROADMAP](docs/ROADMAP.md)
 
@@ -27,6 +27,7 @@ Project rationale and maintenance notes (Chinese): [项目思想](docs/项目思
 | API Vault (`api-vault`) | Stores API name, provider, base URL, model list and notes; API keys are encrypted with the OS `safeStorage` under a per-plugin namespace, with reveal / copy / masking and Markdown / JSON export | `plugins/tools/api-vault/main.ts` |
 | Integration Manager (`inbox-manager`) | Two switchable panels always mounted, switching does not re-run searches: a workspace file tree that scans every drive except the system drive, excludes software and system-generated directories, shows directories and their three levels of subfolders as a collapsible tree, and exports checked directories as Markdown; and Inbox Manager, which finds every folder named inbox on the machine, preferring Everything's `es.exe` and falling back to directory scanning, and supports filtering, file and size statistics, preview, open, pin and notes, one-click export of the current list to a fixed directory as Markdown, and built-in exclusion rules that can be switched off, with excluded items and hit reasons viewable | `plugins/tools/inbox-manager/main.ts` |
 | HTML Hub (`webapp`) | Registers local HTML files or directories and serves them over the custom `tbx://` protocol with an injected `localStorage` persistence shim; supports groups, drag-to-reorder, immersive preview, auto-reload on file changes, console logs and storage management | `plugins/tools/webapp/main.ts` |
+| Voice Memo (`voice-memo`) | In-app microphone recording (up to 2 minutes per take, with a near-limit warning and a forced stop) sent to the DeepSeek speech recognition endpoint `POST https://api.deepseek.com/v1/tools/asr` (`multipart/form-data`, field `file`, Bearer auth, 16-bit PCM WAV or Ogg Opus only, at most 8 MiB and 120 seconds per request, non-streaming, no timestamps); recognized text is inserted at the cursor of the open memo; manages memos and folders with create, delete, rename, drag-to-reorder and move, manual editing with an external-change conflict prompt, selectable and migratable storage location, Markdown or zip export, and an API key entered in the plugin settings | `plugins/tools/voice-memo/main.ts` |
 
 Each tool plugin is a self-contained directory with `plugin.json` (the single source of manifest data), `main.ts` for main-process handlers and `view.tsx` for the renderer. The main-process code runs in an Electron `utilityProcess`; capabilities are requested over RPC and checked by the host against the permissions declared in `plugin.json`.
 
@@ -77,6 +78,7 @@ Fiffel/
 │   │   ├── inbox-manager/    # Integration Manager
 │   │   ├── ledger/           # Ledger
 │   │   ├── prompt-vault/     # Prompts
+│   │   ├── voice-memo/       # Voice Memo
 │   │   └── webapp/           # HTML Hub
 │   └── skins/                # skin plugins
 │       ├── light/            # light skins
@@ -149,6 +151,7 @@ Fiffel/
 - Integration Manager: optional Everything `es.exe` for the Inbox Manager panel only (prefers the bundled `bin/es.exe`, then PATH and common install paths; falls back to directory scanning when missing); the workspace file tree reads directories directly and does not depend on Everything
 - API Vault: relies on Electron `safeStorage` (DPAPI on Windows)
 - HTML Hub: no extra dependencies; uses an Electron custom protocol
+- Voice Memo: transcription uses the DeepSeek speech recognition endpoint `https://api.deepseek.com/v1/tools/asr`; the API key relies on Electron `safeStorage`
 
 ## License
 
