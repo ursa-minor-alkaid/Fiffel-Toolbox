@@ -12,6 +12,15 @@ import type {
   UpdateState
 } from '../shared/types'
 
+let windowShown = false
+const windowShownListeners = new Set<() => void>()
+ipcRenderer.on('fiffel:window-shown', () => {
+  if (windowShown) return
+  windowShown = true
+  for (const listener of windowShownListeners) listener()
+  windowShownListeners.clear()
+})
+
 contextBridge.exposeInMainWorld('fiffel', {
   listPlugins: (): Promise<PluginListEntry[]> => ipcRenderer.invoke('fiffel:list-plugins'),
   setPluginEnabled: (id: string, enabled: boolean): Promise<void> =>
@@ -23,12 +32,22 @@ contextBridge.exposeInMainWorld('fiffel', {
   windowAction: (action: 'minimize' | 'maximize' | 'close'): Promise<void> =>
     ipcRenderer.invoke('fiffel:window', action),
   setWindowBg: (color: string): Promise<void> => ipcRenderer.invoke('fiffel:set-window-bg', color),
-  windowState: (): Promise<{ maximized: boolean; fullscreen: boolean }> =>
+  windowState: (): Promise<{ maximized: boolean; fullscreen: boolean; visible: boolean }> =>
     ipcRenderer.invoke('fiffel:window-state'),
   onWindowState: (listener: (state: { maximized: boolean }) => void): (() => void) => {
     const handler = (_event: unknown, state: { maximized: boolean }): void => listener(state)
     ipcRenderer.on('fiffel:window-state-changed', handler)
     return () => ipcRenderer.removeListener('fiffel:window-state-changed', handler)
+  },
+  onWindowShown: (listener: () => void): (() => void) => {
+    if (windowShown) {
+      listener()
+      return () => {}
+    }
+    windowShownListeners.add(listener)
+    return () => {
+      windowShownListeners.delete(listener)
+    }
   },
   getAppSettings: (): Promise<AppSettings> => ipcRenderer.invoke('fiffel:get-app-settings'),
   updateAppSettings: (patch: Partial<AppSettings>): Promise<AppSettings> =>

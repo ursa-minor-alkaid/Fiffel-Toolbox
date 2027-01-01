@@ -19,6 +19,7 @@ import { pluginIcon } from './icons'
 import { PluginIconView } from './plugin-icon'
 import { ensurePluginStyle, loadPluginView } from './plugin-runtime'
 import { applySkin, readStoredSkin, resolveSkinId, skinsFromPlugins, type SkinId } from './skins'
+import { markUiReady } from './splash'
 import TitleBar, { toggleMaximize } from './TitleBar'
 import SettingsPage from './settings/SettingsPage'
 import { DEFAULT_SECTION, settingsSections, type SectionId } from './settings/categories'
@@ -92,10 +93,12 @@ type ViewState =
 
 interface PluginViewProps {
   plugin: PluginListEntry
+  /** 视图加载结束（成功、缺失或失败）后通知外壳，供开屏判断界面是否加载完成 */
+  onReady: (id: string) => void
 }
 
 /** 按清单注入插件样式并动态加载视图；加载中与失败都只占内容区，不影响外壳 */
-function PluginView({ plugin }: PluginViewProps): JSX.Element {
+function PluginView({ plugin, onReady }: PluginViewProps): JSX.Element {
   const { t } = useI18n()
   const [state, setState] = useState<ViewState>({ status: 'loading' })
 
@@ -121,10 +124,13 @@ function PluginView({ plugin }: PluginViewProps): JSX.Element {
           missing: false
         })
       })
+      .finally(() => {
+        if (alive) onReady(plugin.id)
+      })
     return () => {
       alive = false
     }
-  }, [plugin])
+  }, [plugin, onReady])
 
   if (state.status === 'loading') {
     return (
@@ -262,6 +268,8 @@ function AppShell(): JSX.Element {
     return readCollapsed()
   })
   const [skin, setSkin] = useState<SkinId>(() => readStoredSkin())
+  const [skinSettled, setSkinSettled] = useState(false)
+  const [readyViewId, setReadyViewId] = useState('')
   const [inSettings, setInSettings] = useState(false)
   const [section, setSection] = useState<SectionId>(DEFAULT_SECTION)
   const [version, setVersion] = useState('')
@@ -337,13 +345,21 @@ function AppShell(): JSX.Element {
     if (manifestState === 'pending') return
     if (manifestState === 'failed') {
       console.error('皮肤清单加载失败，保持当前皮肤')
+      setSkinSettled(true)
       return
     }
     if (!skins.length) {
       console.error('没有可用的皮肤插件，保持当前皮肤')
+      setSkinSettled(true)
       return
     }
-    applySkin(resolvedSkin, skins)
+    let alive = true
+    void applySkin(resolvedSkin, skins).then(() => {
+      if (alive) setSkinSettled(true)
+    })
+    return () => {
+      alive = false
+    }
   }, [manifestState, resolvedSkin, skins])
 
   // 记录的皮肤不可用（被禁用或已删除）时，对齐到清单里的可用项
@@ -385,6 +401,18 @@ function AppShell(): JSX.Element {
   )
   const activePlugin = visiblePlugins[activeIndex]
   const activeText = activePlugin ? localizeManifest(activePlugin, locale) : null
+
+  const handleViewReady = useCallback((id: string): void => {
+    setReadyViewId(id)
+  }, [])
+
+  // 开屏退场时机：动画播完一遍与界面完全加载完成取较大值，界面就绪包含清单、皮肤样式与首个插件视图
+  const activeViewReady =
+    inSettings || !activePlugin || readyViewId === activePlugin.id
+  const uiReady = manifestState !== 'pending' && skinSettled && activeViewReady
+  useEffect(() => {
+    if (uiReady) markUiReady()
+  }, [uiReady])
 
   const sectionLabel =
     settingsSections(t).find((item) => item.id === section)?.label ?? ''
@@ -686,7 +714,7 @@ function AppShell(): JSX.Element {
 
               <div className="page" key={active || 'empty'} data-plugin={activePlugin?.id}>
                 {activePlugin ? (
-                  <PluginView plugin={activePlugin} />
+                  <PluginView plugin={activePlugin} onReady={handleViewReady} />
                 ) : (
                   <div className="empty">
                     <span className="empty-mark" aria-hidden="true" />

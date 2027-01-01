@@ -809,3 +809,55 @@
   --skin-option-active-bg: var(--plain-hover);
   --skin-option-active-border: var(--plain-line-hover);
 }
+
+/* 开屏动画：细线自左展开，字标与副标轻抬淡入 */
+[data-skin='plain'] .splash-figure {
+  animation: none;
+}
+
+[data-skin='plain'] .splash .brand-word {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  line-height: 1;
+  animation: splash-plain-word 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-skin='plain'] .splash .brand-rule {
+  transform-origin: left center;
+  animation: splash-plain-rule 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+[data-skin='plain'] .splash .brand-meta {
+  animation: splash-plain-meta 0.6s ease-out 0.18s both;
+}
+
+@keyframes splash-plain-word {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-plain-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splash-plain-meta {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

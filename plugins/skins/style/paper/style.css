@@ -861,3 +861,69 @@ html[data-skin='paper'] {
   --skin-trigger-hover-ink: var(--paper-ink-1);
   --skin-trigger-hover-border: var(--paper-line-strong);
 }
+
+/* 开屏动画：墨线自左铺开，字标字距收拢，朱印回弹盖下 */
+[data-skin='paper'] .splash-figure {
+  animation: none;
+}
+
+[data-skin='paper'] .splash .brand-word {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  line-height: 1;
+  animation: splash-paper-word 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-skin='paper'] .splash .brand-rule {
+  transform-origin: left center;
+  animation: splash-paper-rule 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.12s both;
+}
+
+[data-skin='paper'] .splash .brand-meta {
+  animation: splash-paper-meta 0.7s ease-out 0.3s both;
+}
+
+[data-skin='paper'] .splash .brand-meta::after {
+  animation: splash-paper-seal 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both;
+  will-change: transform, opacity;
+}
+
+@keyframes splash-paper-word {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes splash-paper-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splash-paper-meta {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes splash-paper-seal {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-20deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}

@@ -2,7 +2,7 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.10" src="https://img.shields.io/badge/version-0.3.10-3fb950">
+  <img alt="version 0.3.11" src="https://img.shields.io/badge/version-0.3.11-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
   <img alt="10 skins" src="https://img.shields.io/badge/skins-10-f59e0b">
   <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>

@@ -1061,3 +1061,60 @@
     inset -1px -1px 0 var(--btn-dark);
   --skin-chip-border-ink: var(--tag-border);
 }
+
+/* 开屏动画：像素字标跳落回弹，分栏线与副标按步进出现 */
+[data-skin='pasture'] .splash-figure {
+  animation: none;
+}
+
+[data-skin='pasture'] .splash .brand-word {
+  line-height: 1;
+  animation: splash-pasture-word 0.8s steps(5, end) both;
+}
+
+[data-skin='pasture'] .splash .brand-rule {
+  transform-origin: left center;
+  animation: splash-pasture-rule 0.6s steps(4, end) 0.15s both;
+}
+
+[data-skin='pasture'] .splash .brand-meta {
+  animation: splash-pasture-meta 0.45s steps(3, end) 0.35s both;
+}
+
+@keyframes splash-pasture-word {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(5px);
+  }
+  82% {
+    transform: translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-pasture-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splash-pasture-meta {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

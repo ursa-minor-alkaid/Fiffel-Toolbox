@@ -50,7 +50,8 @@ const CHECKS = [
   ['skin-vars', '12. 皮肤变量完整'],
   ['var-contract', '13. 变量契约'],
   ['permissions', '14. 权限声明'],
-  ['userdata-path', '15. userDataPath 引用']
+  ['userdata-path', '15. userDataPath 引用'],
+  ['splash-motion', '16. 皮肤开屏动画']
 ]
 
 const issues = []
@@ -370,7 +371,31 @@ function scanCssFile(file, pluginId, sharedClasses, allowedVars, options = {}) {
   }
 
   // 皮肤是颜色与变量的来源，允许写死颜色与自定义内部变量，规则 11 与 13 只检查工具插件
-  if (skin) return
+  if (skin) {
+    const splashRe = new RegExp(
+      `\\[\\s*data-skin\\s*=\\s*(['"])${escapeRe(pluginId)}\\1\\s*\\][^{}]*\\.splash(?![\\w-])`
+    )
+    if (!splashRe.test(stripped)) {
+      add(
+        'splash-motion',
+        'error',
+        file,
+        1,
+        `缺少开屏动画样式：需在 [data-skin='${pluginId}'] 作用域内定义 .splash 相关规则`
+      )
+    }
+    const framesRe = new RegExp(`@keyframes\\s+splash-${escapeRe(pluginId)}-[\\w-]+`)
+    if (!framesRe.test(stripped)) {
+      add(
+        'splash-motion',
+        'error',
+        file,
+        1,
+        `缺少皮肤专属开屏 keyframes：命名需以 splash-${pluginId}- 开头`
+      )
+    }
+    return
+  }
 
   // 11. 写死颜色
   const colorRe = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-fA-F\w-])|\b(?:rgba?|hsla?)\s*\(/g

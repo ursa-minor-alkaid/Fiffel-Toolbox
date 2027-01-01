@@ -163,7 +163,7 @@ function readComputedWindowBg(): string {
 
 let applyToken = 0
 
-export function applySkin(id: SkinId, skins: Skin[]): void {
+export function applySkin(id: SkinId, skins: Skin[]): Promise<void> {
   const token = ++applyToken
   const skin = findSkin(skins, id)
   const style = skin?.style ?? DEFAULT_STYLE
@@ -172,7 +172,7 @@ export function applySkin(id: SkinId, skins: Skin[]): void {
   )
   if (existing && (existing.dataset.skinLoaded === '1' || existing.sheet)) {
     commitSkin(id, skin)
-    return
+    return Promise.resolve()
   }
   // 未完成的同名样式表可能与上一次切换互相干扰，丢弃后重新加载
   existing?.remove()
@@ -182,35 +182,39 @@ export function applySkin(id: SkinId, skins: Skin[]): void {
   link.href = `fiffel-plugin://${id}/${style}`
   link.dataset.skinStyle = id
 
-  let timer = 0
-  function cleanup(): void {
-    window.clearTimeout(timer)
-    link.removeEventListener('load', onLoad)
-    link.removeEventListener('error', onError)
-  }
-  function fail(reason: string): void {
-    cleanup()
-    link.remove()
-    if (token !== applyToken) return
-    console.error(`皮肤样式加载失败：${id}，${reason}`)
-  }
-  function onLoad(): void {
-    cleanup()
-    if (token !== applyToken) {
-      link.remove()
-      return
+  return new Promise<void>((resolve) => {
+    let timer = 0
+    function cleanup(): void {
+      window.clearTimeout(timer)
+      link.removeEventListener('load', onLoad)
+      link.removeEventListener('error', onError)
     }
-    link.dataset.skinLoaded = '1'
-    commitSkin(id, skin)
-  }
-  function onError(): void {
-    fail('样式表触发 error')
-  }
-  link.addEventListener('load', onLoad)
-  link.addEventListener('error', onError)
-  timer = window.setTimeout(
-    () => fail(`超过 ${STYLE_LOAD_TIMEOUT / 1000} 秒未加载完成`),
-    STYLE_LOAD_TIMEOUT
-  )
-  document.head.appendChild(link)
+    function fail(reason: string): void {
+      cleanup()
+      link.remove()
+      if (token === applyToken) console.error(`皮肤样式加载失败：${id}，${reason}`)
+      resolve()
+    }
+    function onLoad(): void {
+      cleanup()
+      if (token !== applyToken) {
+        link.remove()
+        resolve()
+        return
+      }
+      link.dataset.skinLoaded = '1'
+      commitSkin(id, skin)
+      resolve()
+    }
+    function onError(): void {
+      fail('样式表触发 error')
+    }
+    link.addEventListener('load', onLoad)
+    link.addEventListener('error', onError)
+    timer = window.setTimeout(
+      () => fail(`超过 ${STYLE_LOAD_TIMEOUT / 1000} 秒未加载完成`),
+      STYLE_LOAD_TIMEOUT
+    )
+    document.head.appendChild(link)
+  })
 }

@@ -1449,3 +1449,53 @@
 [data-skin='windows-11'] .settings .skin-card-thumb {
   border-radius: 8px;
 }
+
+/* 开屏动画：Fluent 减速曲线，字标自下浮入，整组轻微上浮 */
+[data-skin='windows-11'] .splash-figure {
+  animation: splash-windows-11-figure 0.85s cubic-bezier(0, 0, 0, 1) both;
+}
+
+[data-skin='windows-11'] .splash .brand-word {
+  font-weight: 600;
+  line-height: 1;
+  animation: splash-windows-11-word 0.85s cubic-bezier(0, 0, 0, 1) both;
+}
+
+[data-skin='windows-11'] .splash .brand-rule {
+  animation: none;
+}
+
+[data-skin='windows-11'] .splash .brand-meta {
+  animation: splash-windows-11-meta 0.75s cubic-bezier(0, 0, 0, 1) 0.2s both;
+}
+
+@keyframes splash-windows-11-figure {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes splash-windows-11-word {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-windows-11-meta {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

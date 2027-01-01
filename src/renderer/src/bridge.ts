@@ -21,8 +21,9 @@ declare global {
       invoke<T = unknown>(pluginId: string, method: string, args?: unknown): Promise<T>
       windowAction(action: 'minimize' | 'maximize' | 'close'): Promise<void>
       setWindowBg(color: string): Promise<void>
-      windowState(): Promise<{ maximized: boolean; fullscreen: boolean }>
+      windowState(): Promise<{ maximized: boolean; fullscreen: boolean; visible: boolean }>
       onWindowState(listener: (state: { maximized: boolean }) => void): () => void
+      onWindowShown(listener: () => void): () => void
       getAppSettings(): Promise<AppSettings>
       updateAppSettings(patch: Partial<AppSettings>): Promise<AppSettings>
       getLoginItem(): Promise<LoginItemState>

@@ -509,3 +509,80 @@
   --skin-pill-hover-bg: transparent;
   --skin-pill-hover-border: var(--primary-ink);
 }
+
+/* 开屏动画：CRT 荧光点亮，字标与分栏线步进打出 */
+[data-skin='terminal'] .splash-figure {
+  animation: splash-terminal-figure 0.55s steps(1, end) both;
+}
+
+[data-skin='terminal'] .splash .brand-word {
+  line-height: 1;
+  transform-origin: left center;
+  animation: splash-terminal-word 0.75s steps(6, end) both;
+}
+
+[data-skin='terminal'] .splash .brand-rule {
+  transform-origin: left center;
+  animation: splash-terminal-rule 0.3s steps(3, end) 0.7s both;
+}
+
+[data-skin='terminal'] .splash .brand-meta {
+  animation: splash-terminal-meta 0.25s steps(2, end) 0.8s both;
+}
+
+@keyframes splash-terminal-figure {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  40% {
+    opacity: 0.3;
+  }
+  55% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes splash-terminal-word {
+  0% {
+    opacity: 0;
+    transform: translateX(-10px) scaleX(0.96);
+  }
+  35% {
+    opacity: 0.85;
+    transform: translateX(0) scaleX(1);
+  }
+  55% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+@keyframes splash-terminal-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splash-terminal-meta {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

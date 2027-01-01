@@ -1780,3 +1780,51 @@
 [data-skin='liquid-glass'] .settings .skin-card.active .skin-card-check {
   color: var(--lg-accent);
 }
+
+/* 开屏动画：整组轻浮落定，字标上浮，副标随后淡入 */
+[data-skin='liquid-glass'] .splash-figure {
+  animation: splash-liquid-glass-figure 1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+[data-skin='liquid-glass'] .splash .brand-word {
+  animation: splash-liquid-glass-word 1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+[data-skin='liquid-glass'] .splash .brand-rule {
+  animation: none;
+}
+
+[data-skin='liquid-glass'] .splash .brand-meta {
+  animation: splash-liquid-glass-meta 0.8s ease-out 0.25s both;
+}
+
+@keyframes splash-liquid-glass-figure {
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes splash-liquid-glass-word {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-liquid-glass-meta {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

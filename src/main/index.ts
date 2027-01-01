@@ -176,7 +176,15 @@ function createWindow(): BrowserWindow {
     }
   })
 
-  win.once('ready-to-show', () => win.show())
+  const notifyShown = (): void => {
+    if (!win.isDestroyed() && win.isVisible()) win.webContents.send('fiffel:window-shown')
+  }
+  win.once('ready-to-show', () => {
+    win.show()
+    notifyShown()
+  })
+  // 刷新或热重载时窗口已经可见，重新通知一次，保证开屏动画从窗口可见时起播
+  win.webContents.on('did-finish-load', notifyShown)
 
   // 关闭按钮默认收进托盘，用户设为直接退出时走正常退出流程
   win.on('close', (event) => {
@@ -401,9 +409,13 @@ function attachWindowControls(): void {
   })
 
   ipcMain.handle('fiffel:window-state', (event) => {
-    if (!isTrustedRendererEvent(event)) return { maximized: false, fullscreen: false }
+    if (!isTrustedRendererEvent(event)) return { maximized: false, fullscreen: false, visible: false }
     const win = senderWindow(event)
-    return { maximized: win?.isMaximized() ?? false, fullscreen: win?.isFullScreen() ?? false }
+    return {
+      maximized: win?.isMaximized() ?? false,
+      fullscreen: win?.isFullScreen() ?? false,
+      visible: win?.isVisible() ?? false
+    }
   })
 }
 

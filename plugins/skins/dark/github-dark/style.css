@@ -1182,3 +1182,68 @@
 [data-skin='github-dark'] .settings .skin-card.active .skin-card-check {
   color: var(--ghd-accent-fg);
 }
+
+/* 开屏动画：字标自上落入，绿色进度线自左展开 */
+[data-skin='github-dark'] .splash-figure {
+  animation: splash-github-dark-figure 0.85s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+[data-skin='github-dark'] .splash .brand-word {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: normal;
+  color: var(--cream);
+  text-shadow: none;
+  animation: splash-github-dark-word 0.85s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+[data-skin='github-dark'] .splash .brand-rule {
+  display: block;
+  height: 2px;
+  background: linear-gradient(90deg, var(--green), rgba(63, 185, 80, 0));
+  transform-origin: left center;
+  animation: splash-github-dark-rule 0.7s cubic-bezier(0.2, 0, 0, 1) 0.1s both;
+}
+
+[data-skin='github-dark'] .splash .brand-meta {
+  animation: splash-github-dark-meta 0.5s ease-out 0.25s both;
+}
+
+@keyframes splash-github-dark-figure {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes splash-github-dark-word {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-github-dark-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splash-github-dark-meta {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

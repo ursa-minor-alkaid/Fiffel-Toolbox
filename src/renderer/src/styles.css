@@ -2150,6 +2150,147 @@ td:nth-child(6) {
   white-space: nowrap;
 }
 
+/* ---------- 开屏动画：复用左上角品牌字标的类名与皮肤样式，皮肤在自己的样式表内定义专属动效 ---------- */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--void);
+  color: var(--cream);
+  cursor: default;
+  user-select: none;
+  opacity: 1;
+  transition: opacity 0.32s var(--motion-plain);
+}
+
+.splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* 窗口显示前保持暂停，避免动画在窗口不可见时提前流逝 */
+html .splash:not(.is-playing),
+html .splash:not(.is-playing) *,
+html .splash:not(.is-playing) *::before,
+html .splash:not(.is-playing) *::after {
+  animation-play-state: paused !important;
+}
+
+/* 开屏动画播放期间不绘制底下的界面：播放期间迟到的重绘一旦栅格化就会占满 GPU 进程主线程，
+   把开屏动画的帧挤掉；布局照常进行，动画播完后由 splash.ts 移除该属性 */
+html[data-splash='1'] #root {
+  visibility: hidden;
+}
+
+html .splash-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: clamp(260px, 34vw, 420px);
+  transform-origin: center center;
+  animation: splash-default-figure 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 只给可合成属性建层，动画在启动加载期间也能由合成器平滑推进；
+   子元素各自成层，所以 figure 只动 transform 不动 opacity，避免父子嵌套透明度每帧走离屏渲染面；
+   figure 只做位移不做缩放，缩放会让子图层在起播瞬间按新比例重新栅格化 */
+html .splash-figure {
+  will-change: transform;
+}
+
+html .splash .brand-word,
+html .splash .brand-rule,
+html .splash .brand-meta {
+  will-change: transform, opacity;
+}
+
+/* 开屏停留期间停掉副标光标的无限循环闪烁，避免加载期间主线程被持续催帧；皮肤自己的开屏动效优先级更高，不受影响 */
+html .splash .brand-meta::after {
+  animation: none;
+}
+
+html .splash .brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  margin: 0;
+}
+
+html .splash .brand {
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  animation: none;
+}
+
+html .splash .brand-word {
+  font-size: clamp(48px, 7.2vw, 92px);
+  line-height: 1.08;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: splash-default-word 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html .splash .brand-rule {
+  margin: 14px 0 10px;
+  transform-origin: left center;
+  animation: splash-default-rule 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+html .splash .brand-meta {
+  font-size: clamp(10px, 1.1vw, 13px);
+  pointer-events: none;
+  animation: splash-default-meta 0.6s ease-out 0.2s both;
+}
+
+@keyframes splash-default-figure {
+  from {
+    transform: translateY(14px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-default-word {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes splash-default-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splash-default-meta {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* ---------- 减少动效：偏好写入 html[data-reduce-motion]，压过皮肤的自定义时长 ---------- */
 
 html[data-reduce-motion='1'] {
