@@ -10,10 +10,6 @@
   },
   "permissions": ["storage", "secrets", "dialog", "fs:any"],
   "timeoutMs": 120000,
-  "settings": {
-    "title": "语音备忘录",
-    "export": "VoiceMemoSettingsPanel"
-  },
   "portability": {
     "export": "portableExport",
     "import": "portableImport",

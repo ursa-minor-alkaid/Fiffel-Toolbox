@@ -1641,14 +1641,14 @@ export default function LedgerView(): JSX.Element {
             <div className="ledger-load-error">
               <span>{loadError}</span>
               <div className="ledger-confirm-actions">
-                <button className="ghost ledger-mini" onClick={() => void loadLedger()}>
+                <button className="ghost small" onClick={() => void loadLedger()}>
                   重试
                 </button>
-                <button className="ghost ledger-mini" onClick={() => void openDataFolder()}>
+                <button className="ghost small" onClick={() => void openDataFolder()}>
                   打开数据目录
                 </button>
                 <button
-                  className="primary ledger-mini"
+                  className="primary small"
                   disabled={importBusy}
                   onClick={() => void pickImport()}
                 >
@@ -2244,8 +2244,7 @@ export default function LedgerView(): JSX.Element {
                 </>
               )}
               <button
-                className="ledger-toggle"
-                data-skin-exempt=""
+                className="ghost small ledger-toggle"
                 onClick={() => setExpandCur((value) => !value)}
               >
                 {expandCur ? '收起币种' : '展开币种'}
@@ -2524,7 +2523,7 @@ export default function LedgerView(): JSX.Element {
                         </span>
                         <span className="ledger-spacer" />
                         <button
-                          className="ghost ledger-mini"
+                          className="ghost small"
                           onClick={() => {
                             if (suppressAccountClick.current) return
                             setAccountDraft(accountDraftOf(account))
@@ -2533,7 +2532,7 @@ export default function LedgerView(): JSX.Element {
                           编辑
                         </button>
                         <button
-                          className="ghost ledger-mini"
+                          className="ghost small"
                           onClick={() => {
                             if (suppressAccountClick.current) return
                             void archiveAccount(account)
@@ -2562,7 +2561,7 @@ export default function LedgerView(): JSX.Element {
                       </div>
                       <div className="ledger-account-actions">
                         <button
-                          className="ghost ledger-mini"
+                          className="ghost small"
                           onClick={() => {
                             if (suppressAccountClick.current) return
                             setFlowsAccount(account)
@@ -2571,7 +2570,7 @@ export default function LedgerView(): JSX.Element {
                           查看流水
                         </button>
                         <button
-                          className="ghost ledger-mini"
+                          className="ghost small"
                           onClick={() => {
                             if (suppressAccountClick.current) return
                             setDeletingAccount(account)
@@ -2780,7 +2779,7 @@ export default function LedgerView(): JSX.Element {
       {undoState && (
         <div className="ledger-undo">
           <span>{undoState.large ? '已删除 1 条大额记录' : '已删除 1 条记录'}</span>
-          <button className="ghost ledger-mini" onClick={() => void restoreTxn()}>
+          <button className="ghost small" onClick={() => void restoreTxn()}>
             撤销
           </button>
         </div>

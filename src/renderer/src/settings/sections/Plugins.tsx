@@ -290,7 +290,9 @@ export default function Plugins({
             </span>
           </span>
         </div>
-        <PluginSettingsPanel entry={plugin} />
+        <div className="set-panel">
+          <PluginSettingsPanel entry={plugin} />
+        </div>
       </div>
     ))
   }

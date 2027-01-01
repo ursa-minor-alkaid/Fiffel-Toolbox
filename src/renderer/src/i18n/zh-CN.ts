@@ -221,12 +221,12 @@ const zhCN = {
   'settings.about.restrictionsText': '禁止 Claude 与 Anthropic 相关所有模型自动处理本软件。',
   'settings.about.prompt.title': '发现新版本',
   'settings.about.prompt.message':
-    '是否需要安装更新？点击“需要”后将自动下载并安装，安装完成后应用会自动重启。',
+    '是否要安装更新？点击“确定”后将自动下载并安装，安装完成后应用会自动重启。',
   'settings.about.prompt.latest': '最新版本',
   'settings.about.prompt.current': '当前版本',
   'settings.about.prompt.unknown': '未知',
-  'settings.about.prompt.decline': '不需要',
-  'settings.about.prompt.accept': '需要'
+  'settings.about.prompt.decline': '取消',
+  'settings.about.prompt.accept': '确定'
 } as const
 
 /** 以基准字典的键集合作为全局文案键类型 */

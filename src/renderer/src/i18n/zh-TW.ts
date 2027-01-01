@@ -219,12 +219,12 @@ const zhTW: Record<MessageKey, string> = {
   'settings.about.restrictionsText': '禁止 Claude 與 Anthropic 相關所有模型自動處理本軟體。',
   'settings.about.prompt.title': '發現新版本',
   'settings.about.prompt.message':
-    '是否要安裝更新？點擊「需要」後將自動下載並安裝，安裝完成後應用程式會自動重新啟動。',
+    '是否要安裝更新？點擊「確定」後將自動下載並安裝，安裝完成後應用程式會自動重新啟動。',
   'settings.about.prompt.latest': '最新版本',
   'settings.about.prompt.current': '目前版本',
   'settings.about.prompt.unknown': '未知',
-  'settings.about.prompt.decline': '不需要',
-  'settings.about.prompt.accept': '需要'
+  'settings.about.prompt.decline': '取消',
+  'settings.about.prompt.accept': '確定'
 }
 
 export default zhTW

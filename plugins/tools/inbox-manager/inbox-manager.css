@@ -123,6 +123,7 @@
 }
 
 .inbox-manager-tree-name {
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
@@ -152,5 +153,8 @@
   background: var(--panel);
   border: max(1px, var(--bd)) solid var(--hairline);
   border-radius: var(--radius-lg);
+}
+
+.inbox-manager-exportbar .dim {
   font-size: var(--skin-caption-size, 11.5px);
 }

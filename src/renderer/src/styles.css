@@ -1394,6 +1394,11 @@ td {
   border-bottom: var(--bd) solid var(--cyan-deep);
 }
 
+.list-pane-head > button {
+  flex: none;
+  white-space: nowrap;
+}
+
 .list-item {
   position: relative;
   padding: 9px 10px;
@@ -2208,6 +2213,7 @@ html .splash-figure {
 html .splash .brand-word,
 html .splash .brand-rule,
 html .splash .brand-meta {
+  max-height: none;
   will-change: transform, opacity;
 }
 

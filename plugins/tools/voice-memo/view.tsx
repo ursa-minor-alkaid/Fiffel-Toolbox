@@ -2203,7 +2203,7 @@ export default function VoiceMemoView(): JSX.Element {
   )
 }
 
-// ---------- 设置面板（插件内浮层与宿主设置页共用） ----------
+// ---------- 设置面板（插件内浮层） ----------
 
 interface VoiceMemoSettingsBodyProps {
   onSnapshot?: (snapshot: StateSnapshot) => void
@@ -2647,17 +2647,6 @@ function VoiceMemoSettingsBody({ onSnapshot }: VoiceMemoSettingsBodyProps): JSX.
           </div>,
           pluginPortalRoot('voice-memo')
         )}
-    </div>
-  )
-}
-
-/** 挂到宿主设置页「插件」板块的自包含设置面板 */
-export function VoiceMemoSettingsPanel(): JSX.Element {
-  return (
-    <div data-plugin="voice-memo">
-      <div className="voice-memo-settings-panel">
-        <VoiceMemoSettingsBody />
-      </div>
     </div>
   )
 }

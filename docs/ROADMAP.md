@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 版本 0.3.12，插件源码目录改为 `plugins/tools/<id>/`（工具）与 `plugins/skins/<分类>/<id>/`（皮肤，按设置页外观的浅色 / 深色 / 风格分为 `light` / `dark` / `style` 三个分类目录）两层；六个工具插件已入库：记账、提示词、API 配置、整合管理、HTML Hub、语音备忘录。
+- 版本 0.3.13，插件源码目录改为 `plugins/tools/<id>/`（工具）与 `plugins/skins/<分类>/<id>/`（皮肤，按设置页外观的浅色 / 深色 / 风格分为 `light` / `dark` / `style` 三个分类目录）两层；六个工具插件已入库：记账、提示词、API 配置、整合管理、HTML Hub、语音备忘录。
 - 十套皮肤已迁入 `plugins/skins/<分类>/<id>/`，以 `kind: 'skin'` 作为插件的一种类型，其中 0.3.10 新增浅色皮肤 Windows 11（按 WinUI 3 浅色主题资源取值，分层照「设置」与「资源管理器」的云母布局）；设置页分为常规、外观、插件、数据、关于五类，插件内分工具插件与皮肤插件，默认皮肤为素白。
 - 框架与插件解耦的阶段 0 至 6 已完成：SDK 发布面、`plugin.json` 唯一声明源、构建期 CSS 作用域化与主题契约、插件数据与密钥边界、插件独立构建与运行时装卸、`utilityProcess` 进程隔离、皮肤作为插件类型。
 - 阶段 7 进行中：`scripts/check-plugins.mjs` 已接入 `npm run check:plugins` 与 `npm run check`，开发指南、接口配置与三份 README 按解耦后的结构同步，总验收按自测清单执行。

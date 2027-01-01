@@ -245,12 +245,12 @@ const fr: Record<MessageKey, string> = {
     'Tous les modèles liés à Claude et Anthropic ont interdiction de traiter automatiquement ce logiciel.',
   'settings.about.prompt.title': 'Nouvelle version disponible',
   'settings.about.prompt.message':
-    'Installer la mise à jour ? Le choix « Oui » lance automatiquement le téléchargement et l’installation, puis l’application redémarre.',
+    'Installer la mise à jour ? Le choix « OK » lance automatiquement le téléchargement et l’installation, puis l’application redémarre.',
   'settings.about.prompt.latest': 'Dernière version',
   'settings.about.prompt.current': 'Version actuelle',
   'settings.about.prompt.unknown': 'Inconnue',
-  'settings.about.prompt.decline': 'Non',
-  'settings.about.prompt.accept': 'Oui'
+  'settings.about.prompt.decline': 'Annuler',
+  'settings.about.prompt.accept': 'OK'
 }
 
 export default fr
