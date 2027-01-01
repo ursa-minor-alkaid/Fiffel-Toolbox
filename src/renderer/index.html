@@ -24,14 +24,14 @@
     <!-- skin-boot:start -->
     <script>
       try {
-        var known = ["anti-human","cosmos","cyanotype","github-dark","liquid-glass","paper","pasture","plain","terminal"]
+        var known = ["anti-human","cosmos","cyanotype","github-dark","liquid-glass","paper","pasture","plain","terminal","windows-11"]
         var stored = localStorage.getItem('fiffel:skin') || localStorage.getItem('toolbox:skin')
         if (known.indexOf(stored) < 0) {
           var legacy = localStorage.getItem('toolbox:theme')
           stored = legacy === 'light' ? 'paper' : legacy === 'dark' ? 'terminal' : 'plain'
         }
         document.documentElement.dataset.skin = stored
-        var styles = {"anti-human":"style.css","cosmos":"style.css","cyanotype":"style.css","github-dark":"style.css","liquid-glass":"style.css","paper":"style.css","pasture":"style.css","plain":"style.css","terminal":"style.css"}
+        var styles = {"anti-human":"style.css","cosmos":"style.css","cyanotype":"style.css","github-dark":"style.css","liquid-glass":"style.css","paper":"style.css","pasture":"style.css","plain":"style.css","terminal":"style.css","windows-11":"style.css"}
         var styleFile = styles[stored]
         if (styleFile) {
           var link = document.createElement('link')
@@ -73,7 +73,7 @@
       }
       html[data-skin='liquid-glass'],
       html[data-skin='liquid-glass'] body {
-        background: #ffffff;
+        background: #fbfcfe;
       }
       html[data-skin='paper'],
       html[data-skin='paper'] body {
@@ -90,6 +90,10 @@
       html[data-skin='terminal'],
       html[data-skin='terminal'] body {
         background: #030805;
+      }
+      html[data-skin='windows-11'],
+      html[data-skin='windows-11'] body {
+        background: #e6ebf4;
       }
     </style>
     <!-- skin-boot:end -->

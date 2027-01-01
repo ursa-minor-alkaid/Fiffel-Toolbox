@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.9" src="https://img.shields.io/badge/version-0.3.9-3fb950">
+  <img alt="version 0.3.10" src="https://img.shields.io/badge/version-0.3.10-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
-  <img alt="9 skins" src="https://img.shields.io/badge/skins-9-f59e0b">
+  <img alt="10 skins" src="https://img.shields.io/badge/skins-10-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center"><a href="../README.md">English</a> | 简体中文 | <a href="README.fr.md">Français</a></p>
 
-本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、整合管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场、反人类九套皮肤插件；全部数据保存在本机，不依赖云服务。
+本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、整合管理与 HTML Hub 五个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场、反人类、Windows 11 十套皮肤插件；全部数据保存在本机，不依赖云服务。
 
-<p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与九套皮肤" width="960"></p>
+<p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、五个插件与十套皮肤" width="960"></p>
 
 项目主旨与维护说明：[项目思想](项目思想.md) · [开发指南](开发指南.md) · [工具插件开发规范](工具插件开发规范.md) · [皮肤插件开发指南](皮肤插件开发指南.md) · [接口配置](接口配置.md) · [决策记录](决策记录.md) · [更新日志](CHANGELOG.md) · [路线图](ROADMAP.md)
 
@@ -40,9 +40,10 @@
 | GitHub 深色 | `github-dark` | Primer 令牌、深色画布、蓝色强调与绿色主按钮 |
 | 蓝晒信使 | `cyanotype` | 低饱和群青与 Oswald 窄体字、柔和普鲁士蓝晒与植物感光剪影 |
 | 纸本 | `paper` | 印刷读物、衬线字、墨线分隔、全平纸面 |
-| 澄璃 | `liquid-glass` | 白底粉紫动态柔雾、低饱和灰紫、半透明毛玻璃面板 |
+| 澄璃 | `liquid-glass` | macOS 毛玻璃：近白底上小面积流动粉彩的壁纸、半透明侧栏与主区、白色内容卡片、雾玫瑰强调 |
 | 牧场 | `pasture` | 像素牧场、草甸青、暮色粉、插画背景 |
 | 反人类 | `anti-human` | 暖砂纸底、陶土橙强调、衬线标题、发丝线圆角卡片 |
+| Windows 11 | `windows-11` | WinUI 3 浅色主题资源：取色自壁纸的云母蓝雾、半透明内容层、按插件着色的图标格、Segoe UI Variable、系统强调蓝、Fluent 悬停与按下态 |
 
 皮肤同样是插件，`plugin.json` 中 `kind` 为 `skin`。每个皮肤位于 `plugins/skins/<分类>/<id>/`，分类为 `light`、`dark` 与 `style`，与设置页外观的浅色 / 深色 / 风格分组一致；目录内包含带 `windowBg` 与 `swatch` 预览字段的清单以及定义完整主题变量契约的 `style.css`。增删皮肤目录并重新构建即可更新皮肤列表与首屏底色。
 
@@ -80,7 +81,8 @@ Fiffel/
 │   └── skins/                # 皮肤插件
 │       ├── light/            # 浅色皮肤
 │       │   ├── liquid-glass/ # 皮肤插件
-│       │   └── plain/        # 默认皮肤插件
+│       │   ├── plain/        # 默认皮肤插件
+│       │   └── windows-11/   # 皮肤插件
 │       ├── dark/             # 深色皮肤
 │       │   ├── cosmos/       # 皮肤插件
 │       │   ├── github-dark/  # 皮肤插件

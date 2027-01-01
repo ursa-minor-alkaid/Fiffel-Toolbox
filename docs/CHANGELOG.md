@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.10] - 2026-12-31
+
+### Added
+
+- 新增浅色皮肤「Windows 11」（`windows-11`）：色值与控件状态按 Microsoft Learn 的 Windows 11 应用设计规范与 WinUI 3 主题资源浅色字典取值，分层与材质按「设置」「资源管理器」的 NavigationView 布局。窗口底为云母：环境层 `--ambient` 用天蓝、长春花蓝、水青三团冷色径向渐变叠在浅蓝灰底上，模拟取色自壁纸的云母，比视口各边多出 10%，以 72 秒周期缓慢平移与缩放，「减少动效」开启时停掉；`#f3f3f3`（`SolidBackgroundFillColorBase`）只作窗口底色的回退与全屏遮罩，`windowBg` 取云母平均色 `#e6ebf4`。标题栏与导航窗格透明透出云母；主区为内容层 `LayerFillColorDefault`（50% 白），顶部两角 8px 圆角，与导航窗格之间留 6px 云母缝，右侧与底部直达窗口边，顶边与左边各 1px `CardStrokeColorDefault`；卡片与标准按钮取 70% 白（`CardBackgroundFillColorDefault` / `ControlFillColorDefault`），次级面 `#eeeeee`，层间以淡描边与 Elevation 8 / 32 / 128 三档阴影分隔。强调填充取 `SystemAccentColorDark1`（默认强调色下为 `#0067c0`），链接与强调文字取 `Dark2` `#005a9e`，同时用于导航指示胶囊、选中项图标、复选框、单选钮、滑块、光标与设置卡片的工具图标盒；导航图标格按插件 `data-tone` 取蓝、青、紫、赭橙四色，底为同色 12% 淡色，选中项切换为强调色。控件 4px、浮层与对话框 8px 圆角；标准按钮与输入框 32px 高，按钮描边为 `ControlElevationBorderBrush` 上淡下深，悬停与按下取 `ControlFillColorSecondary` / `Tertiary`（底色变得更透明，按下文字降为次级色），主按钮悬停与按下取 `AccentFillColorSecondary` / `Tertiary`；文本框静止底边为 `ControlStrongStrokeColorDefault`，聚焦时底边变 2px 强调色且盒尺寸不变；提示条按 InfoBar 取 `SystemFillColorCautionBackground` / `AttentionBackground` 底、`CardStrokeColorDefault` 描边与左侧状态图标，不画左侧状态条；对话框取 `SolidBackgroundFillColorBase` 灰底、`SurfaceStrokeColorDefault` 描边与 24px 内边距，标题下不画分隔线；右键菜单与换肤菜单取 Acrylic 回退色加 `backdrop-filter`；开关关闭态为透明底加灰描边与灰滑块；导航选中态用 3 × 16px 强调胶囊加 Semibold 标签，设置入口与设置页分类同款，列表与表格选中态与悬停同底加左侧 3px 强调条；字体取 Segoe UI Variable（Text 正文 / Display 标题），正文 14px 行高 20px，页首标题 28px Semibold，设置行标题 Semibold，最小字号 12px；动效取 Fast Out Slow In 曲线与 83 / 167 / 250ms 三档时长。135 个必填变量与 60 个语义槽位全部定义，云母上的次级文字对比不低于 4.5:1。清单带 `zh-TW` / `en` / `fr` 译文，描述为「云母蓝雾 · 流畅设计 · 系统强调色」，`swatch` 与配色一致，位于 `plugins/skins/light/windows-11/`，外观页归入浅色分类末尾；`skin-categories.ts` 登记浅色分类与排序，三份 README、`docs/接口配置.md`、`docs/项目思想.md`、`docs/ROADMAP.md`、`docs/皮肤插件开发指南.md` 与中英文总览 SVG 同步。
+
+### Changed
+
+- 重做浅色皮肤「澄璃」（`liquid-glass`），按 Apple 人机界面指南 Materials / Color 两页、WWDC25「Meet Liquid Glass」(219) 与「Get to know the new design system」(356) 的分层规则以及 apple.com 全局导航的生产样式重写：玻璃只保留在导航层与浮层（侧栏、主区底板、右键菜单、弹窗），配方取 apple.com 浅色导航的 `rgba(250, 250, 252, .8)` 加 `saturate(180%) blur(20px)`，侧栏填充降到 62%、主区底板降到 78% 以透出壁纸色彩，发丝线取黑 8%～16%；内容卡片（列表、编辑区、表格、预览、设置分组）保持不透明白底，去掉此前逐控件叠加的白色描边、灰紫外圈与多层投影，卡片上的按钮、输入框与分段控件只用填充与透明度区分，不再叠玻璃，也不再逐项开启 `backdrop-filter`；壁纸改为近白底上的五团小面积粉彩（天蓝、蜜桃、薰衣紫、粉、薄荷），分成两层：底色与左上、右上、右下三团挂在 `body::before`，中右与左下两团挂在 `.shell::before`，两层底板都比视口各边多出 20%，分别以 16 秒与 12 秒周期反向平移与缩放，单程位移约为视口宽度的 9%，两层色团之间有相对流动，「减少动效」开启时停掉，彩色只放在壁纸层，控件层保持单色；强调色由灰紫改为低饱和的暖色雾玫瑰（色相 349°、饱和度约四成，对齐 macOS 强调色里的粉色：填充 `#9e4757` 白字 6.0:1，链接与强调文字 `#863745` 白底 8.0:1），与 Windows 11 皮肤的系统强调蓝区分开，侧栏选中项为 7% 黑的圆角填充配墨色 Semibold 标题与雾玫瑰图标，列表与表格选中态为 16% 雾玫瑰淡底，设置页分类选中态为雾玫瑰胶囊白字，右键菜单悬停项为雾玫瑰底白字；嵌套圆角取同心关系（主区 18px、卡片 12px、控件 7px，导航条目 10px 为面板圆角减内边距），开关、分段控件与标签为胶囊；排版取 macOS 字阶 Body 13 / Callout 12 / Subheadline 11 / Title 1 22 Bold，字重限 Regular / Medium / Semibold / Bold，无 SF Pro 时回退 Segoe UI Variable 与微软雅黑；主区玻璃画在 `.main::before` 伪元素上，避免 `backdrop-filter` 成为 fixed 定位的包含块而把挂在 `.main` 内部的模态遮罩与右键菜单收进主区；布局改为通高圆角侧栏玻璃加四周留 10px 的主区玻璃底板，标题栏透明落在壁纸上并与主区内容左缘对齐；清单描述改为「macOS 毛玻璃 · 雾玫瑰」（含 `zh-TW` / `en` / `fr` 译文），`windowBg` 改为 `#fbfcfe`，`swatch` 与新配色一致；三份 README 的皮肤表与 `docs/项目思想.md` 同步。
+
 ## [0.3.9] - 2026-12-31
 
 ### Added
@@ -13,6 +23,7 @@
 
 - 插件显示名由「Inbox 管理」改为「整合管理」（插件 id 与目录名 `inbox-manager` 不变），简中与繁中为「整合管理」、英文为 `Integration Manager`、法文为 `Gestion d'intégration`；图标由 `inbox` 改为 `layers`；插件 `version` 升至 0.3.0，清单新增 `timeoutMs: 90000`，权限保持 `storage`、`fs:any`、`exec`、`dialog` 不变。
 - 整合管理视图拆为「工作区域文件树」与「Inbox 管理」两个始终挂载、可点击切换的子板块，切换不重新搜索；Inbox 管理子板块的功能与代码原样平移，仍优先调用 Everything 的 `es.exe`，失败时降级为目录扫描。
+- `docs/皮肤插件开发指南.md` 第 7.3 节补充临时文件收尾要求：一次性脚本、截图与测试用户数据在任务结束前删除，`.tmp/` 仅保留本地验证配置与两个长期验证脚本。
 
 ## [0.3.8] - 2026-12-31
 

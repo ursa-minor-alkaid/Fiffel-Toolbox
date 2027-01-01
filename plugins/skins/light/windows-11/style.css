@@ -1,0 +1,1451 @@
+/* --------------------------------------------------------------------------
+   Windows 11 · 云母界面
+   色值与状态取自 WinUI 3 主题资源的浅色字典（Common_themeresources_any.xaml 的 Light
+   字典）与各控件的状态资源；分层与材质取自 Windows 11 自带应用（设置、资源管理器）
+   的 NavigationView 布局。
+   - 材质：窗口底为云母。云母取色自桌面壁纸，这里用冷调蓝灰雾面模拟并缓慢漂移；
+     #f3f3f3（SolidBackgroundFillColorBase）只是云母不可用时的回退实色，不作可见底色。
+     标题栏与导航窗格透明，透出云母
+   - 分层：主区是内容层 LayerFillColorDefault（50% 白），顶部两角 8px 圆角，与导航窗格之间留
+     6px 云母缝，右侧与底部直达窗口边；卡片取 70% 白（CardBackgroundFillColorDefault）叠在
+     内容层上，层与层之间
+     靠 1px 淡描边（CardStrokeColorDefault）与 Elevation 阴影分隔
+   - 强调：浅色主题的强调填充取 SystemAccentColorDark1，默认强调色下为 #0067c0；
+     链接与强调文字取 SystemAccentColorDark2 #005a9e，白底对比 7.1:1。强调色同时用于
+     导航指示胶囊、选中项图标、复选框与滑块、光标、标签底
+   - 导航图标：每个插件按 data-tone 取一种系统色，图标格用同色 12% 淡底
+   - 状态：悬停 SubtleFillColorSecondary（3.5% 黑）、按下 SubtleFillColorTertiary（2.4% 黑）；
+     标准按钮悬停与按下取 ControlFillColorSecondary / Tertiary，底色变得更透明，按下文字
+     降为次级色；主按钮悬停与按下取 AccentFillColorSecondary / Tertiary（Dark1 叠 90% / 80%）
+   - 形状：控件 4px（ControlCornerRadius）、浮层与对话框 8px（OverlayCornerRadius）、
+     开关与药丸全圆；阴影按 Elevation 8 / 32 / 128 三档
+   - 排版：Segoe UI Variable（Text 正文 / Display 标题），正文 14px 行高 20px，
+     页首标题 28px Semibold，最小字号 12px
+   - 动效：Fast Out Slow In 曲线 cubic-bezier(0, 0, 0, 1)，Faster 83ms、Fast 167ms、Normal 250ms；
+     云母漂移 72 秒一轮，「减少动效」开启时由框架清掉
+   -------------------------------------------------------------------------- */
+[data-skin='windows-11'] {
+  color-scheme: light;
+  font-optical-sizing: auto;
+
+  /* ---------- Windows 11 专用：WinUI 3 浅色主题资源与云母 ---------- */
+  --win11-text: #1b1b1b; /* TextFillColorPrimary #E4000000 在白底的合成色 */
+  --win11-text-2: #616161; /* TextFillColorSecondary #9E000000 */
+  --win11-text-3: #8d8d8d; /* TextFillColorTertiary #72000000 */
+  --win11-text-disabled: #a3a3a3; /* TextFillColorDisabled #5C000000 */
+  --win11-on-accent: #ffffff; /* TextOnAccentFillColorPrimary */
+  --win11-on-accent-2: rgba(255, 255, 255, 0.702); /* TextOnAccentFillColorSecondary #B3FFFFFF */
+  --win11-accent: #0067c0; /* SystemAccentColorDark1：AccentFillColorDefault */
+  --win11-accent-text: #005a9e; /* SystemAccentColorDark2：AccentTextFillColorPrimary */
+  --win11-accent-hover: rgba(0, 103, 192, 0.9); /* AccentFillColorSecondary：Dark1 叠 90% */
+  --win11-accent-press: rgba(0, 103, 192, 0.8); /* AccentFillColorTertiary：Dark1 叠 80% */
+  --win11-accent-disabled: rgba(0, 0, 0, 0.216); /* AccentFillColorDisabled #37000000 */
+  --win11-accent-soft: rgba(0, 103, 192, 0.1); /* 选中项图标格与设置卡片图标盒的强调色淡底 */
+  --win11-layer-fill: rgba(255, 255, 255, 0.5); /* LayerFillColorDefault #80FFFFFF：内容层 */
+  --win11-card-fill: rgba(255, 255, 255, 0.702); /* CardBackgroundFillColorDefault #B3FFFFFF */
+  --win11-card-stroke: #ebebeb; /* CardStrokeColorDefaultSolid */
+  --win11-card-stroke-alpha: rgba(0, 0, 0, 0.059); /* CardStrokeColorDefault #0F000000 */
+  --win11-control-stroke: rgba(0, 0, 0, 0.059); /* ControlStrokeColorDefault #0F000000 */
+  --win11-control-stroke-2: rgba(0, 0, 0, 0.161); /* ControlStrokeColorSecondary #29000000 */
+  --win11-strong-stroke: rgba(0, 0, 0, 0.447); /* ControlStrongStrokeColorDefault #72000000 */
+  --win11-divider: #ebebeb; /* DividerStrokeColorDefault 在白底的合成色 */
+  --win11-flyout-stroke: rgba(0, 0, 0, 0.059); /* SurfaceStrokeColorFlyout */
+  --win11-dialog-stroke: rgba(117, 117, 117, 0.4); /* SurfaceStrokeColorDefault #66757575 */
+  --win11-hover: rgba(0, 0, 0, 0.035); /* SubtleFillColorSecondary #09000000 */
+  --win11-press: rgba(0, 0, 0, 0.024); /* SubtleFillColorTertiary #06000000 */
+  --win11-control-face: rgba(255, 255, 255, 0.702); /* ControlFillColorDefault：与卡片同为 70% 白 */
+  --win11-control-face-hover: rgba(249, 249, 249, 0.502); /* ControlFillColorSecondary #80F9F9F9 */
+  --win11-control-face-press: rgba(249, 249, 249, 0.302); /* ControlFillColorTertiary #4DF9F9F9 */
+  --win11-info-fill: rgba(246, 246, 246, 0.502); /* SystemFillColorAttentionBackground #80F6F6F6 */
+  --win11-mica-solid: #e6ebf4; /* 云母雾面的平均色：窗口底色、全屏遮罩与不透明回退 */
+  /* 云母雾面：天蓝、长春花蓝、水青三团冷色叠在浅蓝灰底上，模拟取色自壁纸的云母 */
+  --win11-mica:
+    radial-gradient(58% 64% at 10% 4%, rgba(64, 140, 214, 0.14) 0%, rgba(64, 140, 214, 0) 100%),
+    radial-gradient(52% 58% at 94% 98%, rgba(118, 136, 214, 0.14) 0%, rgba(118, 136, 214, 0) 100%),
+    radial-gradient(46% 50% at 22% 100%, rgba(56, 180, 196, 0.1) 0%, rgba(56, 180, 196, 0) 100%),
+    linear-gradient(138deg, #eef1f6 0%, #e8ecf3 100%);
+  /* 插件色调：导航图标按 data-tone 取色，0 为强调蓝，其余为明度相近的青、紫、赭橙 */
+  --win11-tone-0: #0067c0;
+  --win11-tone-1: #038387;
+  --win11-tone-2: #744da9;
+  --win11-tone-3: #ca5010;
+  --win11-acrylic: rgba(249, 249, 249, 0.85); /* AcrylicInAppFillColorDefaultBrush 的回退色 */
+  --win11-acrylic-blur: blur(30px) saturate(120%);
+  --win11-shadow-card: 0 2px 4px rgba(0, 0, 0, 0.08), 0 0 2px rgba(0, 0, 0, 0.06); /* Elevation 8 */
+  --win11-shadow-flyout: 0 8px 16px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.1); /* Elevation 32 */
+  --win11-shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.19), 0 0 8px rgba(0, 0, 0, 0.12); /* Elevation 128 */
+  --win11-ease: cubic-bezier(0, 0, 0, 1); /* Fluent Fast Out Slow In */
+  --win11-font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, monospace;
+  /* InfoBar 的两个状态图标：信息为强调色圆形 i，警告为 SystemFillColorCaution 的三角叹号 */
+  --win11-icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%230067c0'/%3E%3Crect x='9' y='4.5' width='2' height='2.6' rx='1' fill='%23fff'/%3E%3Crect x='9' y='8.6' width='2' height='7' rx='1' fill='%23fff'/%3E%3C/svg%3E");
+  --win11-icon-warn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 2.4 18 17.6H2Z' fill='%239d5d00' stroke='%239d5d00' stroke-width='1.6' stroke-linejoin='round'/%3E%3Crect x='9' y='6.8' width='2' height='5.6' rx='1' fill='%23fff'/%3E%3Ccircle cx='10' cy='15.2' r='1.15' fill='%23fff'/%3E%3C/svg%3E");
+
+  /* ---------- A 组 · 调色板：云母灰蓝分层，强调色取系统强调蓝 ---------- */
+  --void: var(--win11-mica-solid); /* 云母平均色：窗口底与全屏遮罩，其上叠环境层的云母雾面 */
+  --panel: #ffffff; /* 层叠面：弹层、输入聚焦态 */
+  --panel-2: #f9f9f9; /* 内容层的不透明合成色：50% 白叠云母 */
+  --panel-3: #eeeeee; /* 次级面：SolidBackgroundFillColorSecondary */
+  --cyan: var(--win11-accent-text); /* 主强调：链接与激活文字 */
+  --cyan-dim: var(--win11-text-2); /* 次级文字 */
+  --cyan-deep: var(--win11-divider); /* 分隔线 */
+  --pink: var(--win11-accent); /* 强调填充：复选框、指示条、选中标记 */
+  --pink-hot: var(--win11-accent); /* 激活文字强调 */
+  --pink-deep: var(--win11-control-stroke-2); /* 次级描边 */
+  --violet: #744da9; /* 辅助紫，仅供装饰 */
+  --amber: #9d5d00; /* 警告：SystemFillColorCaution，白底对比 5.25:1 */
+  --cream: var(--win11-text); /* 主文字 */
+  --muted: var(--win11-text-2); /* 次级文字 */
+  --red: #c42b1c; /* 危险：SystemFillColorCritical，白底对比 5.66:1 */
+  --green: #0f7b0f; /* 成功：SystemFillColorSuccess，白底对比 5.44:1 */
+  --screen: #f9f9f9; /* 状态条与凹槽 */
+  --ink-bg: #f9f9f9; /* 框架已声明无消费方，取内容层底 */
+  --pink-glow-soft: transparent;
+  --green-glow-text: none;
+
+  /* ---------- A 组 · 面层 ---------- */
+  --hairline: var(--win11-divider);
+  --tag-bg: #ebebeb;
+  --tag-border: transparent;
+  --frame-bg: #ffffff;
+  --frame-border: var(--win11-control-stroke-2);
+  --warn-bg: #fff4ce; /* SystemFillColorCautionBackground */
+  --warn-border: var(--win11-card-stroke-alpha); /* InfoBar 描边取 CardStrokeColorDefault */
+  --warn-ink: var(--win11-text); /* InfoBar 正文取主文字色，严重度由底色与图标表达 */
+  --info-bg: var(--win11-info-fill); /* SystemFillColorAttentionBackground */
+  --info-border: var(--win11-card-stroke-alpha);
+  --info-ink: var(--win11-text);
+  --field-bg: #ffffff;
+  --field-bg-2: #ffffff;
+  --placeholder: #707070; /* 白底对比 4.95:1 */
+  --head-bg: #fbfbfb; /* 吸顶表头与列表头：卡片底叠内容层的合成色，必须不透明 */
+  --row-hover: var(--win11-hover);
+  --nav-active-bg: var(--win11-hover); /* ListViewItemBackgroundSelected 与悬停同为 SubtleFillColorSecondary */
+
+  /* ---------- A 组 · 结构与手法 ---------- */
+  --bd: 1px;
+  --radius: 4px; /* ControlCornerRadius */
+  --radius-lg: 8px; /* OverlayCornerRadius，大面板与浮层 */
+  --motion: 0.083s var(--win11-ease); /* ControlFasterAnimationDuration */
+  --motion-slow: 0.167s var(--win11-ease); /* ControlFastAnimationDuration */
+  --motion-plain: 0.167s var(--win11-ease);
+  --sidebar-motion: 0.25s var(--win11-ease); /* ControlNormalAnimationDuration */
+  --step-1: ease;
+
+  --panel-shadow: var(--win11-shadow-card);
+  --pane-accent-shadow: none;
+  --editor-shadow: none;
+  --overlay-shadow: var(--win11-shadow-flyout);
+  --glow-pink: none;
+  --dot-radius: 50%;
+
+  --btn-light: transparent;
+  --btn-dark: transparent;
+  --btn-hover-shadow: none;
+  --btn-hover-lift: none;
+  --btn-hover-filter: none;
+  --btn-press-lift: none;
+  --btn-press-shadow: none;
+
+  /* ---------- A 组 · 排版 ---------- */
+  --font-heading: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', system-ui,
+    sans-serif;
+
+  /* ---------- B 组 · 框架扩展变量 ---------- */
+  --active-bg: var(--win11-hover);
+  --ambient: var(--win11-mica); /* 云母雾面铺在窗口底上 */
+  --brand-glitch: none;
+  --btn-bevel: none;
+  --btn-edge: var(--win11-control-stroke); /* 标准按钮上淡下深的描边在按钮规则里分边给出 */
+  --btn-face: var(--win11-control-face);
+  --btn-ink: var(--win11-text);
+  --btn-shadow: none;
+  --caret-block: none;
+  --corner-mark: none;
+  --field-bg-2: #ffffff;
+  --focus-outline: 2px solid var(--win11-text); /* 键盘焦点：FocusStrokeColorOuter 黑环 */
+  --focus-ring: rgba(0, 103, 192, 0.25);
+  --font-smoothing: antialiased;
+  --font-ui: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    system-ui, -apple-system, sans-serif, 'Segoe UI Emoji', 'Segoe UI Symbol';
+  --glow-green: none;
+  --heading-size: 28px; /* WinUI Title 字阶 28 / 36 Semibold */
+  --heading-tracking: normal;
+  --heading-weight: 600;
+  --inset: #f0f0f0;
+  --inset-ring: transparent;
+  --label-tracking: normal;
+  --list-active-bar: inset 3px 0 0 var(--nav-accent); /* ListViewItemSelectionIndicatorBrush */
+  --list-dot: none;
+  --logo-shadow: transparent;
+  --logo-size: 14px;
+  --logo-text-shadow: none;
+  --logo-tracking: normal;
+  --nav-accent: var(--win11-accent);
+  --nav-active-bar: none;
+  --nav-drag-bg: #ffffff;
+  --nav-hover-bg: var(--win11-hover);
+  --nav-hover-border: transparent;
+  --nav-radius: 4px;
+  --overlay: none;
+  --plate-rule-bg: var(--win11-divider);
+  --plate-rule-height: 1px;
+  --preview-surface: var(--win11-card-fill);
+  --primary-edge: var(--win11-accent); /* 开启态开关描边厚度为 0，描边取填充同色 */
+  --primary-face: var(--win11-accent);
+  --primary-ink: var(--win11-on-accent);
+  --row-alt: transparent;
+  --rule-bg: var(--win11-divider);
+  --rule-height: 1px;
+  --scrim: rgba(0, 0, 0, 0.302); /* SmokeFillColorDefault #4D000000 */
+  --scroll-border: transparent;
+  --scroll-radius: 999px;
+  --scroll-size: 12px;
+  --scroll-thumb: #c4c4c4;
+  --scroll-thumb-border: transparent;
+  --scroll-thumb-hover: #9f9f9f;
+  --scroll-thumb-hover-border: transparent;
+  --scroll-track: transparent;
+  --selection-ink: var(--win11-text);
+  --shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+  --shadow-sm: var(--win11-shadow-card);
+  --sidebar-bg: transparent; /* 导航窗格透出云母 */
+  --sidebar-border: transparent; /* 窗格与内容层之间靠云母缝分隔，不画竖线 */
+  --sidebar-shadow: none;
+  --signal-strip: none;
+  --skeleton-stripe: repeating-linear-gradient(90deg, #ededed 0 6px, #f5f5f5 6px 12px);
+  --switch-radius: 999px;
+  --text-render: optimizeLegibility;
+  --th-tracking: normal;
+  --th-transform: none;
+  --tile-radius: 4px;
+  --title-text-shadow: none;
+  --titlebar-h: 32px; /* Win11 标准标题栏高度，窗口按钮 46 × 32 */
+  --titlebar-bg: transparent; /* 标题栏透出云母 */
+  --titlebar-border: transparent;
+  --titlebar-close-bg: #c42b1c; /* 关闭钮悬停：SystemFillColorCritical */
+  --titlebar-close-ink: #ffffff;
+  --titlebar-glyph-radius: 2px;
+  --titlebar-glyph-weight: 1px;
+  --titlebar-hover: var(--win11-hover); /* 窗口按钮悬停：SubtleFillColorSecondary */
+  --titlebar-ink: var(--win11-text);
+  --ui-leading: 1.43; /* Body 14 / 20 */
+  --ui-size: 14px;
+
+  /* ---------- D 组 · 语义槽位 ---------- */
+  --skin-glass-bg: var(--win11-acrylic);
+  --skin-glass-blur: var(--win11-acrylic-blur);
+  --skin-sheet-bg: var(--win11-acrylic);
+  --skin-sheet-opacity: 1;
+  --skin-ghost-solid: #ffffff;
+  --skin-ink-border: var(--win11-divider);
+  --skin-flat-radius: 4px;
+  --skin-pill-bg: #ebebeb;
+  --skin-pill-ink: var(--win11-text);
+  --skin-count-ink: var(--win11-text-2);
+  --skin-count-glow: none;
+  --skin-count-spacing: normal;
+  --skin-count-transform: none;
+  --skin-count-weight: 600;
+  --skin-chip-font: inherit;
+  --skin-body-font: var(--font-ui);
+  --skin-body-line-height: 1.5;
+  --skin-body-spacing: normal;
+  --skin-caret: var(--win11-accent);
+  --skin-input-border-width: 1px;
+  --skin-input-border-ink: var(--win11-control-stroke);
+  --skin-input-border-bottom-ink: var(--win11-strong-stroke);
+  --skin-input-shadow: none;
+  --skin-panel-shadow: var(--win11-shadow-flyout);
+  --skin-panel-border-ink: var(--win11-flyout-stroke);
+  --skin-outline-ink: var(--win11-accent);
+  --skin-undo-bg: #fbfbfb;
+  --skin-row-ink: var(--win11-text);
+  --skin-log-ink: #3b3b3b;
+  --skin-label-font: 12px;
+  --skin-chip-shadow: none;
+  --skin-chip-border-ink: var(--win11-divider);
+  --skin-trigger-border-ink: var(--win11-control-stroke-2);
+  --skin-pane-bg: var(--panel);
+  --skin-pane-blur: none;
+  --skin-pane-border: var(--win11-divider);
+  --skin-log-bg: var(--screen);
+  --skin-ghost-border: var(--win11-control-stroke-2);
+  --skin-rule-style: solid;
+  --skin-log-size: 12px;
+  --skin-caption-size: 12px;
+  --skin-label-spacing: normal;
+  --skin-label-transform: none;
+  --skin-label-ink: var(--win11-text-2);
+  --skin-mono-size: 12px;
+  --skin-control-size: 12px;
+  --skin-pill-padding: 1px 7px;
+  --skin-pill-size: 11px;
+  --skin-pill-border: transparent;
+  --skin-pill-radius: 999px;
+  --skin-pill-hover-ink: var(--win11-text);
+  --skin-pill-hover-bg: #e0e0e0;
+  --skin-pill-hover-border: transparent;
+  --skin-trigger-hover-bg: var(--win11-hover);
+  --skin-trigger-hover-ink: var(--win11-text);
+  --skin-trigger-hover-border: var(--win11-control-stroke-2);
+  --skin-drop-ring: inset 0 0 0 1px var(--win11-accent);
+  --skin-divider-ink: var(--win11-text-2);
+  --skin-option-active-bg: var(--win11-hover);
+  --skin-option-active-border: transparent;
+}
+
+/* ---------- 全局：云母、选中与焦点 ---------- */
+
+/* 环境层：云母雾面比视口大一成，漂移时边缘不露底 */
+[data-skin='windows-11'] body::before {
+  inset: -10%;
+  background: var(--win11-mica);
+  animation: win11MicaFlow 72s ease-in-out infinite;
+}
+
+@keyframes win11MicaFlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.02);
+  }
+  50% {
+    transform: translate3d(-1.4%, 1%, 0) scale(1.05);
+  }
+}
+
+/* 文字选中：强调色 25% 淡底，文字保持墨色 */
+[data-skin='windows-11'] ::selection {
+  background: rgba(0, 103, 192, 0.25);
+  color: var(--win11-text);
+}
+
+/* 键盘焦点：2px 黑环外偏 1px，与 WinUI FocusVisual 的黑环加白边一致 */
+[data-skin='windows-11'] :focus-visible {
+  outline: 2px solid var(--win11-text);
+  outline-offset: 1px;
+}
+
+/* 输入框的焦点由底边强调线表达，去掉重复的外圈 */
+[data-skin='windows-11'] input:focus-visible,
+[data-skin='windows-11'] select:focus-visible,
+[data-skin='windows-11'] textarea:focus-visible {
+  outline: none;
+}
+
+/* ---------- 外壳：云母上的内容层 ---------- */
+
+/* 内容层：50% 白、顶部两角 8px 圆角，与导航窗格之间留 6px 云母缝，顶边与左边各 1px CardStroke；
+   不能在 .main 上加 transform、filter、backdrop-filter，模态遮罩与右键菜单挂在里面并依赖 fixed 定位 */
+[data-skin='windows-11'] .main {
+  margin-left: 6px;
+  border-radius: 8px 8px 0 0;
+  background: var(--win11-layer-fill);
+  box-shadow:
+    inset 1px 0 0 0 var(--win11-card-stroke-alpha),
+    inset 0 1px 0 0 var(--win11-card-stroke-alpha);
+}
+
+/* ---------- 按钮 ---------- */
+
+/* 标准按钮：WinUI Button 的 32px 高、ControlFillColorDefault 底、ControlElevationBorderBrush 上淡下深描边；
+   透明底与自带状态的控件不在此列 */
+[data-skin='windows-11'] button:where(
+    :not(
+      .ghost,
+      .primary,
+      .sidebar-toggle,
+      .nav-item,
+      .titlebar-btn,
+      .skin-menu-item,
+      .skin-trigger,
+      .foot-settings,
+      .settings-nav-item,
+      .segmented-item,
+      .skin-card,
+      .switch,
+      .context-menu button
+    )
+  ):not([data-skin-exempt]) {
+  min-height: 32px;
+  padding: 5px 12px;
+  color: var(--win11-text);
+  background-color: var(--win11-control-face);
+  border-color: var(--win11-control-stroke);
+  border-bottom-color: var(--win11-control-stroke-2);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* 悬停与按下：底色取 ControlFillColorSecondary / Tertiary，变得更透明；按下描边四边同为 6% 黑，文字降为次级色 */
+[data-skin='windows-11'] button:where(
+    :not(
+      .ghost,
+      .primary,
+      .sidebar-toggle,
+      .nav-item,
+      .titlebar-btn,
+      .skin-menu-item,
+      .skin-trigger,
+      .foot-settings,
+      .settings-nav-item,
+      .segmented-item,
+      .skin-card,
+      .switch,
+      .context-menu button
+    )
+  ):not([data-skin-exempt]):hover:not(:disabled) {
+  background-color: var(--win11-control-face-hover);
+}
+
+[data-skin='windows-11'] button:where(
+    :not(
+      .ghost,
+      .primary,
+      .sidebar-toggle,
+      .nav-item,
+      .titlebar-btn,
+      .skin-menu-item,
+      .skin-trigger,
+      .foot-settings,
+      .settings-nav-item,
+      .segmented-item,
+      .skin-card,
+      .switch,
+      .context-menu button
+    )
+  ):not([data-skin-exempt]):active:not(:disabled) {
+  background-color: var(--win11-control-face-press);
+  border-color: var(--win11-control-stroke);
+  color: var(--win11-text-2);
+}
+
+/* 禁用：ControlFillColorDisabled 淡底、6% 黑描边与禁用文字色，不用透明度压暗 */
+[data-skin='windows-11'] button:disabled {
+  opacity: 1;
+  filter: none;
+  cursor: default;
+}
+
+[data-skin='windows-11'] button:where(
+    :not(
+      .ghost,
+      .primary,
+      .sidebar-toggle,
+      .nav-item,
+      .titlebar-btn,
+      .skin-menu-item,
+      .skin-trigger,
+      .foot-settings,
+      .settings-nav-item,
+      .segmented-item,
+      .skin-card,
+      .switch,
+      .context-menu button
+    )
+  ):not([data-skin-exempt]):disabled {
+  color: var(--win11-text-disabled);
+  background-color: var(--win11-control-face-press);
+  border-color: var(--win11-control-stroke);
+}
+
+/* 主按钮：AccentButton 取 Dark1 填充白字，描边为 AccentControlElevationBorderBrush（上侧 8% 白、底边 40% 黑） */
+[data-skin='windows-11'] button.primary {
+  min-height: 32px;
+  padding: 5px 12px;
+  border-color: rgba(0, 0, 0, 0.4);
+  border-top-color: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+[data-skin='windows-11'] button.primary:hover:not(:disabled) {
+  background-color: var(--win11-accent-hover);
+  border-color: rgba(0, 0, 0, 0.4);
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-skin='windows-11'] button.primary:active:not(:disabled) {
+  background-color: var(--win11-accent-press);
+  border-color: transparent;
+  color: var(--win11-on-accent-2);
+}
+
+[data-skin='windows-11'] button.primary:disabled {
+  background-color: var(--win11-accent-disabled);
+  border-color: transparent;
+  color: var(--win11-text-disabled);
+}
+
+/* 幽灵按钮：SubtleButton 透明底墨色文字，悬停淡灰底，按下文字降为次级色 */
+[data-skin='windows-11'] button.ghost {
+  color: var(--win11-text);
+  border-radius: 4px;
+}
+
+[data-skin='windows-11'] button.ghost:hover:not(:disabled) {
+  color: var(--win11-text);
+  background-color: var(--win11-hover);
+  border-color: transparent;
+}
+
+[data-skin='windows-11'] button.ghost:active:not(:disabled) {
+  background-color: var(--win11-press);
+  color: var(--win11-text-2);
+}
+
+[data-skin='windows-11'] button.ghost:disabled {
+  color: var(--win11-text-disabled);
+  background-color: transparent;
+}
+
+/* 幽灵按钮的开启态：成功色文字、淡描边、白底 */
+[data-skin='windows-11'] button.ghost.is-on {
+  border-color: var(--win11-divider);
+  background-color: #ffffff;
+}
+
+/* 小号按钮：24px 高 */
+[data-skin='windows-11'] button.small {
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+/* ---------- 输入框：32px 高，TextControlElevationBorder 上淡下深，聚焦时底边变 2px 强调色 ---------- */
+[data-skin='windows-11'] input,
+[data-skin='windows-11'] select,
+[data-skin='windows-11'] textarea {
+  background-color: var(--win11-control-face);
+  border-color: var(--win11-control-stroke);
+  border-bottom-color: var(--win11-strong-stroke);
+  border-radius: 4px;
+  padding: 5px 10px;
+  line-height: 20px;
+  caret-color: var(--win11-accent);
+}
+
+[data-skin='windows-11'] textarea {
+  padding: 6px 10px;
+  line-height: 1.5;
+}
+
+[data-skin='windows-11'] input:hover,
+[data-skin='windows-11'] select:hover,
+[data-skin='windows-11'] textarea:hover {
+  background-color: var(--win11-control-face-hover); /* ControlFillColorSecondary */
+  border-color: var(--win11-control-stroke);
+  border-bottom-color: var(--win11-strong-stroke);
+}
+
+/* 聚焦：ControlFillColorInputActive 白底，底边 1px 描边加 1px 内阴影合成 2px Dark1，盒尺寸不变 */
+[data-skin='windows-11'] input:focus,
+[data-skin='windows-11'] select:focus,
+[data-skin='windows-11'] textarea:focus {
+  background-color: #ffffff;
+  border-color: var(--win11-control-stroke);
+  border-bottom-color: var(--win11-accent);
+  box-shadow: inset 0 -1px 0 0 var(--win11-accent);
+}
+
+/* 隐藏的原生复选框（开关）不吃上述底边 */
+[data-skin='windows-11'] input[type='checkbox']:not(.switch-input):focus {
+  box-shadow: none;
+}
+
+/* 原生复选框、单选钮与滑块的强调色统一取 AccentFillColorDefault */
+[data-skin='windows-11'] input[type='checkbox'],
+[data-skin='windows-11'] input[type='radio'],
+[data-skin='windows-11'] input[type='range'] {
+  accent-color: var(--win11-accent);
+}
+
+[data-skin='windows-11'] .settings .set-select option {
+  background: #ffffff;
+}
+
+/* ---------- 滚动条：12px 轨道内 6px 圆角滑块，悬停加深 ---------- */
+[data-skin='windows-11'] ::-webkit-scrollbar-thumb,
+[data-skin='windows-11'] ::-webkit-scrollbar-thumb:hover {
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+/* ---------- 中和带终端感的结构规则 ---------- */
+
+/* 等宽工具类：Cascadia Mono */
+[data-skin='windows-11'] .mono {
+  font-family: var(--win11-font-mono);
+  font-size: 12px;
+}
+
+/* 入场动效：Fast Out Slow In，167 至 250ms，无延迟 */
+[data-skin='windows-11'] .plate,
+[data-skin='windows-11'] .brand {
+  animation: fadeIn 0.25s var(--win11-ease) both;
+}
+
+[data-skin='windows-11'] .page {
+  animation: fadeIn 0.167s var(--win11-ease) both;
+}
+
+[data-skin='windows-11'] tbody tr,
+[data-skin='windows-11'] .list-item {
+  animation: rowIn 0.167s var(--win11-ease) both;
+}
+
+[data-skin='windows-11'] .context-menu,
+[data-skin='windows-11'] .skin-menu {
+  animation: menuIn 0.167s var(--win11-ease) both;
+}
+
+[data-skin='windows-11'] .modal {
+  animation: modalIn 0.25s var(--win11-ease) both;
+}
+
+/* 页首：编号与版本做成 12px 次级说明，不做大写宽字距琥珀标签 */
+[data-skin='windows-11'] .plate-kicker,
+[data-skin='windows-11'] .plate-version {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--win11-text-2);
+}
+
+[data-skin='windows-11'] .plate-version {
+  gap: 6px;
+}
+
+/* 版本标签前的状态点：成功色圆点，无光晕 */
+[data-skin='windows-11'] .plate-version::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+/* 页首标题：Title 字阶 28 / 36 Semibold */
+[data-skin='windows-11'] .plate h1 {
+  line-height: 36px;
+}
+
+[data-skin='windows-11'] .plate p {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: normal;
+  color: var(--win11-text-2);
+}
+
+[data-skin='windows-11'] .plate-rule {
+  animation: none;
+}
+
+/* 状态条：透明底，只留 1px 顶线 */
+[data-skin='windows-11'] .status {
+  font-size: 12px;
+  letter-spacing: normal;
+  color: var(--win11-text-2);
+  background: transparent;
+}
+
+[data-skin='windows-11'] .status > span:first-child {
+  color: var(--win11-text);
+}
+
+/* 标签：淡灰圆角小片、墨色文字；插件会给标签单独指定文字色，底色保持中性才不冲撞 */
+[data-skin='windows-11'] .tag {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: normal;
+  color: var(--win11-text);
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-skin='windows-11'] .tag--muted {
+  border: 0;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--win11-text-2);
+}
+
+/* 提示条：InfoBar，按严重度着色的底、四边同为 CardStroke 的描边、左侧 20px 状态图标，不画状态条 */
+[data-skin='windows-11'] .banner {
+  position: relative;
+  padding: 11px 14px 11px 44px;
+  border: var(--bd) solid var(--win11-card-stroke-alpha);
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--win11-text);
+}
+
+[data-skin='windows-11'] .banner::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  background: var(--win11-icon-warn) center / contain no-repeat;
+  pointer-events: none;
+}
+
+[data-skin='windows-11'] .banner.info {
+  border-color: var(--win11-card-stroke-alpha);
+  color: var(--win11-text);
+}
+
+[data-skin='windows-11'] .banner.info::before {
+  background-image: var(--win11-icon-info);
+}
+
+/* 空状态：细线圆角方框，不闪烁 */
+[data-skin='windows-11'] .empty {
+  font-size: 13px;
+  letter-spacing: normal;
+  line-height: 1.6;
+}
+
+[data-skin='windows-11'] .empty-mark {
+  width: 28px;
+  height: 28px;
+  border-color: var(--win11-text-3);
+  border-radius: 8px;
+  box-shadow: none;
+  animation: none;
+}
+
+/* 表格：卡片底淡描边，表头 12px Semibold 次级色，各列不再按位置着色 */
+[data-skin='windows-11'] .table-wrap {
+  background: var(--win11-card-fill);
+  border-color: var(--win11-card-stroke);
+  box-shadow: var(--win11-shadow-card);
+}
+
+[data-skin='windows-11'] th {
+  background: var(--head-bg);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--win11-text-2);
+}
+
+[data-skin='windows-11'] th:nth-child(4),
+[data-skin='windows-11'] th:nth-child(5),
+[data-skin='windows-11'] th:nth-child(6) {
+  color: var(--win11-text-2);
+}
+
+/* 表头悬停用不透明实色，吸顶时不透出滚动内容 */
+[data-skin='windows-11'] th:hover {
+  background: #f5f5f5;
+  color: var(--win11-text);
+}
+
+/* 斑马纹透明时会压住偶数行的悬停底，这里补回 */
+[data-skin='windows-11'] tbody tr:hover {
+  background: var(--row-hover);
+}
+
+[data-skin='windows-11'] td {
+  font-size: 13px;
+  color: var(--win11-text);
+}
+
+[data-skin='windows-11'] td:first-child {
+  color: var(--win11-text);
+  text-shadow: none;
+}
+
+[data-skin='windows-11'] td:nth-child(3),
+[data-skin='windows-11'] td:nth-child(4),
+[data-skin='windows-11'] td:nth-child(5),
+[data-skin='windows-11'] td:nth-child(6) {
+  color: var(--win11-text);
+}
+
+/* 选中行：与悬停同底的 SubtleFillColorSecondary 加左侧 3px 强调条；悬停选中行取 Tertiary */
+[data-skin='windows-11'] tbody tr.selected {
+  background: var(--nav-active-bg);
+}
+
+[data-skin='windows-11'] tbody tr.selected:hover {
+  background: var(--win11-press);
+}
+
+/* 预览区：卡片底淡描边，分隔线改实线 */
+[data-skin='windows-11'] .preview {
+  border-color: var(--win11-card-stroke);
+  box-shadow: var(--win11-shadow-card);
+}
+
+[data-skin='windows-11'] .preview-head::before {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--win11-text-2);
+}
+
+[data-skin='windows-11'] .preview-head .mono,
+[data-skin='windows-11'] .preview-row > span:nth-child(2) {
+  color: var(--win11-text);
+}
+
+[data-skin='windows-11'] .preview-row {
+  font-size: 13px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--win11-divider);
+}
+
+[data-skin='windows-11'] .preview-row:hover {
+  background: var(--row-hover);
+}
+
+/* 面板与列表：卡片底淡描边，不靠彩色竖条与行尾彩点 */
+[data-skin='windows-11'] .list-pane {
+  background: var(--win11-card-fill);
+  border-color: var(--win11-card-stroke);
+  box-shadow: var(--win11-shadow-card);
+}
+
+[data-skin='windows-11'] .editor {
+  background: var(--panel-2);
+  border-color: var(--win11-card-stroke);
+  box-shadow: none;
+}
+
+[data-skin='windows-11'] .list-item {
+  padding-right: 10px;
+  border-bottom-color: var(--win11-divider);
+}
+
+/* 选中项：与悬停同底加左侧强调条，标题墨色 Semibold */
+[data-skin='windows-11'] .list-item.active {
+  background: var(--nav-active-bg);
+}
+
+[data-skin='windows-11'] .list-item.active:hover {
+  background: var(--win11-press);
+}
+
+[data-skin='windows-11'] .list-item-title {
+  font-size: 13px;
+  letter-spacing: normal;
+}
+
+[data-skin='windows-11'] .list-item.active .list-item-title {
+  color: var(--win11-text);
+  font-weight: 600;
+}
+
+[data-skin='windows-11'] .list-item-sub {
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+[data-skin='windows-11'] .field label {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--win11-text-2);
+}
+
+[data-skin='windows-11'] .field:focus-within label {
+  color: var(--win11-text);
+}
+
+/* 列表头部的按钮不参与弹性收缩，文字不换行，剩余宽度让给搜索框 */
+[data-skin='windows-11'] .list-pane-head > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 虚线分隔一律改实线 */
+[data-skin='windows-11'] .preview-head {
+  border-bottom-style: solid;
+  border-bottom-color: var(--win11-divider);
+}
+
+/* 浮层：Acrylic 回退色加模糊、SurfaceStrokeColorFlyout 描边、Elevation 32，菜单 8px 圆角 */
+[data-skin='windows-11'] .context-menu {
+  background-color: var(--win11-acrylic);
+  -webkit-backdrop-filter: var(--win11-acrylic-blur);
+  backdrop-filter: var(--win11-acrylic-blur);
+  border-color: var(--win11-flyout-stroke);
+  border-radius: 8px;
+}
+
+[data-skin='windows-11'] .context-menu button {
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--win11-text);
+}
+
+/* 菜单项悬停只叠淡灰底，不浮现描边 */
+[data-skin='windows-11'] .context-menu button:hover:not(:disabled) {
+  color: var(--win11-text);
+  background-color: var(--win11-hover);
+  border-color: transparent;
+}
+
+[data-skin='windows-11'] .context-menu button:active:not(:disabled) {
+  background-color: var(--win11-press);
+  color: var(--win11-text-2);
+}
+
+/* 对话框：ContentDialog 取 SolidBackgroundFillColorBase 灰底、SurfaceStrokeColorDefault 描边、Elevation 128，四周 24px 内边距 */
+[data-skin='windows-11'] .modal {
+  padding: 24px;
+  background-color: #f3f3f3;
+  border-color: var(--win11-dialog-stroke);
+  border-radius: 8px;
+  box-shadow: var(--win11-shadow-dialog);
+}
+
+/* 对话框标题：Subtitle 字阶 20 / 28 Semibold，墨色，标题下不画分隔线 */
+[data-skin='windows-11'] .modal-title {
+  margin-bottom: 12px;
+  padding-bottom: 0;
+  border-bottom: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--win11-text);
+}
+
+/* ---- 外壳与设置页适配 ---- */
+
+/* 字标：14px Semibold 墨色 */
+[data-skin='windows-11'] .side-head .brand-word {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 字标下的彩条与导航分组重复，去掉；随行说明 12px 次级文字；品牌区不画底线 */
+[data-skin='windows-11'] .brand {
+  border-bottom-color: transparent;
+}
+
+[data-skin='windows-11'] .brand-rule {
+  display: none;
+}
+
+[data-skin='windows-11'] .brand-meta {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--win11-text-2);
+}
+
+/* 折叠钮：32 × 32 的窗格切换钮，圆角 4px，悬停淡灰 */
+[data-skin='windows-11'] .sidebar-toggle {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--win11-text);
+  border-color: transparent;
+  border-radius: 4px;
+}
+
+[data-skin='windows-11'] .sidebar-toggle:hover:not(:disabled) {
+  color: var(--win11-text);
+  background-color: var(--win11-hover);
+  border-color: transparent;
+}
+
+/* 折叠到 56px 时字标宽度归零，只留居中的折叠钮 */
+[data-skin='windows-11'] .app.is-collapsed .brand-row {
+  gap: 0;
+}
+
+[data-skin='windows-11'] .app.is-collapsed .brand-word {
+  width: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* 分组标签：12px Semibold 次级色 */
+[data-skin='windows-11'] .nav-group-label {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--win11-text-2);
+}
+
+/* 导航列表：左侧留 7px 给指示胶囊，胶囊落在列表内边距里，不被滚动容器裁掉 */
+[data-skin='windows-11'] .nav {
+  gap: max(0px, calc(2px + var(--density-nav-gap-delta)));
+  padding-left: 7px;
+}
+
+/* 导航条目：NavigationViewItemOnLeftMinHeight 36px、圆角 4px、墨色文字，无描边 */
+[data-skin='windows-11'] .nav-item {
+  min-height: max(24px, calc(36px + var(--density-nav-height-delta)));
+  gap: 10px;
+  padding: 0 10px;
+  color: var(--win11-text);
+  border-color: transparent;
+}
+
+/* 指示胶囊：3 × 16px、圆角 2px、Dark1，从中间展开 */
+[data-skin='windows-11'] .nav-item::before {
+  left: -7px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--win11-accent);
+  transition: height 0.167s var(--win11-ease);
+}
+
+[data-skin='windows-11'] .nav-item.active::before {
+  height: 16px;
+}
+
+/* 四个色调取 Windows 系统色，图标格按插件换色 */
+[data-skin='windows-11'] .nav-item[data-tone='0'] {
+  --nav-tone: var(--win11-tone-0);
+}
+
+[data-skin='windows-11'] .nav-item[data-tone='1'] {
+  --nav-tone: var(--win11-tone-1);
+}
+
+[data-skin='windows-11'] .nav-item[data-tone='2'] {
+  --nav-tone: var(--win11-tone-2);
+}
+
+[data-skin='windows-11'] .nav-item[data-tone='3'] {
+  --nav-tone: var(--win11-tone-3);
+}
+
+/* 悬停与选中同为 SubtleFillColorSecondary，选中靠胶囊、Semibold 与强调色图标区分，不画描边 */
+[data-skin='windows-11'] .nav-item.active {
+  border-color: transparent;
+}
+
+[data-skin='windows-11'] .nav-item:active:not(:disabled) {
+  background-color: var(--win11-press);
+}
+
+/* 拖动中的条目：白底加浮层阴影，像被提起的卡片 */
+[data-skin='windows-11'] .nav-item.is-dragging {
+  box-shadow: var(--win11-shadow-flyout);
+  border-color: var(--win11-dialog-stroke);
+}
+
+[data-skin='windows-11'] .nav-item.active .nav-label {
+  font-weight: 600;
+}
+
+[data-skin='windows-11'] .nav-label {
+  font-size: 14px;
+  letter-spacing: normal;
+}
+
+[data-skin='windows-11'] .nav-desc {
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+[data-skin='windows-11'] .nav-item.active .nav-desc {
+  color: var(--win11-text-2);
+}
+
+[data-skin='windows-11'] .nav-empty {
+  font-size: 12px;
+}
+
+/* 图标格：24px 圆角方格，底为插件色调的 12% 淡色、图标取同色；悬停加深到 18%，不位移 */
+[data-skin='windows-11'] .nav-tile {
+  width: 24px;
+  height: 24px;
+  color: var(--nav-tone, var(--win11-accent));
+  background: color-mix(in srgb, var(--nav-tone, var(--win11-accent)) 12%, transparent);
+  border-radius: 4px;
+}
+
+[data-skin='windows-11'] .nav-item:hover:not(:disabled):not(.active) .nav-tile {
+  background: color-mix(in srgb, var(--nav-tone, var(--win11-accent)) 18%, transparent);
+}
+
+/* 选中项的图标格切换为强调色，与胶囊同色 */
+[data-skin='windows-11'] .nav-item.active .nav-tile,
+[data-skin='windows-11'] .nav-item.active:hover:not(:disabled) .nav-tile {
+  color: var(--win11-accent);
+  background: var(--win11-accent-soft);
+}
+
+[data-skin='windows-11'] .nav-item:hover .nav-tile {
+  transform: none;
+}
+
+/* 抓取把手：次级色的点阵 */
+[data-skin='windows-11'] .nav-grip {
+  background-image: radial-gradient(circle, var(--win11-text-2) 1px, transparent 1.2px);
+}
+
+[data-skin='windows-11'] .nav-item:hover .nav-grip {
+  opacity: 0.5;
+}
+
+/* 折叠态：导航列表不留胶囊位置，图标格 32px 居中 */
+[data-skin='windows-11'] .app.is-collapsed .nav {
+  padding-left: 0;
+}
+
+/* 栏尾：不画顶线，版本文字 12px 次级色；内边距与导航条目左缘对齐 */
+[data-skin='windows-11'] .sidebar-foot {
+  padding-left: 7px;
+  font-size: 12px;
+  letter-spacing: normal;
+  color: var(--win11-text-2);
+  border-top-color: transparent;
+}
+
+[data-skin='windows-11'] .foot-version {
+  padding-left: 10px;
+  font-size: 12px;
+  letter-spacing: normal;
+  color: var(--win11-text-2);
+}
+
+/* 设置入口与导航条目同规格：36px、左内边距 10px，激活时同样出胶囊与强调色图标 */
+[data-skin='windows-11'] .foot-settings {
+  position: relative;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+  letter-spacing: normal;
+  color: var(--win11-text);
+}
+
+[data-skin='windows-11'] .foot-settings::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -7px;
+  width: 3px;
+  height: 0;
+  border-radius: 2px;
+  background: var(--win11-accent);
+  transform: translateY(-50%);
+  transition: height 0.167s var(--win11-ease);
+}
+
+[data-skin='windows-11'] .foot-settings.active::before {
+  height: 16px;
+}
+
+[data-skin='windows-11'] .app.is-collapsed .foot-settings::before {
+  display: none;
+}
+
+[data-skin='windows-11'] .foot-settings:hover:not(:disabled),
+[data-skin='windows-11'] .foot-settings.active,
+[data-skin='windows-11'] .foot-settings.active:hover:not(:disabled) {
+  color: var(--win11-text);
+  background-color: var(--win11-hover);
+  border-color: transparent;
+}
+
+[data-skin='windows-11'] .foot-settings.active .foot-settings-text {
+  font-weight: 600;
+}
+
+[data-skin='windows-11'] .foot-settings.active svg {
+  color: var(--win11-accent);
+}
+
+/* 换肤入口：SubtleButton 透明底墨色文字 */
+[data-skin='windows-11'] .skin-trigger {
+  font-size: 12px;
+  letter-spacing: normal;
+  color: var(--win11-text);
+  border-color: transparent;
+}
+
+[data-skin='windows-11'] .skin-trigger:hover:not(:disabled) {
+  color: var(--win11-text);
+  background-color: var(--win11-hover);
+  border-color: transparent;
+}
+
+[data-skin='windows-11'] .skin-switch.compact .skin-trigger {
+  font-size: 14px;
+}
+
+[data-skin='windows-11'] .skin-swatch {
+  border-color: var(--win11-control-stroke-2);
+}
+
+/* 换肤菜单：与右键菜单同为 Acrylic 浮层 */
+[data-skin='windows-11'] .skin-menu {
+  background-color: var(--win11-acrylic);
+  -webkit-backdrop-filter: var(--win11-acrylic-blur);
+  backdrop-filter: var(--win11-acrylic-blur);
+  border-color: var(--win11-flyout-stroke);
+}
+
+[data-skin='windows-11'] .skin-menu-item {
+  border-radius: 4px;
+}
+
+[data-skin='windows-11'] .skin-menu-item:hover:not(:disabled),
+[data-skin='windows-11'] .skin-menu-item.active,
+[data-skin='windows-11'] .skin-menu-item.active:hover:not(:disabled) {
+  color: var(--win11-text);
+  background-color: var(--win11-hover);
+  border-color: transparent;
+}
+
+[data-skin='windows-11'] .skin-menu-name {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--win11-text);
+}
+
+[data-skin='windows-11'] .skin-menu-item.active .skin-menu-name {
+  font-weight: 600;
+}
+
+[data-skin='windows-11'] .skin-menu-hint {
+  font-size: 12px;
+  letter-spacing: normal;
+  color: var(--win11-text-2);
+}
+
+/* 标题栏：透出云母、无底线；标题 12px 墨色 */
+[data-skin='windows-11'] .titlebar-title {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--win11-text);
+  opacity: 1;
+}
+
+/* 窗口按钮：46 × 32 满高背板，悬停 SubtleFillColorSecondary，按下 Tertiary 并降图标色 */
+[data-skin='windows-11'] button.titlebar-btn {
+  border-radius: 0;
+}
+
+[data-skin='windows-11'] button.titlebar-btn:hover:not(:disabled) {
+  background-color: var(--titlebar-hover);
+}
+
+[data-skin='windows-11'] button.titlebar-btn:active:not(:disabled) {
+  background-color: var(--win11-press);
+  color: var(--win11-text-2);
+}
+
+[data-skin='windows-11'] button.titlebar-btn.close:hover:not(:disabled) {
+  background-color: var(--titlebar-close-bg);
+  color: var(--win11-on-accent);
+}
+
+[data-skin='windows-11'] button.titlebar-btn.close:active:not(:disabled) {
+  background-color: rgba(196, 43, 28, 0.85);
+  color: var(--win11-on-accent);
+}
+
+/* 窗口图标：10px、1px 线；最大化方块圆角 2px，关闭叉缩到 10px 对角线 */
+[data-skin='windows-11'] .titlebar-glyph.maximize,
+[data-skin='windows-11'] .titlebar-glyph.restore {
+  border-radius: 2px;
+}
+
+[data-skin='windows-11'] .titlebar-glyph.close {
+  width: 7px;
+  height: 7px;
+}
+
+/* ---------- 设置页 ---------- */
+
+/* 左栏在内容层上透明，不画右边线；条目左侧留胶囊位置 */
+[data-skin='windows-11'] .settings .settings-nav {
+  padding-left: 12px;
+  background: transparent;
+  border-right-color: transparent;
+}
+
+[data-skin='windows-11'] .settings .settings-nav-item {
+  color: var(--win11-text);
+}
+
+[data-skin='windows-11'] .settings .settings-nav-item::before {
+  left: -8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--win11-accent);
+}
+
+[data-skin='windows-11'] .settings .settings-nav-item.active::before {
+  height: 16px;
+}
+
+[data-skin='windows-11'] .settings .settings-nav-item:hover:not(:disabled):not(.active),
+[data-skin='windows-11'] .settings .settings-nav-item.active,
+[data-skin='windows-11'] .settings .settings-nav-item.active:hover:not(:disabled) {
+  color: var(--win11-text);
+  background-color: var(--win11-hover);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-skin='windows-11'] .settings .settings-nav-item.active > span {
+  font-weight: 600;
+}
+
+/* 选中分类的图标与主侧栏一致取强调色 */
+[data-skin='windows-11'] .settings .settings-nav-item.active svg {
+  color: var(--win11-accent);
+}
+
+/* 分组分隔线与其他细线同色 */
+[data-skin='windows-11'] .settings .set-divider {
+  background: var(--win11-divider);
+}
+
+/* 分组卡片：SettingsCard 取 70% 白卡底、CardStroke 描边、4px 圆角、Elevation 8 */
+[data-skin='windows-11'] .settings .set-group {
+  background: var(--win11-card-fill);
+  border-color: var(--win11-card-stroke);
+  border-radius: 4px;
+  box-shadow: var(--win11-shadow-card);
+}
+
+/* 行标题：BodyStrong 字阶 14 / 20 Semibold */
+[data-skin='windows-11'] .settings .set-row-title {
+  font-weight: 600;
+}
+
+/* 分类标题：Subtitle 字阶 20 / 28 Semibold；说明 14px */
+[data-skin='windows-11'] .settings .settings-section-head h2 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+[data-skin='windows-11'] .settings .settings-section-head p {
+  font-size: 14px;
+}
+
+/* 工具图标盒：SettingsCard 的头部图标，强调色淡底方格 */
+[data-skin='windows-11'] .settings .set-tool-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--win11-accent);
+  background: var(--win11-accent-soft);
+  border-color: transparent;
+  border-radius: 4px;
+}
+
+/* 路径、许可证与版本值用 Cascadia Mono；许可证块取内容层底，不带描边 */
+[data-skin='windows-11'] .settings .set-path,
+[data-skin='windows-11'] .settings .set-license-text,
+[data-skin='windows-11'] .settings .set-update-value {
+  font-family: var(--win11-font-mono);
+}
+
+[data-skin='windows-11'] .settings .set-license-text {
+  background: var(--panel-2);
+  border-color: transparent;
+}
+
+/* 更新进度条：强调色填充 */
+[data-skin='windows-11'] .settings .set-update-progress-bar {
+  background: var(--win11-accent);
+}
+
+/* 开关：关闭态为 2.4% 黑底加 45% 黑描边、滑块次级灰；开启态强调色底白滑块（取 --primary-*） */
+[data-skin='windows-11'] .settings .switch-track {
+  background: var(--win11-press);
+  border-color: var(--win11-strong-stroke);
+}
+
+[data-skin='windows-11'] .settings .switch-thumb {
+  left: 2px;
+  background: var(--win11-text-2);
+  box-shadow: none;
+}
+
+[data-skin='windows-11'] .settings .switch-input:checked + .switch-track {
+  border-color: var(--win11-accent);
+}
+
+[data-skin='windows-11'] .settings .switch-input:checked + .switch-track .switch-thumb {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+[data-skin='windows-11'] .settings .switch-input:focus-visible + .switch-track {
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* 分段选择器：淡灰容器、全圆角，激活项白底淡描边浮起 */
+[data-skin='windows-11'] .settings .segmented {
+  background: #ebebeb;
+  border: 0;
+  border-radius: 999px;
+}
+
+[data-skin='windows-11'] .settings .segmented-item {
+  border-radius: 999px;
+}
+
+[data-skin='windows-11'] .settings .segmented-item:hover:not(:disabled):not(.active) {
+  color: var(--win11-text);
+  background-color: var(--win11-hover);
+}
+
+[data-skin='windows-11'] .settings .segmented-item.active,
+[data-skin='windows-11'] .settings .segmented-item.active:hover:not(:disabled) {
+  color: var(--win11-text);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 1px var(--win11-card-stroke), var(--win11-shadow-card);
+  font-weight: 600;
+}
+
+/* 皮肤卡片：悬停只加深缩略图描边，激活用强调描边加淡强调外环 */
+[data-skin='windows-11'] .settings .skin-card:hover:not(:disabled) {
+  background-image: none;
+}
+
+[data-skin='windows-11'] .settings .skin-card:hover:not(:disabled):not(.active) .skin-card-thumb {
+  border-color: var(--win11-control-stroke-2);
+}
+
+[data-skin='windows-11'] .settings .skin-card.active .skin-card-thumb {
+  border-color: var(--win11-accent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+[data-skin='windows-11'] .settings .skin-card.active .skin-card-name {
+  font-weight: 600;
+}
+
+/* 皮肤卡片缩略图用 8px 圆角 */
+[data-skin='windows-11'] .settings .skin-card-thumb {
+  border-radius: 8px;
+}

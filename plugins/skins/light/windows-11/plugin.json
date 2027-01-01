@@ -1,0 +1,26 @@
+{
+  "id": "windows-11",
+  "name": "Windows 11",
+  "description": "云母蓝雾 · 流畅设计 · 系统强调色",
+  "kind": "skin",
+  "entry": {
+    "style": "style.css"
+  },
+  "permissions": [],
+  "windowBg": "#e6ebf4",
+  "swatch": ["#e6ebf4", "#c9d9ee", "#0067c0"],
+  "i18n": {
+    "zh-TW": {
+      "name": "Windows 11",
+      "description": "雲母藍霧 · 流暢設計 · 系統強調色"
+    },
+    "en": {
+      "name": "Windows 11",
+      "description": "Mica blue haze · Fluent design · system accent"
+    },
+    "fr": {
+      "name": "Windows 11",
+      "description": "Brume bleue mica · design Fluent · accent système"
+    }
+  }
+}

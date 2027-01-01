@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.9" src="https://img.shields.io/badge/version-0.3.9-3fb950">
+  <img alt="version 0.3.10" src="https://img.shields.io/badge/version-0.3.10-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
-  <img alt="9 skins" src="https://img.shields.io/badge/skins-9-f59e0b">
+  <img alt="10 skins" src="https://img.shields.io/badge/skins-10-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center"><a href="../README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | Français</p>
 
-Boîte à outils de bureau personnelle locale, construite avec Electron, React et TypeScript. L'enveloppe fournit la fenêtre et le bac système, l'enveloppe des réglages, le moteur de thèmes, l'hôte de greffons, le stockage et les secrets, ainsi que l'import et l'export de données. Les outils et les thèmes sont des greffons autonomes dans `plugins/tools/<id>/` et `plugins/skins/<catégorie>/<id>/`, déclarés par `plugin.json`. Le dépôt embarque cinq greffons d'outils (Comptabilité, Invites, Configuration d'API, Gestion d'intégration, HTML Hub) et neuf greffons de thème (Blanc simple, Vert terminal, Espace profond, GitHub sombre, Hermès cyanotype, Papier, Verre liquide, Pâturage, Anti-Humain). Toutes les données restent sur la machine, sans service cloud.
+Boîte à outils de bureau personnelle locale, construite avec Electron, React et TypeScript. L'enveloppe fournit la fenêtre et le bac système, l'enveloppe des réglages, le moteur de thèmes, l'hôte de greffons, le stockage et les secrets, ainsi que l'import et l'export de données. Les outils et les thèmes sont des greffons autonomes dans `plugins/tools/<id>/` et `plugins/skins/<catégorie>/<id>/`, déclarés par `plugin.json`. Le dépôt embarque cinq greffons d'outils (Comptabilité, Invites, Configuration d'API, Gestion d'intégration, HTML Hub) et dix greffons de thème (Blanc simple, Vert terminal, Espace profond, GitHub sombre, Hermès cyanotype, Papier, Verre liquide, Pâturage, Anti-Humain, Windows 11). Toutes les données restent sur la machine, sans service cloud.
 
-<p align="center"><img src="assets/fiffel-overview-en.svg" alt="Fiffel en un coup d'œil : enveloppe, cinq greffons et neuf thèmes" width="960"></p>
+<p align="center"><img src="assets/fiffel-overview-en.svg" alt="Fiffel en un coup d'œil : enveloppe, cinq greffons et dix thèmes" width="960"></p>
 
 Philosophie et maintenance (en chinois) : [项目思想](项目思想.md) · [开发指南](开发指南.md) · [工具插件开发规范](工具插件开发规范.md) · [皮肤插件开发指南](皮肤插件开发指南.md) · [接口配置](接口配置.md) · [决策记录](决策记录.md) · [CHANGELOG](CHANGELOG.md) · [ROADMAP](ROADMAP.md)
 
@@ -40,9 +40,10 @@ Chaque greffon d'outil est un dossier autonome : `plugin.json` est l'unique sour
 | GitHub sombre | `github-dark` | Jetons Primer, canevas sombre, accent bleu et boutons principaux verts |
 | Hermès cyanotype | `cyanotype` | Bleu Hermès adouci et Oswald, cyanotypes botaniques sur fond bleu de Prusse |
 | Papier | `paper` | Lecture imprimée, empattements, filets d'encre, papier plat |
-| Verre liquide | `liquid-glass` | Voile blanc-lilas animé, accents mauve discrets, panneaux en verre dépoli |
+| Verre liquide | `liquid-glass` | Verre dépoli macOS : panneau latéral et zone principale translucides sur un fond presque blanc parsemé de taches pastel qui dérivent, cartes blanches, accent rose brume |
 | Pâturage | `pasture` | Pâturage pixel, vert prairie, rose crépuscule, illustration de fond |
 | Anti-Humain | `anti-human` | Papier sable chaud, accent terracotta, titres à empattements, cartes à filets fins |
+| Windows 11 | `windows-11` | Ressources de thème clair WinUI 3 : brume mica teintée par le fond d'écran, couche de contenu translucide, tuiles d'icônes colorées par greffon, Segoe UI Variable, bleu d'accent système, états de survol et de pression Fluent |
 
 Les thèmes sont aussi des greffons, avec `kind: "skin"`. Chacun réside dans `plugins/skins/<catégorie>/<id>/`, où la catégorie `light`, `dark` ou `style` correspond aux groupes clair, sombre et style de la page Apparence des réglages, avec un `plugin.json` incluant les champs d'aperçu `windowBg` et `swatch`, et un `style.css` définissant tout le contrat de variables de thème. Ajouter ou supprimer un dossier de thème puis lancer la construction met à jour la liste des thèmes et le fond du premier affichage.
 
@@ -80,7 +81,8 @@ Fiffel/
 │   └── skins/                # greffons de thème
 │       ├── light/            # thèmes clairs
 │       │   ├── liquid-glass/ # greffon de thème
-│       │   └── plain/        # greffon de thème par défaut
+│       │   ├── plain/        # greffon de thème par défaut
+│       │   └── windows-11/   # greffon de thème
 │       ├── dark/             # thèmes sombres
 │       │   ├── cosmos/       # greffon de thème
 │       │   ├── github-dark/  # greffon de thème

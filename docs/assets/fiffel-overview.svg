@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-label="Fiffel 总览：应用外壳、五个工具插件与九套皮肤">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-label="Fiffel 总览：应用外壳、五个工具插件与十套皮肤">
   <title>Fiffel 桌面工具箱总览</title>
-  <desc>应用外壳、五个工具插件与按浅色、深色、风格三类组织的九套皮肤插件</desc>
+  <desc>应用外壳、五个工具插件与按浅色、深色、风格三类组织的十套皮肤插件</desc>
   <style>
     svg {
       --surface:            #F7F6F3;
@@ -36,7 +36,7 @@
   <rect class="bg" x="0" y="0" width="960" height="566"/>
 
   <text class="title" x="32" y="48">Fiffel 桌面工具箱</text>
-  <text class="sub" x="32" y="72">本地优先 · 薄外壳 + 插件化 · 五个工具插件 · 九套皮肤 · 无云同步</text>
+  <text class="sub" x="32" y="72">本地优先 · 薄外壳 + 插件化 · 五个工具插件 · 十套皮肤 · 无云同步</text>
 
   <!-- 应用外壳 -->
   <g id="shell">
@@ -90,36 +90,38 @@
   <!-- 皮肤插件 -->
   <g id="skin-plugins">
     <rect class="panel" x="664" y="100" width="264" height="408" rx="12"/>
-    <text class="h" x="684" y="136">九套皮肤插件</text>
+    <text class="h" x="684" y="136">十套皮肤插件</text>
     <text class="mono" x="684" y="158">plugins/skins/&lt;分类&gt;/&lt;id&gt;/</text>
     <line class="rule" x1="684" y1="170" x2="908" y2="170"/>
 
     <text class="grp" x="684" y="190">浅色</text>
     <text class="mono" x="908" y="190" text-anchor="end">light/</text>
-    <text class="item" x="684" y="216">素白（默认）</text>
-    <text class="mono" x="908" y="216" text-anchor="end">plain</text>
-    <text class="item" x="684" y="242">澄璃</text>
-    <text class="mono" x="908" y="242" text-anchor="end">liquid-glass</text>
+    <text class="item" x="684" y="214">素白（默认）</text>
+    <text class="mono" x="908" y="214" text-anchor="end">plain</text>
+    <text class="item" x="684" y="238">澄璃</text>
+    <text class="mono" x="908" y="238" text-anchor="end">liquid-glass</text>
+    <text class="item" x="684" y="262">Windows 11</text>
+    <text class="mono" x="908" y="262" text-anchor="end">windows-11</text>
 
-    <text class="grp" x="684" y="274">深色</text>
-    <text class="mono" x="908" y="274" text-anchor="end">dark/</text>
-    <text class="item" x="684" y="300">终端绿</text>
-    <text class="mono" x="908" y="300" text-anchor="end">terminal</text>
-    <text class="item" x="684" y="326">深空</text>
-    <text class="mono" x="908" y="326" text-anchor="end">cosmos</text>
-    <text class="item" x="684" y="352">GitHub 深色</text>
-    <text class="mono" x="908" y="352" text-anchor="end">github-dark</text>
+    <text class="grp" x="684" y="290">深色</text>
+    <text class="mono" x="908" y="290" text-anchor="end">dark/</text>
+    <text class="item" x="684" y="314">终端绿</text>
+    <text class="mono" x="908" y="314" text-anchor="end">terminal</text>
+    <text class="item" x="684" y="338">深空</text>
+    <text class="mono" x="908" y="338" text-anchor="end">cosmos</text>
+    <text class="item" x="684" y="362">GitHub 深色</text>
+    <text class="mono" x="908" y="362" text-anchor="end">github-dark</text>
 
-    <text class="grp" x="684" y="384">风格</text>
-    <text class="mono" x="908" y="384" text-anchor="end">style/</text>
-    <text class="item" x="684" y="410">纸本</text>
-    <text class="mono" x="908" y="410" text-anchor="end">paper</text>
-    <text class="item" x="684" y="436">牧场</text>
-    <text class="mono" x="908" y="436" text-anchor="end">pasture</text>
+    <text class="grp" x="684" y="390">风格</text>
+    <text class="mono" x="908" y="390" text-anchor="end">style/</text>
+    <text class="item" x="684" y="414">纸本</text>
+    <text class="mono" x="908" y="414" text-anchor="end">paper</text>
+    <text class="item" x="684" y="438">牧场</text>
+    <text class="mono" x="908" y="438" text-anchor="end">pasture</text>
     <text class="item" x="684" y="462">蓝晒信使</text>
     <text class="mono" x="908" y="462" text-anchor="end">cyanotype</text>
-    <text class="item" x="684" y="488">反人类</text>
-    <text class="mono" x="908" y="488" text-anchor="end">anti-human</text>
+    <text class="item" x="684" y="486">反人类</text>
+    <text class="mono" x="908" y="486" text-anchor="end">anti-human</text>
   </g>
 
   <text class="sub" x="32" y="530">数据保存在本机 %APPDATA%/Fiffel · 构建产物 out/plugins/&lt;id&gt;/ 保持扁平 · 无云同步 · Electron 33 · React 18 · TypeScript</text>

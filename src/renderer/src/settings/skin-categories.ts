@@ -36,13 +36,13 @@ export function skinCategories(t: Translate): SkinCategory[] {
 }
 
 export const SKIN_CATEGORY_ORDER: Record<SkinCategoryId, string[]> = {
-  light: ['plain', 'liquid-glass'],
+  light: ['plain', 'liquid-glass', 'windows-11'],
   dark: ['github-dark', 'terminal', 'cosmos'],
   style: ['paper', 'pasture', 'cyanotype', 'anti-human']
 }
 
 export function skinCategoryOf(id: SkinId): SkinCategoryId {
-  if (id === 'plain' || id === 'liquid-glass') return 'light'
+  if (id === 'plain' || id === 'liquid-glass' || id === 'windows-11') return 'light'
   if (id === 'terminal' || id === 'cosmos' || id === 'github-dark') return 'dark'
   return 'style'
 }

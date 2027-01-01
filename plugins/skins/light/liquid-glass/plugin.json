@@ -1,26 +1,26 @@
 {
   "id": "liquid-glass",
   "name": "澄璃",
-  "description": "白雾柔紫 · 毛玻璃",
+  "description": "macOS 毛玻璃 · 雾玫瑰",
   "kind": "skin",
   "entry": {
     "style": "style.css"
   },
   "permissions": [],
-  "windowBg": "#ffffff",
-  "swatch": ["#ffffff", "#ece5f3", "#75558b"],
+  "windowBg": "#fbfcfe",
+  "swatch": ["#fbfcfe", "#e8d4d9", "#9e4757"],
   "i18n": {
     "zh-TW": {
       "name": "澄璃",
-      "description": "白霧柔紫 · 毛玻璃"
+      "description": "macOS 毛玻璃 · 霧玫瑰"
     },
     "en": {
       "name": "Liquid Glass",
-      "description": "White-lilac mist · frosted glass"
+      "description": "macOS frosted glass · misty rose"
     },
     "fr": {
       "name": "Verre liquide",
-      "description": "Brume blanche et lilas doux · verre dépoli"
+      "description": "Verre dépoli macOS · rose brume"
     }
   }
 }

@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.9" src="https://img.shields.io/badge/version-0.3.9-3fb950">
+  <img alt="version 0.3.10" src="https://img.shields.io/badge/version-0.3.10-3fb950">
   <img alt="5 plugins" src="https://img.shields.io/badge/plugins-5-8957e5">
-  <img alt="9 skins" src="https://img.shields.io/badge/skins-9-f59e0b">
+  <img alt="10 skins" src="https://img.shields.io/badge/skins-10-f59e0b">
   <a href="LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center">English | <a href="docs/README.zh-CN.md">简体中文</a> | <a href="docs/README.fr.md">Français</a></p>
 
-A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/tools/<id>/` and `plugins/skins/<category>/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Integration Manager, HTML Hub) and nine skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture, Anti-Human). All data stays on the local machine with no cloud service involved.
+A local-first personal desktop toolbox built with Electron, React and TypeScript. The shell provides the window and tray, the settings shell, the skin engine, the plugin host, storage and secrets, and data import/export. Tools and skins are self-contained plugin directories under `plugins/tools/<id>/` and `plugins/skins/<category>/<id>/` declared by `plugin.json`. The repository bundles five tool plugins (Ledger, Prompts, API Vault, Integration Manager, HTML Hub) and ten skin plugins (Plain, Terminal Green, Deep Space, GitHub Dark, Cyanotype Hermes, Paper, Liquid Glass, Pasture, Anti-Human, Windows 11). All data stays on the local machine with no cloud service involved.
 
-<p align="center"><img src="docs/assets/fiffel-overview-en.svg" alt="Fiffel at a Glance: Shell, Five Plugins and Nine Skins" width="960"></p>
+<p align="center"><img src="docs/assets/fiffel-overview-en.svg" alt="Fiffel at a Glance: Shell, Five Plugins and Ten Skins" width="960"></p>
 
 Project rationale and maintenance notes (Chinese): [项目思想](docs/项目思想.md) · [开发指南](docs/开发指南.md) · [工具插件开发规范](docs/工具插件开发规范.md) · [皮肤插件开发指南](docs/皮肤插件开发指南.md) · [接口配置](docs/接口配置.md) · [决策记录](docs/决策记录.md) · [CHANGELOG](docs/CHANGELOG.md) · [ROADMAP](docs/ROADMAP.md)
 
@@ -40,9 +40,10 @@ Each tool plugin is a self-contained directory with `plugin.json` (the single so
 | GitHub Dark | `github-dark` | Primer tokens, dark canvas, blue accent and green primary buttons |
 | Cyanotype Hermes | `cyanotype` | Muted Hermes blue and Oswald type, Prussian-blue botanical cyanotypes and organic photogram silhouettes |
 | Paper | `paper` | Print reading, serif type, ink-rule dividers, flat paper |
-| Liquid Glass | `liquid-glass` | White-lilac animated mist, muted mauve accents, frosted translucent panels |
+| Liquid Glass | `liquid-glass` | macOS frosted glass: translucent sidebar and main pane over a near-white wallpaper with small drifting pastel patches, white content cards, misty rose accent |
 | Pasture | `pasture` | Pixel pasture, meadow teal, dusk pink, illustrated backdrop |
 | Anti-Human | `anti-human` | Warm sand paper, terracotta accent, serif headings, hairline rounded cards |
+| Windows 11 | `windows-11` | WinUI 3 light theme resources: wallpaper-tinted Mica haze, translucent content layer, per-plugin tinted icon tiles, Segoe UI Variable, system accent blue, Fluent hover and press states |
 
 Skins are plugins with `kind: "skin"`. Each sits in `plugins/skins/<category>/<id>/`, where `light`, `dark` and `style` match the light, dark and style groups on the settings Appearance page, with a `plugin.json` (including `windowBg` and `swatch` preview fields) and a `style.css` that defines the full theme variable contract. Adding or removing a skin directory and running the build updates the skin list and the first-paint background.
 
@@ -80,7 +81,8 @@ Fiffel/
 │   └── skins/                # skin plugins
 │       ├── light/            # light skins
 │       │   ├── liquid-glass/ # skin plugin
-│       │   └── plain/        # default skin plugin
+│       │   ├── plain/        # default skin plugin
+│       │   └── windows-11/   # skin plugin
 │       ├── dark/             # dark skins
 │       │   ├── cosmos/       # skin plugin
 │       │   ├── github-dark/  # skin plugin

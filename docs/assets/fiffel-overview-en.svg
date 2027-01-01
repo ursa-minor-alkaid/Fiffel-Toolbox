@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-label="Fiffel at a Glance: Shell, Five Tool Plugins and Nine Skins">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-label="Fiffel at a Glance: Shell, Five Tool Plugins and Ten Skins">
   <title>Fiffel Toolbox at a Glance</title>
-  <desc>Application shell, five tool plugins, and nine skin plugins grouped into light, dark, and style categories</desc>
+  <desc>Application shell, five tool plugins, and ten skin plugins grouped into light, dark, and style categories</desc>
   <style>
     svg {
       --surface:            #F7F6F3;
@@ -36,7 +36,7 @@
   <rect class="bg" x="0" y="0" width="960" height="566"/>
 
   <text class="title" x="32" y="48">Fiffel Toolbox</text>
-  <text class="sub" x="32" y="72">Local-first · Thin shell + plugins · Five tools · Nine skins · No cloud sync</text>
+  <text class="sub" x="32" y="72">Local-first · Thin shell + plugins · Five tools · Ten skins · No cloud sync</text>
 
   <!-- Application shell -->
   <g id="shell">
@@ -90,36 +90,38 @@
   <!-- Skin plugins -->
   <g id="skin-plugins">
     <rect class="panel" x="664" y="100" width="264" height="408" rx="12"/>
-    <text class="h" x="684" y="136">Nine Skin Plugins</text>
+    <text class="h" x="684" y="136">Ten Skin Plugins</text>
     <text class="mono" x="684" y="158">plugins/skins/&lt;cat&gt;/&lt;id&gt;/</text>
     <line class="rule" x1="684" y1="170" x2="908" y2="170"/>
 
     <text class="grp" x="684" y="190">Light</text>
     <text class="mono" x="908" y="190" text-anchor="end">light/</text>
-    <text class="item" x="684" y="216">Plain (default)</text>
-    <text class="mono" x="908" y="216" text-anchor="end">plain</text>
-    <text class="item" x="684" y="242">Liquid Glass</text>
-    <text class="mono" x="908" y="242" text-anchor="end">liquid-glass</text>
+    <text class="item" x="684" y="214">Plain (default)</text>
+    <text class="mono" x="908" y="214" text-anchor="end">plain</text>
+    <text class="item" x="684" y="238">Liquid Glass</text>
+    <text class="mono" x="908" y="238" text-anchor="end">liquid-glass</text>
+    <text class="item" x="684" y="262">Windows 11</text>
+    <text class="mono" x="908" y="262" text-anchor="end">windows-11</text>
 
-    <text class="grp" x="684" y="274">Dark</text>
-    <text class="mono" x="908" y="274" text-anchor="end">dark/</text>
-    <text class="item" x="684" y="300">Terminal</text>
-    <text class="mono" x="908" y="300" text-anchor="end">terminal</text>
-    <text class="item" x="684" y="326">Cosmos</text>
-    <text class="mono" x="908" y="326" text-anchor="end">cosmos</text>
-    <text class="item" x="684" y="352">GitHub Dark</text>
-    <text class="mono" x="908" y="352" text-anchor="end">github-dark</text>
+    <text class="grp" x="684" y="290">Dark</text>
+    <text class="mono" x="908" y="290" text-anchor="end">dark/</text>
+    <text class="item" x="684" y="314">Terminal</text>
+    <text class="mono" x="908" y="314" text-anchor="end">terminal</text>
+    <text class="item" x="684" y="338">Cosmos</text>
+    <text class="mono" x="908" y="338" text-anchor="end">cosmos</text>
+    <text class="item" x="684" y="362">GitHub Dark</text>
+    <text class="mono" x="908" y="362" text-anchor="end">github-dark</text>
 
-    <text class="grp" x="684" y="384">Style</text>
-    <text class="mono" x="908" y="384" text-anchor="end">style/</text>
-    <text class="item" x="684" y="410">Paper</text>
-    <text class="mono" x="908" y="410" text-anchor="end">paper</text>
-    <text class="item" x="684" y="436">Pasture</text>
-    <text class="mono" x="908" y="436" text-anchor="end">pasture</text>
+    <text class="grp" x="684" y="390">Style</text>
+    <text class="mono" x="908" y="390" text-anchor="end">style/</text>
+    <text class="item" x="684" y="414">Paper</text>
+    <text class="mono" x="908" y="414" text-anchor="end">paper</text>
+    <text class="item" x="684" y="438">Pasture</text>
+    <text class="mono" x="908" y="438" text-anchor="end">pasture</text>
     <text class="item" x="684" y="462">Cyanotype</text>
     <text class="mono" x="908" y="462" text-anchor="end">cyanotype</text>
-    <text class="item" x="684" y="488">Anti-Human</text>
-    <text class="mono" x="908" y="488" text-anchor="end">anti-human</text>
+    <text class="item" x="684" y="486">Anti-Human</text>
+    <text class="mono" x="908" y="486" text-anchor="end">anti-human</text>
   </g>
 
   <text class="sub" x="32" y="530">Local data in %APPDATA%/Fiffel · Flat build output in out/plugins/&lt;id&gt;/ · No cloud sync · Electron 33 · React 18 · TypeScript</text>
