@@ -90,25 +90,10 @@
   gap: 4px;
 }
 
-.voice-memo-tree-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.voice-memo-tree-summary-path {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .voice-memo-lock-hint {
   flex: 0 0 auto;
+  font-size: 10px;
+  letter-spacing: 0.04em;
   color: var(--plugin-voice-memo-warn-ink);
 }
 
@@ -446,6 +431,14 @@
 
 /* ---------- 浮层与弹窗 ---------- */
 
+/* 右键菜单的点击关闭层：只负责点空白处关闭，不压暗页面。
+   不复用框架的 .menu-backdrop，因为部分皮肤会给它叠一层 scrim 遮罩 */
+.voice-memo-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
 .voice-memo-modal {
   width: 520px;
   max-width: 92%;
@@ -597,11 +590,13 @@
   border-bottom: var(--bd) solid var(--hairline);
 }
 
+/* 字体族、字号与字距随皮肤走，颜色取主文字色；不再用 amber，它在多数浅色皮肤里是橙色警告色 */
 .voice-memo-settings-title {
   font-family: var(--font-heading);
-  font-size: 11.5px;
-  letter-spacing: 0.14em;
-  color: var(--amber);
+  font-size: var(--skin-caption-size, 11.5px);
+  font-weight: 600;
+  letter-spacing: var(--skin-label-spacing, 0.14em);
+  color: var(--cream);
 }
 
 .voice-memo-settings-grid {

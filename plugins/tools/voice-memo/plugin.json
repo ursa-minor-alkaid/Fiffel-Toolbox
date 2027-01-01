@@ -1,7 +1,7 @@
 {
   "id": "voice-memo",
   "name": "语音备忘录",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "tool",
   "description": "应用内录音并调用 DeepSeek 语音识别，把文字写入当前备忘录的光标位置；支持备忘录与文件夹管理、Markdown 与压缩包导出、自选存储位置",
   "icon": {

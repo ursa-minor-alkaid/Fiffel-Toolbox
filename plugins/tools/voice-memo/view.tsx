@@ -1699,7 +1699,7 @@ export default function VoiceMemoView(): JSX.Element {
           </span>
           <button
             type="button"
-            className="ghost small"
+            className="ghost"
             onClick={() => void chooseDataDirFromBanner()}
             disabled={locked}
           >
@@ -1707,7 +1707,7 @@ export default function VoiceMemoView(): JSX.Element {
           </button>
           <button
             type="button"
-            className="ghost small"
+            className="ghost"
             onClick={() => void retryDataDirFromBanner()}
             disabled={locked}
           >
@@ -1719,7 +1719,7 @@ export default function VoiceMemoView(): JSX.Element {
       {loadError && (
         <div className="banner row">
           <span>读取失败：{loadError}</span>
-          <button type="button" className="ghost small" onClick={() => void refresh()}>
+          <button type="button" className="ghost" onClick={() => void refresh()}>
             重试
           </button>
         </div>
@@ -1729,25 +1729,24 @@ export default function VoiceMemoView(): JSX.Element {
         <div
           className={`list-pane voice-memo-tree${dragKey ? ' voice-memo-tree-sorting' : ''}`}
           ref={listRef}
+          onClick={(event) => {
+            // 点在行与头部工具区之外的列表空白处视为取消选中，之后新建的内容落在根目录
+            if (locked) return
+            const target = event.target as HTMLElement
+            if (target.closest('.voice-memo-row, .list-pane-head')) return
+            setSelected(null)
+          }}
         >
           <div className="list-pane-head voice-memo-tree-head">
             <div className="voice-memo-tree-tools">
-              <button type="button" className="ghost small" onClick={openNewMemo} disabled={locked}>
+              <button type="button" className="ghost" onClick={openNewMemo} disabled={locked}>
                 新建备忘录
               </button>
-              <button type="button" className="ghost small" onClick={openNewFolder} disabled={locked}>
+              <button type="button" className="ghost" onClick={openNewFolder} disabled={locked}>
                 新建文件夹
               </button>
             </div>
-            <div className="voice-memo-tree-summary">
-              <span
-                className="voice-memo-tree-summary-path dim"
-                title={targetFolderId ?? ROOT_LABEL}
-              >
-                新建位置：{targetFolderId ?? ROOT_LABEL}
-              </span>
-              {locked && <span className="voice-memo-lock-hint">已锁定当前备忘录</span>}
-            </div>
+            {locked && <span className="voice-memo-lock-hint">已锁定当前备忘录</span>}
           </div>
 
           {rows.map((row) => (
@@ -1837,7 +1836,7 @@ export default function VoiceMemoView(): JSX.Element {
               {recording ? (
                 <button
                   type="button"
-                  className="primary small"
+                  className="primary"
                   onClick={() => void stopRecording(false)}
                 >
                   停止并识别
@@ -1845,7 +1844,7 @@ export default function VoiceMemoView(): JSX.Element {
               ) : (
                 <button
                   type="button"
-                  className="primary small"
+                  className="primary"
                   onClick={() => void beginRecording()}
                   disabled={!openMemo || transcribing || locked}
                   title={openMemo ? undefined : '先打开一条备忘录再录音'}
@@ -1860,7 +1859,7 @@ export default function VoiceMemoView(): JSX.Element {
               {pendingWav && recPhase === 'error' && (
                 <button
                   type="button"
-                  className="ghost small"
+                  className="ghost"
                   onClick={() => void retryTranscribe()}
                   disabled={transcribing}
                 >
@@ -1900,7 +1899,7 @@ export default function VoiceMemoView(): JSX.Element {
                     }
                   }}
                 />
-                <button type="button" className="ghost small" onClick={handleManualSave}>
+                <button type="button" className="ghost" onClick={handleManualSave}>
                   保存
                 </button>
                 {locked && <span className="tag tag--muted voice-memo-lock-tag">已锁定</span>}
@@ -1973,7 +1972,7 @@ export default function VoiceMemoView(): JSX.Element {
         createPortal(
           <>
             <div
-              className="menu-backdrop"
+              className="voice-memo-menu-backdrop"
               onClick={() => setRowMenu(null)}
               onContextMenu={(event) => {
                 event.preventDefault()
@@ -2439,7 +2438,7 @@ function VoiceMemoSettingsBody({ onSnapshot }: VoiceMemoSettingsBodyProps): JSX.
       {loadError && (
         <div className="banner row voice-memo-settings-error">
           <span>读取设置失败：{loadError}</span>
-          <button type="button" className="ghost small" onClick={() => void load()}>
+          <button type="button" className="ghost" onClick={() => void load()}>
             重试
           </button>
         </div>
