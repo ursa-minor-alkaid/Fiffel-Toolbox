@@ -341,3 +341,30 @@ export interface DataImportResult {
   backupDir: string | null
   results: { pluginId: string; name: string; ok: boolean; message?: string }[]
 }
+
+/** 资源占用里的进程归类 */
+export type ResourceProcessType = 'main' | 'gpu' | 'renderer' | 'utility' | 'other'
+
+export interface ResourceProcessEntry {
+  type: ResourceProcessType
+  /** 该类的进程数 */
+  count: number
+  /** 已归一化到整机的 CPU 占比（0 到 100） */
+  cpuPercent: number
+  memoryBytes: number
+}
+
+export interface ResourceUsage {
+  sampledAt: number
+  /** 整机口径的 CPU 占比（0 到 100），即各进程合计除以逻辑核数 */
+  cpuPercent: number
+  /** 应用全部进程工作集合计（字节） */
+  memoryBytes: number
+  /** 占系统总内存的百分比（0 到 100） */
+  memoryPercent: number
+  /** 逻辑核数 */
+  cores: number
+  /** 系统总内存（字节） */
+  systemMemoryBytes: number
+  processes: ResourceProcessEntry[]
+}

@@ -528,6 +528,248 @@
   border: var(--bd) solid var(--tag-border);
 }
 
+.settings .set-usage {
+  margin: 4px 2px max(2px, calc(8px + var(--density-row-delta)));
+  padding: 14px 16px;
+  background: var(--panel-2);
+  border: var(--bd) solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.settings .set-usage-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.settings .set-usage-label {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--cream);
+}
+
+.settings .set-usage-meta {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.settings .set-usage-error {
+  color: var(--red);
+  overflow-wrap: anywhere;
+}
+
+.settings .set-usage-refresh {
+  color: var(--muted);
+}
+
+.settings .set-usage-figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings .set-usage-bytes {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--cream);
+}
+
+.settings .set-usage-percent,
+.settings .set-usage-cpu {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.settings .set-usage-bar {
+  display: flex;
+  height: 8px;
+  margin-top: 14px;
+  overflow: hidden;
+  background: var(--tag-bg);
+  border-radius: 999px;
+}
+
+.settings .set-usage-bar-app {
+  display: block;
+  flex: 0 0 auto;
+  height: 100%;
+  background: var(--cyan);
+}
+
+.settings .set-usage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.settings .set-usage-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings .set-usage-legend-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--cream);
+}
+
+.settings .set-usage-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.settings .set-usage-dot.is-app {
+  background: var(--cyan);
+}
+
+.settings .set-usage-dot.is-rest {
+  background: var(--tag-bg);
+  border: var(--bd) solid var(--tag-border);
+}
+
+.settings .set-usage-dot.type-main {
+  background: var(--cyan);
+}
+
+.settings .set-usage-dot.type-gpu {
+  background: var(--pink);
+}
+
+.settings .set-usage-dot.type-renderer {
+  background: var(--green);
+}
+
+.settings .set-usage-dot.type-utility {
+  background: var(--amber);
+}
+
+.settings .set-usage-dot.type-other {
+  background: var(--muted);
+}
+
+.settings .set-usage-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 16px;
+  margin-top: 12px;
+}
+
+.settings .set-usage-panel {
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: var(--bd) solid var(--hairline);
+  border-radius: var(--radius);
+}
+
+.settings .set-usage-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings .set-usage-panel-label {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.settings .set-usage-panel-value {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--cream);
+}
+
+.settings .set-usage-panel-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.settings .set-usage-series {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin-top: 10px;
+}
+
+.settings .set-usage-series-base {
+  stroke: var(--hairline);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.settings .set-usage-panel.is-cpu .set-usage-series-area {
+  fill: var(--pink);
+  fill-opacity: 0.16;
+  stroke: none;
+}
+
+.settings .set-usage-panel.is-cpu .set-usage-series-line {
+  fill: none;
+  stroke: var(--pink);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.settings .set-usage-panel.is-gpu .set-usage-series-area {
+  fill: var(--violet);
+  fill-opacity: 0.16;
+  stroke: none;
+}
+
+.settings .set-usage-panel.is-gpu .set-usage-series-line {
+  fill: none;
+  stroke: var(--violet);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.settings .set-usage-processes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
 .settings .set-license-text {
   max-height: 220px;
   margin: 6px 2px 8px;

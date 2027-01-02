@@ -24,12 +24,6 @@ export const SEARCH_INDEX: SearchIndexEntry[] = [
     desc: 'settings.general.closeAction.desc'
   },
   {
-    id: 'general-always-on-top',
-    section: 'general',
-    title: 'settings.general.alwaysOnTop.title',
-    desc: 'settings.general.alwaysOnTop.desc'
-  },
-  {
     id: 'general-language',
     section: 'general',
     title: 'settings.general.language.title',
@@ -104,6 +98,12 @@ export const SEARCH_INDEX: SearchIndexEntry[] = [
     id: 'data-portable-actions',
     section: 'data',
     title: 'settings.data.portable.export'
+  },
+  {
+    id: 'diagnostics-resource-usage',
+    section: 'diagnostics',
+    title: 'settings.diagnostics.usage.title',
+    desc: 'settings.diagnostics.usage.desc'
   },
   {
     id: 'diagnostics-hardware-acceleration',

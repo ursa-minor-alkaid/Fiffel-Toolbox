@@ -490,6 +490,22 @@ button.titlebar-btn.close:hover:not(:disabled) {
   background: var(--titlebar-close-bg, #d4453e);
 }
 
+/* 标题栏置顶按钮：选中态需要压过各皮肤对 button.titlebar-btn 的规则 */
+.titlebar .titlebar-controls button.titlebar-btn.titlebar-pin[aria-pressed='true'] {
+  color: var(--cyan);
+  background: var(--titlebar-hover, var(--panel-2));
+  transition:
+    background var(--motion),
+    color var(--motion);
+}
+
+.titlebar .titlebar-controls button.titlebar-btn.titlebar-pin[aria-pressed='true']:hover:not(
+    :disabled
+  ) {
+  color: var(--cyan);
+  background: var(--titlebar-hover, var(--panel-2));
+}
+
 .titlebar-glyph {
   position: relative;
   width: 10px;

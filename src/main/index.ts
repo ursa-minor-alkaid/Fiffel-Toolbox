@@ -28,6 +28,7 @@ import {
   measureStorageSummary,
   readAppInfo
 } from './app-settings'
+import { measureResourceUsage } from './resource-usage'
 import { exportDataBundle, previewDataImport, applyDataImport } from './data-portability'
 import { checkForUpdate, getUpdateState, initUpdater, startUpdate } from './updater'
 import { initLogger, logsDir } from './logger'
@@ -522,6 +523,12 @@ function attachAppIpc(): void {
     if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:storage-summary')
     return measureStorageSummary()
+  })
+
+  ipcMain.handle('fiffel:resource-usage', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
+    assertNoArgs(args, 'fiffel:resource-usage')
+    return measureResourceUsage()
   })
 
   ipcMain.handle('fiffel:app-info', (event, ...args: unknown[]) => {

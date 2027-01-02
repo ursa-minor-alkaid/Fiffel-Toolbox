@@ -17,11 +17,6 @@ export default function General(): JSX.Element {
   const [closePending, setClosePending] = useState(false)
   const [closeError, setCloseError] = useState('')
 
-  const [alwaysOnTop, setAlwaysOnTop] = useState(false)
-  const [alwaysReady, setAlwaysReady] = useState(false)
-  const [alwaysPending, setAlwaysPending] = useState(false)
-  const [alwaysError, setAlwaysError] = useState('')
-
   const [localeReady, setLocaleReady] = useState(false)
   const [localePending, setLocalePending] = useState(false)
   const [localeError, setLocaleError] = useState('')
@@ -65,25 +60,6 @@ export default function General(): JSX.Element {
       .catch((error: unknown) => {
         if (!alive) return
         setCloseError(formatError(error))
-      })
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  // 始终置顶存在主进程，读取失败时整行禁用并提示
-  useEffect(() => {
-    let alive = true
-    void window.fiffel
-      .getAppSettings()
-      .then((settings) => {
-        if (!alive) return
-        setAlwaysOnTop(settings.alwaysOnTop)
-        setAlwaysReady(true)
-      })
-      .catch((error: unknown) => {
-        if (!alive) return
-        setAlwaysError(formatError(error))
       })
     return () => {
       alive = false
@@ -145,24 +121,6 @@ export default function General(): JSX.Element {
       })
   }
 
-  // 以 updateAppSettings 的返回值回填始终置顶开关
-  const changeAlwaysOnTop = (next: boolean): void => {
-    if (!alwaysReady || alwaysPending) return
-    setAlwaysPending(true)
-    setAlwaysError('')
-    void window.fiffel
-      .updateAppSettings({ alwaysOnTop: next })
-      .then((settings) => {
-        setAlwaysOnTop(settings.alwaysOnTop)
-      })
-      .catch((error: unknown) => {
-        setAlwaysError(formatError(error))
-      })
-      .finally(() => {
-        setAlwaysPending(false)
-      })
-  }
-
   // 语言切换以主进程返回值为准，回填后由 App 即时应用并同步 html lang
   const changeLocale = (next: Locale): void => {
     if (!localeReady || localePending) return
@@ -191,11 +149,6 @@ export default function General(): JSX.Element {
       {closeError && (
         <div className="banner" role="alert">
           {t('settings.general.banner.closeAction', { error: closeError })}
-        </div>
-      )}
-      {alwaysError && (
-        <div className="banner" role="alert">
-          {t('settings.general.banner.alwaysOnTop', { error: alwaysError })}
         </div>
       )}
       {localeError && (
@@ -232,21 +185,6 @@ export default function General(): JSX.Element {
               onChange={changeCloseAction}
               ariaLabel={t('settings.general.closeAction.title')}
               disabled={!closeReady || closePending}
-            />
-          </span>
-        </div>
-        <span className="set-divider" aria-hidden="true" />
-        <div className="set-row" data-setting="general-always-on-top">
-          <span className="set-row-text">
-            <span className="set-row-title">{t('settings.general.alwaysOnTop.title')}</span>
-            <span className="set-row-desc">{t('settings.general.alwaysOnTop.desc')}</span>
-          </span>
-          <span className="set-row-control">
-            <Switch
-              checked={alwaysOnTop}
-              disabled={!alwaysReady || alwaysPending}
-              onChange={changeAlwaysOnTop}
-              label={t('settings.general.alwaysOnTop.title')}
             />
           </span>
         </div>

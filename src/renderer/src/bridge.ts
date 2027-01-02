@@ -7,6 +7,7 @@ import type {
   DataImportResult,
   LoginItemState,
   PluginListEntry,
+  ResourceUsage,
   StorageEntry,
   StorageSummary,
   UpdateState
@@ -34,6 +35,7 @@ declare global {
       openLogs(): Promise<void>
       storageUsage(): Promise<StorageEntry[]>
       storageSummary(): Promise<StorageSummary>
+      resourceUsage(): Promise<ResourceUsage>
       appInfo(): Promise<AppInfo>
       getUpdateState(): Promise<UpdateState>
       checkForUpdates(auto?: boolean): Promise<UpdateState>

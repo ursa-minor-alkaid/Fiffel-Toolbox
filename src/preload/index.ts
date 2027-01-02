@@ -8,6 +8,7 @@ import type {
   DataImportResult,
   LoginItemState,
   PluginListEntry,
+  ResourceUsage,
   StorageEntry,
   StorageSummary,
   UpdateState
@@ -61,6 +62,7 @@ contextBridge.exposeInMainWorld('fiffel', {
   openLogs: (): Promise<void> => ipcRenderer.invoke('fiffel:open-logs'),
   storageUsage: (): Promise<StorageEntry[]> => ipcRenderer.invoke('fiffel:storage-usage'),
   storageSummary: (): Promise<StorageSummary> => ipcRenderer.invoke('fiffel:storage-summary'),
+  resourceUsage: (): Promise<ResourceUsage> => ipcRenderer.invoke('fiffel:resource-usage'),
   appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('fiffel:app-info'),
   getUpdateState: (): Promise<UpdateState> => ipcRenderer.invoke('fiffel:update-state'),
   checkForUpdates: (auto?: boolean): Promise<UpdateState> =>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '../../i18n'
 import { Switch, formatError } from '../controls'
+import ResourceUsage from '../ResourceUsage'
 import { RestartBadge, markRestartRequired, useRestartRequired } from '../restart'
 
 export default function Diagnostics(): JSX.Element {
@@ -76,6 +77,10 @@ export default function Diagnostics(): JSX.Element {
           {t('settings.diagnostics.logs.error', { error: logsError })}
         </div>
       )}
+
+      <div className="set-group">
+        <ResourceUsage />
+      </div>
 
       <div className="set-group">
         <div className="set-row" data-setting="diagnostics-hardware-acceleration">
