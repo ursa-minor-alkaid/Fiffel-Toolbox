@@ -6,7 +6,8 @@ import type {
   DataImportPreview,
   DataImportResult,
   PluginManifest,
-  StorageEntry
+  StorageEntry,
+  StorageSummary
 } from '../../../../shared/types'
 import { useI18n } from '../../i18n'
 import { localizeManifest } from '../../i18n/manifest'
@@ -18,7 +19,8 @@ function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
   if (bytes < 1024) return `${Math.round(bytes)} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
 }
 
 export interface DataSectionProps {
@@ -28,8 +30,11 @@ export interface DataSectionProps {
 export default function Data({ plugins }: DataSectionProps): JSX.Element {
   const { t, locale } = useI18n()
   const [dataPath, setDataPath] = useState('')
+  const [appName, setAppName] = useState('Fiffel')
   const [entries, setEntries] = useState<StorageEntry[] | null>(null)
+  const [summary, setSummary] = useState<StorageSummary | null>(null)
   const [storageError, setStorageError] = useState('')
+  const [scanning, setScanning] = useState(true)
   const [dirError, setDirError] = useState('')
   const [fetchedPlugins, setFetchedPlugins] = useState<PluginManifest[]>([])
   const [enabledIds, setEnabledIds] = useState<string[] | null>(null)
@@ -44,6 +49,7 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
   const [importResult, setImportResult] = useState<DataImportResult | null>(null)
   const [importError, setImportError] = useState('')
   const portableInitialized = useRef(false)
+  const storageAlive = useRef(true)
   // 插件名列表的分隔符随语言变化：中文用顿号，其余用逗号加空格
   const listSeparator = locale === 'zh-CN' || locale === 'zh-TW' ? '、' : ', '
 
@@ -52,21 +58,40 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
     void window.fiffel
       .appInfo()
       .then((value: AppInfo) => {
-        if (alive) setDataPath(value.dataPath)
+        if (!alive) return
+        setDataPath(value.dataPath)
+        if (value.name) setAppName(value.name)
       })
       .catch(() => {
         /* 数据目录读取失败时保留占位符 */
       })
-    void window.fiffel
-      .storageUsage()
-      .then((list) => {
-        if (alive) setEntries(list)
-      })
-      .catch((error: unknown) => {
-        if (alive) setStorageError(formatError(error))
-      })
     return () => {
       alive = false
+    }
+  }, [])
+
+  const scanStorage = (): void => {
+    setScanning(true)
+    setStorageError('')
+    void Promise.all([window.fiffel.storageUsage(), window.fiffel.storageSummary()])
+      .then(([list, value]) => {
+        if (!storageAlive.current) return
+        setEntries(list)
+        setSummary(value)
+      })
+      .catch((error: unknown) => {
+        if (storageAlive.current) setStorageError(formatError(error))
+      })
+      .finally(() => {
+        if (storageAlive.current) setScanning(false)
+      })
+  }
+
+  useEffect(() => {
+    storageAlive.current = true
+    scanStorage()
+    return () => {
+      storageAlive.current = false
     }
   }, [])
 
@@ -202,6 +227,27 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
     ? entries.reduce((sum, entry) => sum + entry.bytes, 0)
     : 0
 
+  const hostBytes = summary?.hostBytes ?? 0
+  const tableRows =
+    entries === null || summary === null
+      ? null
+      : hostBytes > 0 || entries.length > 0
+        ? [{ name: t('settings.data.hostEntry'), bytes: hostBytes }, ...entries]
+        : []
+  const tableTotal = hostBytes + totalBytes
+
+  const appBytes = summary?.appBytes ?? 0
+  const diskTotal = summary?.diskTotal ?? 0
+  const diskFree = summary?.diskFree ?? 0
+  const diskUsed = Math.max(0, diskTotal - diskFree)
+  const appPercent = diskTotal > 0 ? Math.min(100, (appBytes / diskTotal) * 100) : 0
+  const otherUsedPercent =
+    diskTotal > 0
+      ? Math.min(100 - appPercent, (Math.max(0, diskUsed - appBytes) / diskTotal) * 100)
+      : 0
+  const appPercentText =
+    appPercent <= 0 ? '0' : appPercent < 0.01 ? '<0.01' : appPercent.toFixed(2)
+
   return (
     <>
       {storageError && (
@@ -216,7 +262,81 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
       )}
 
       <div className="set-group">
-        <div className="set-row">
+        <div className="set-row" data-setting="data-storage">
+          <span className="set-row-text">
+            <span className="set-row-title">{t('settings.data.storage.title')}</span>
+            <span className="set-row-desc">{t('settings.data.storage.desc')}</span>
+          </span>
+          <span className="set-row-control">
+            <button type="button" className="ghost" disabled={scanning} onClick={scanStorage}>
+              {scanning
+                ? t('settings.data.storage.scanning')
+                : t('settings.data.storage.rescan')}
+            </button>
+          </span>
+        </div>
+        {storageError ? null : summary === null ? (
+          <p className="set-note">{t('settings.data.loading')}</p>
+        ) : (
+          <div className="set-storage">
+            <div className="set-storage-label">
+              {t('settings.data.storage.used', { name: appName })}
+            </div>
+            <div className="set-storage-figure">
+              <span className="set-storage-bytes">{formatBytes(appBytes)}</span>
+              {diskTotal > 0 && (
+                <span className="set-storage-percent">
+                  {t('settings.data.storage.percent', { percent: appPercentText })}
+                </span>
+              )}
+            </div>
+            {diskTotal > 0 && (
+              <>
+                <div
+                  className="set-storage-bar"
+                  role="img"
+                  aria-label={t('settings.data.storage.barAria')}
+                >
+                  {appBytes > 0 && (
+                    <span
+                      className="set-storage-bar-app"
+                      style={{ width: `${appPercent}%` }}
+                    />
+                  )}
+                  {otherUsedPercent > 0 && (
+                    <span
+                      className="set-storage-bar-disk"
+                      style={{ width: `${otherUsedPercent}%` }}
+                    />
+                  )}
+                </div>
+                <div className="set-storage-legend">
+                  <span className="set-storage-legend-item">
+                    <span className="set-storage-dot is-app" aria-hidden="true" />
+                    {t('settings.data.storage.used', { name: appName })}
+                    <span className="set-storage-legend-value">{formatBytes(appBytes)}</span>
+                  </span>
+                  <span className="set-storage-legend-item">
+                    <span className="set-storage-dot is-disk" aria-hidden="true" />
+                    {t('settings.data.storage.diskUsed')}
+                    <span className="set-storage-legend-value">
+                      {formatBytes(Math.max(0, diskUsed - appBytes))}
+                    </span>
+                  </span>
+                  <span className="set-storage-legend-item">
+                    <span className="set-storage-dot is-free" aria-hidden="true" />
+                    {t('settings.data.storage.diskFree')}
+                    <span className="set-storage-legend-value">{formatBytes(diskFree)}</span>
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="set-group">
+        <div className="set-row" data-setting="data-directory">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.data.title')}</span>
             <span className="set-path" title={dataPath}>
@@ -231,9 +351,9 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
         </div>
         <span className="set-divider" aria-hidden="true" />
         <div className="set-table">
-          {storageError ? null : entries === null ? (
+          {storageError ? null : tableRows === null ? (
             <p className="set-note">{t('settings.data.loading')}</p>
-          ) : entries.length === 0 ? (
+          ) : tableRows.length === 0 ? (
             <p className="set-empty">{t('settings.data.empty')}</p>
           ) : (
             <div className="table-wrap">
@@ -245,7 +365,7 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
                   </tr>
                 </thead>
                 <tbody>
-                  {entries.map((entry) => (
+                  {tableRows.map((entry) => (
                     <tr key={entry.name}>
                       <td title={entry.name}>{entry.name}</td>
                       <td>{formatBytes(entry.bytes)}</td>
@@ -255,7 +375,7 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
                 <tfoot>
                   <tr>
                     <td>{t('settings.data.total')}</td>
-                    <td>{formatBytes(totalBytes)}</td>
+                    <td>{formatBytes(tableTotal)}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -266,13 +386,13 @@ export default function Data({ plugins }: DataSectionProps): JSX.Element {
       </div>
 
       <div className="set-group">
-        <div className="set-row">
+        <div className="set-row" data-setting="data-portable">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.data.portable.title')}</span>
             <span className="set-row-desc">{t('settings.data.portable.desc')}</span>
           </span>
         </div>
-        <div className="set-row">
+        <div className="set-row" data-setting="data-portable-actions">
           <span className="set-row-control">
             <button
               type="button"

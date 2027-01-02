@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { AppInfo, UpdateProxyMode, UpdateState } from '../../../../shared/types'
 import { useI18n, type Translate } from '../../i18n'
-import { formatError } from '../controls'
+import { Switch, formatError } from '../controls'
+
+const REPOSITORY_URL = 'https://github.com/ursa-minor-alkaid/Fiffel-Toolbox'
 
 function platformLabel(platform: string): string {
   switch (platform) {
@@ -87,9 +89,18 @@ export default function About(): JSX.Element {
   const [proxyReady, setProxyReady] = useState(false)
   const [proxyPending, setProxyPending] = useState(false)
   const [proxyError, setProxyError] = useState('')
+  const [autoCheck, setAutoCheck] = useState(false)
+  const [autoReady, setAutoReady] = useState(false)
+  const [autoPending, setAutoPending] = useState(false)
+  const [autoError, setAutoError] = useState('')
 
   const updateError = update?.phase === 'error' && update.error ? update.error : ''
-  const errorText = actionError || updateError
+  // 自动检查失败只显示行内文字，手动检查失败仍弹提示框
+  const autoUpdateError =
+    update?.phase === 'error' && update.auto === true ? updateError : ''
+  const manualUpdateError =
+    update?.phase === 'error' && update.auto !== true ? updateError : ''
+  const errorText = actionError || manualUpdateError
   const showErrorModal = Boolean(errorText) && dismissedError !== errorText
 
   useEffect(() => {
@@ -125,6 +136,24 @@ export default function About(): JSX.Element {
       })
       .catch((error: unknown) => {
         if (alive) setProxyError(formatError(error))
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  // 自动检查更新以主进程设置为准，读取失败时禁用开关并提示
+  useEffect(() => {
+    let alive = true
+    void window.fiffel
+      .getAppSettings()
+      .then((settings) => {
+        if (!alive) return
+        setAutoCheck(settings.updateAutoCheck)
+        setAutoReady(true)
+      })
+      .catch((error: unknown) => {
+        if (alive) setAutoError(formatError(error))
       })
     return () => {
       alive = false
@@ -208,6 +237,20 @@ export default function About(): JSX.Element {
       })
       .catch((error: unknown) => setProxyError(formatError(error)))
       .finally(() => setProxyPending(false))
+  }
+
+  // 以 updateAppSettings 的返回值回填自动检查更新开关
+  const changeAutoCheck = (next: boolean): void => {
+    if (!autoReady || autoPending) return
+    setAutoPending(true)
+    setAutoError('')
+    void window.fiffel
+      .updateAppSettings({ updateAutoCheck: next })
+      .then((settings) => {
+        setAutoCheck(settings.updateAutoCheck)
+      })
+      .catch((error: unknown) => setAutoError(formatError(error)))
+      .finally(() => setAutoPending(false))
   }
 
   const commitProxyUrl = (): void => {
@@ -309,6 +352,11 @@ export default function About(): JSX.Element {
           {t('settings.about.proxy.error', { error: proxyError })}
         </div>
       )}
+      {autoError && (
+        <div className="banner" role="alert">
+          {t('settings.about.autoCheck.error', { error: autoError })}
+        </div>
+      )}
       {showErrorModal && (
         <div
           className="modal-backdrop"
@@ -336,7 +384,7 @@ export default function About(): JSX.Element {
       )}
 
       <div className="set-group">
-        <div className="set-row">
+        <div className="set-row" data-setting="about-update">
           <span className="set-row-text">
             <span className="set-row-title">{info?.name ?? 'Fiffel'}</span>
             <span className="set-row-desc">
@@ -346,15 +394,14 @@ export default function About(): JSX.Element {
                   ? t('settings.about.versionUnknown')
                   : t('settings.about.versionLoading')}
             </span>
-          </span>
-        </div>
-        <span className="set-divider" aria-hidden="true" />
-        <div className="set-row">
-          <span className="set-row-text">
-            <span className="set-row-title">{t('settings.about.checkUpdate')}</span>
-            <span className="set-row-desc">
-              {updateStatusText(t, update, info?.version ?? '')}
-            </span>
+            {update && update.phase !== 'idle' && (
+              <span className="set-row-desc">{updateStatusText(t, update, info?.version ?? '')}</span>
+            )}
+            {autoUpdateError && (
+              <span className="set-row-desc" role="alert">
+                {autoUpdateError}
+              </span>
+            )}
             {update?.phase === 'downloading' && (
               <span
                 className="set-update-progress"
@@ -374,7 +421,22 @@ export default function About(): JSX.Element {
           <span className="set-row-control">{renderUpdateAction()}</span>
         </div>
         <span className="set-divider" aria-hidden="true" />
-        <div className="set-row">
+        <div className="set-row" data-setting="about-auto-check">
+          <span className="set-row-text">
+            <span className="set-row-title">{t('settings.about.autoCheck.title')}</span>
+            <span className="set-row-desc">{t('settings.about.autoCheck.desc')}</span>
+          </span>
+          <span className="set-row-control">
+            <Switch
+              checked={autoCheck}
+              disabled={!autoReady || autoPending}
+              onChange={changeAutoCheck}
+              label={t('settings.about.autoCheck.title')}
+            />
+          </span>
+        </div>
+        <span className="set-divider" aria-hidden="true" />
+        <div className="set-row" data-setting="about-proxy">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.about.proxy.title')}</span>
             <span className="set-row-desc">{t('settings.about.proxy.desc')}</span>
@@ -429,7 +491,7 @@ export default function About(): JSX.Element {
           </>
         )}
         <span className="set-divider" aria-hidden="true" />
-        <div className="set-row">
+        <div className="set-row" data-setting="about-environment">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.about.environment')}</span>
             <span className="set-row-desc">
@@ -444,10 +506,26 @@ export default function About(): JSX.Element {
             </span>
           </span>
         </div>
+        <span className="set-divider" aria-hidden="true" />
+        <div className="set-row" data-setting="about-repository">
+          <span className="set-row-text">
+            <span className="set-row-title">{t('settings.about.repository.title')}</span>
+            <span className="set-row-desc">{t('settings.about.repository.desc')}</span>
+          </span>
+          <span className="set-row-control">
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => window.open(REPOSITORY_URL, '_blank', 'noopener')}
+            >
+              {t('settings.about.repository.open')}
+            </button>
+          </span>
+        </div>
         {info?.license ? (
           <>
             <span className="set-divider" aria-hidden="true" />
-            <div className="set-row">
+            <div className="set-row" data-setting="about-license">
               <span className="set-row-text">
                 <span className="set-row-title">{t('settings.about.license')}</span>
               </span>
@@ -473,7 +551,7 @@ export default function About(): JSX.Element {
           </>
         ) : null}
         <span className="set-divider" aria-hidden="true" />
-        <div className="set-row">
+        <div className="set-row" data-setting="about-restrictions">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.about.restrictions')}</span>
             <span className="set-row-desc">{t('settings.about.restrictionsText')}</span>

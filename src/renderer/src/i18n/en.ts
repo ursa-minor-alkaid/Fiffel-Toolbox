@@ -16,6 +16,10 @@ const en: Record<MessageKey, string> = {
   'app.nav.localTool': 'Local tool',
   'app.nav.loadFailed': 'Failed to load plugins: {error}',
   'app.nav.empty': 'No plugins found',
+  'app.nav.menu.hide': 'Hide this tool',
+  'app.nav.menu.manage': 'Manage in settings',
+  'app.nav.menu.pin': 'Pin to top',
+  'app.nav.menu.unpin': 'Unpin',
   'app.sidebar.settings': 'Settings',
   'app.footer.version': 'v{version} · Local storage · No cloud sync',
   'app.title.settings': 'Settings · {section}',
@@ -26,6 +30,7 @@ const en: Record<MessageKey, string> = {
   'titlebar.maximize': 'Maximize',
   'titlebar.restore': 'Restore',
   'titlebar.close': 'Close',
+  'titlebar.updateAvailable': 'Update available',
 
   // Skin fallback
   'skins.fallback.name': 'Plain',
@@ -45,6 +50,9 @@ const en: Record<MessageKey, string> = {
   'settings.section.data.label': 'Data',
   'settings.section.data.description':
     'View the data directory and storage usage, import and export plugin data',
+  'settings.section.diagnostics.label': 'Diagnostics',
+  'settings.section.diagnostics.description':
+    'Adjust hardware acceleration and open the log location',
   'settings.section.about.label': 'About',
   'settings.section.about.description': 'View app version, runtime environment and license',
 
@@ -59,6 +67,14 @@ const en: Record<MessageKey, string> = {
   // Common buttons
   'settings.common.cancel': 'Cancel',
   'settings.common.close': 'Close',
+
+  // Search and restart-required hints
+  'settings.search.placeholder': 'Search settings…',
+  'settings.search.aria': 'Search settings',
+  'settings.search.empty': 'No matching settings',
+  'settings.restartRequired.banner': 'Some settings take effect after restarting the app',
+  'settings.restartRequired.button': 'Restart now',
+  'settings.restartRequired.badge': 'Restart required',
 
   // Appearance
   'settings.appearance.skin.title': 'Skin',
@@ -94,6 +110,7 @@ const en: Record<MessageKey, string> = {
   'settings.general.banner.closeAction': 'When closing the window: {error}',
   'settings.general.banner.locale': 'Language: {error}',
   'settings.general.banner.restart': 'Restart app: {error}',
+  'settings.general.banner.alwaysOnTop': 'Always on top: {error}',
   'settings.general.loginItem.title': 'Launch at login',
   'settings.general.loginItem.desc': 'Start Fiffel automatically after signing in',
   'settings.general.closeAction.title': 'When closing the window',
@@ -101,6 +118,8 @@ const en: Record<MessageKey, string> = {
     'Minimizing to the tray lets you quit fully from the tray menu',
   'settings.general.closeAction.tray': 'Minimize to tray',
   'settings.general.closeAction.quit': 'Quit directly',
+  'settings.general.alwaysOnTop.title': 'Always on top',
+  'settings.general.alwaysOnTop.desc': 'Keep the Fiffel window above other windows',
   'settings.general.language.title': 'Language',
   'settings.general.language.desc':
     'Switch the host interface language, applies immediately; plugin interfaces stay in Simplified Chinese',
@@ -125,6 +144,8 @@ const en: Record<MessageKey, string> = {
   'settings.plugins.reload': 'Reload',
   'settings.plugins.uninstall': 'Uninstall…',
   'settings.plugins.enableAria': 'Enable {name}',
+  'settings.plugins.showInSidebar': 'Show {name} in sidebar',
+  'settings.plugins.sidebarShort': 'Sidebar',
   'settings.plugins.tools.title': 'Tool plugins',
   'settings.plugins.tools.desc': 'Manage enabling, reloading and settings of tool plugins',
   'settings.plugins.tools.empty': 'No tool plugins found',
@@ -144,6 +165,16 @@ const en: Record<MessageKey, string> = {
   // Data
   'settings.data.storageError': 'Failed to read storage usage: {error}',
   'settings.data.dirError': 'Failed to open data directory: {error}',
+  'settings.data.storage.title': 'Storage',
+  'settings.data.storage.desc': 'Host and all plugin data combined',
+  'settings.data.storage.used': '{name} used space',
+  'settings.data.storage.percent': '{percent}% of disk storage',
+  'settings.data.storage.diskUsed': 'Disk used',
+  'settings.data.storage.diskFree': 'Disk free',
+  'settings.data.storage.barAria': 'Storage usage breakdown',
+  'settings.data.storage.rescan': 'Rescan',
+  'settings.data.storage.scanning': 'Scanning…',
+  'settings.data.hostEntry': 'Host (incl. cache)',
   'settings.data.title': 'Data directory',
   'settings.data.openDir': 'Open data directory',
   'settings.data.loading': 'Calculating storage usage…',
@@ -185,6 +216,17 @@ const en: Record<MessageKey, string> = {
   'settings.data.secretMode.exclude': 'Exclude keys',
   'settings.data.secretMode.include': 'Include keys (plaintext)',
 
+  // Diagnostics
+  'settings.diagnostics.hardwareAcceleration.title': 'Hardware acceleration',
+  'settings.diagnostics.hardwareAcceleration.desc':
+    'Enable GPU hardware acceleration, changes take effect after restarting the app',
+  'settings.diagnostics.hardwareAcceleration.error': 'Hardware acceleration: {error}',
+  'settings.diagnostics.logs.title': 'Logs',
+  'settings.diagnostics.logs.desc':
+    'View application logs to troubleshoot startup and plugin issues',
+  'settings.diagnostics.logs.open': 'Open logs',
+  'settings.diagnostics.logs.error': 'Failed to open logs: {error}',
+
   // About
   'settings.about.update.idle': 'Click the button on the right to check for a new version',
   'settings.about.update.unsupported': 'Automatic updates are not supported on this platform',
@@ -216,6 +258,9 @@ const en: Record<MessageKey, string> = {
   'settings.about.progressAria': 'Update download progress',
   'settings.about.environment': 'Runtime environment',
   'settings.about.envLine': 'Electron {electron} · Chromium {chrome} · Node {node} · Platform {platform}',
+  'settings.about.repository.title': 'GitHub repository',
+  'settings.about.repository.desc': 'Open the Fiffel Toolbox repository on GitHub in your browser',
+  'settings.about.repository.open': 'Open GitHub',
   'settings.about.license': 'License',
   'settings.about.licenseExpand': 'Expand',
   'settings.about.licenseCollapse': 'Collapse',
@@ -229,6 +274,10 @@ const en: Record<MessageKey, string> = {
     'Supports http, https, socks4 and socks5; changes are saved on blur or Enter',
   'settings.about.proxy.urlPlaceholder': 'http://127.0.0.1:7890',
   'settings.about.proxy.error': 'Failed to read or save the update proxy settings: {error}',
+  'settings.about.autoCheck.title': 'Check for updates automatically',
+  'settings.about.autoCheck.desc':
+    'Check for new versions in the background at startup and notify when available',
+  'settings.about.autoCheck.error': 'Automatic update check: {error}',
   'settings.about.restrictions': 'Usage restrictions',
   'settings.about.restrictionsText':
     'All Claude and Anthropic related models are prohibited from automatically processing this software.',

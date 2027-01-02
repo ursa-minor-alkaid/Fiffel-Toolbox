@@ -9,6 +9,7 @@ import type {
   LoginItemState,
   PluginListEntry,
   StorageEntry,
+  StorageSummary,
   UpdateState
 } from '../shared/types'
 
@@ -57,10 +58,15 @@ contextBridge.exposeInMainWorld('fiffel', {
     ipcRenderer.invoke('fiffel:set-login-item', openAtLogin),
   restartApp: (): Promise<void> => ipcRenderer.invoke('fiffel:restart-app'),
   openUserDataDir: (): Promise<void> => ipcRenderer.invoke('fiffel:open-user-data'),
+  openLogs: (): Promise<void> => ipcRenderer.invoke('fiffel:open-logs'),
   storageUsage: (): Promise<StorageEntry[]> => ipcRenderer.invoke('fiffel:storage-usage'),
+  storageSummary: (): Promise<StorageSummary> => ipcRenderer.invoke('fiffel:storage-summary'),
   appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('fiffel:app-info'),
   getUpdateState: (): Promise<UpdateState> => ipcRenderer.invoke('fiffel:update-state'),
-  checkForUpdates: (): Promise<UpdateState> => ipcRenderer.invoke('fiffel:check-update'),
+  checkForUpdates: (auto?: boolean): Promise<UpdateState> =>
+    auto === undefined
+      ? ipcRenderer.invoke('fiffel:check-update')
+      : ipcRenderer.invoke('fiffel:check-update', auto),
   startUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('fiffel:start-update'),
   onUpdateState: (listener: (state: UpdateState) => void): (() => void) => {
     const handler = (_event: unknown, state: UpdateState): void => listener(state)

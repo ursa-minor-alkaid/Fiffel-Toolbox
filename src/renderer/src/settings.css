@@ -116,6 +116,70 @@
   white-space: nowrap;
 }
 
+/* ---------- 设置搜索 ---------- */
+
+.settings .settings-search {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.settings .settings-search-input {
+  width: 100%;
+  height: max(28px, calc(32px + var(--density-nav-height-delta)));
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.settings .settings-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.settings .settings-search-result {
+  height: auto;
+  min-height: 30px;
+  padding: 4px 8px;
+}
+
+.settings .settings-search-result.active {
+  background: var(--nav-active-bg);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.settings .settings-search-result:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--focus-ring);
+}
+
+.settings .settings-search-result-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.settings .settings-search-result-section {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.settings .settings-search-empty {
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
 /* ---------- 右侧内容 ---------- */
 
 .settings .settings-body {
@@ -245,8 +309,22 @@
   align-items: center;
   justify-content: flex-end;
   flex: 0 0 auto;
+  flex-wrap: wrap;
   gap: 10px;
+  row-gap: 4px;
   max-width: 100%;
+}
+
+/* 插件行的侧栏开关带可见标签，与相邻的启用开关区分开 */
+.settings .set-switch-labeled {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings .set-switch-label {
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .settings .set-divider {
@@ -348,6 +426,108 @@
   padding: 0 10px;
 }
 
+.settings .set-storage {
+  margin: 4px 2px max(2px, calc(8px + var(--density-row-delta)));
+  padding: 14px 16px;
+  background: var(--panel-2);
+  border: var(--bd) solid var(--hairline);
+  border-radius: var(--radius-lg);
+}
+
+.settings .set-storage-label {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--cream);
+}
+
+.settings .set-storage-figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.settings .set-storage-bytes {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--cream);
+}
+
+.settings .set-storage-percent {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.settings .set-storage-bar {
+  display: flex;
+  height: 8px;
+  margin-top: 14px;
+  overflow: hidden;
+  background: var(--tag-bg);
+  border-radius: 999px;
+}
+
+.settings .set-storage-bar-app,
+.settings .set-storage-bar-disk {
+  display: block;
+  flex: 0 0 auto;
+  height: 100%;
+}
+
+.settings .set-storage-bar-app {
+  background: var(--cyan);
+}
+
+.settings .set-storage-bar-disk {
+  background: var(--cyan-dim);
+}
+
+.settings .set-storage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.settings .set-storage-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings .set-storage-legend-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--cream);
+}
+
+.settings .set-storage-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.settings .set-storage-dot.is-app {
+  background: var(--cyan);
+}
+
+.settings .set-storage-dot.is-disk {
+  background: var(--cyan-dim);
+}
+
+.settings .set-storage-dot.is-free {
+  background: var(--tag-bg);
+  border: var(--bd) solid var(--tag-border);
+}
+
 .settings .set-license-text {
   max-height: 220px;
   margin: 6px 2px 8px;
@@ -375,6 +555,52 @@
 /* 错误提示沿用全局 .banner，只收紧设置页内边距 */
 .settings .banner {
   margin: 0 0 12px;
+}
+
+/* ---------- 需重启提示与搜索定位 ---------- */
+
+.settings .set-restart-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 20px;
+  padding: 9px 12px;
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  border: var(--bd) solid var(--warn-border);
+  border-left: 4px solid var(--warn-ink);
+  border-radius: var(--radius);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.settings .set-restart-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  border: var(--bd) solid var(--warn-border);
+  border-radius: var(--switch-radius);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.settings .is-located {
+  background: var(--nav-hover-bg);
+  outline: var(--bd) solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+/* 从侧边栏隐藏的工具插件行只弱化文字，控件保持可用 */
+.settings .set-row.is-sidebar-hidden .set-row-text {
+  opacity: 0.55;
 }
 
 /* ---------- 开关 ---------- */
@@ -817,6 +1043,13 @@
   .settings .settings-nav-item {
     width: auto;
     white-space: nowrap;
+  }
+
+  .settings .settings-search {
+    align-self: flex-start;
+    flex: 0 0 140px;
+    width: 140px;
+    margin: 0 4px 0 0;
   }
 
   .settings .settings-body {

@@ -1,18 +1,28 @@
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { useI18n } from './i18n'
 
-/** 标题栏与侧栏顶部共用的双击最大化：窗口按钮与折叠按钮不触发 */
+/** 标题栏与侧栏顶部共用的双击最大化：窗口按钮、更新角标与折叠按钮不触发 */
 export function toggleMaximize(event: ReactMouseEvent<HTMLElement>): void {
-  if ((event.target as HTMLElement).closest('.titlebar-controls, .sidebar-toggle')) return
+  if (
+    (event.target as HTMLElement).closest('.titlebar-controls, .titlebar-update, .sidebar-toggle')
+  )
+    return
   void window.fiffel.windowAction('maximize')
 }
 
 interface TitleBarProps {
   title: string
+  /** 主进程检测到可用更新（下载或安装中）时为真，标题栏显示角标 */
+  updateAvailable?: boolean
+  onUpdateClick?: () => void
 }
 
 /** 自绘标题栏，替代系统边框，使皮肤可以覆盖整窗 */
-export default function TitleBar({ title }: TitleBarProps): JSX.Element {
+export default function TitleBar({
+  title,
+  updateAvailable = false,
+  onUpdateClick
+}: TitleBarProps): JSX.Element {
   const { t } = useI18n()
   const [maximized, setMaximized] = useState(false)
 
@@ -33,6 +43,17 @@ export default function TitleBar({ title }: TitleBarProps): JSX.Element {
   return (
     <div className="titlebar" onDoubleClick={toggleMaximize}>
       <span className="titlebar-title">{title}</span>
+      {updateAvailable && (
+        <button
+          type="button"
+          className="titlebar-update"
+          data-skin-exempt
+          title={t('titlebar.updateAvailable')}
+          onClick={() => onUpdateClick?.()}
+        >
+          {t('titlebar.updateAvailable')}
+        </button>
+      )}
       <div className="titlebar-drag" />
       <div className="titlebar-controls">
         <button

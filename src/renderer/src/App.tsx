@@ -6,13 +6,16 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type CSSProperties,
   type ErrorInfo,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode
 } from 'react'
 import { flushSync } from 'react-dom'
 import { Settings } from 'lucide-react'
 import { api } from './bridge'
+import ContextMenu from './ContextMenu'
 import { I18nProvider, isLocale, readStoredLocale, useI18n, writeStoredLocale } from './i18n'
 import { localizeManifest } from './i18n/manifest'
 import { pluginIcon } from './icons'
@@ -28,14 +31,20 @@ import {
   readDensity,
   readFontScale,
   readHiddenPlugins,
+  readLastTool,
+  readPinnedPlugins,
   readReduceMotion,
   readSidebarLaunch,
+  readSidebarWidth,
   setDensity,
   setFontScale,
   setReduceMotion,
-  writeHiddenPlugins
+  writeHiddenPlugins,
+  writeLastTool,
+  writePinnedPlugins,
+  writeSidebarWidth
 } from './prefs'
-import type { Locale, PluginListEntry } from '../../shared/types'
+import type { Locale, PluginListEntry, UpdateState } from '../../shared/types'
 
 /** 图标能否渲染：字符串与 lucide 走内置图标白名单，svg 与 dataUri 要求内容非空 */
 function hasRenderableIcon(icon: PluginListEntry['icon']): boolean {
@@ -204,6 +213,34 @@ function applyOrder(list: PluginListEntry[], order: string[]): PluginListEntry[]
   return indexed.map((entry) => entry.plugin)
 }
 
+const SIDEBAR_WIDTH_DEFAULT = 232
+const SIDEBAR_WIDTH_MIN = 180
+const SIDEBAR_WIDTH_MAX = 360
+
+const clampSidebarWidth = (px: number): number =>
+  Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, Math.round(px)))
+
+/** 置顶项按置顶顺序排在前面，其余保持传入顺序 */
+function applyPinned(list: PluginListEntry[], pinned: string[]): PluginListEntry[] {
+  if (!pinned.length) return list
+  const rank = new Map(pinned.map((id, index) => [id, index]))
+  const head = list
+    .filter((plugin) => rank.has(plugin.id))
+    .sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0))
+  const rest = list.filter((plugin) => !rank.has(plugin.id))
+  return [...head, ...rest]
+}
+
+/** 这些更新阶段视为有新版本，标题栏显示角标 */
+function updateBadgeVisible(phase: UpdateState['phase']): boolean {
+  return (
+    phase === 'available' ||
+    phase === 'downloading' ||
+    phase === 'downloaded' ||
+    phase === 'installing'
+  )
+}
+
 /** 图标底色轮换，按插件 id 计算，排序变化时配色不变 */
 function toneOf(id: string): number {
   let hash = 0
@@ -259,8 +296,13 @@ function AppShell(): JSX.Element {
   const [loadError, setLoadError] = useState('')
   const [order, setOrder] = useState<string[]>(readOrder)
   const [hidden, setHidden] = useState<string[]>(readHiddenPlugins)
+  const [pinned, setPinned] = useState<string[]>(readPinnedPlugins)
   const [active, setActive] = useState('')
   const [dragId, setDragId] = useState('')
+  const [sidebarWidth, setSidebarWidth] = useState<number>(readSidebarWidth)
+  const [resizing, setResizing] = useState(false)
+  const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null)
+  const [updateAvailable, setUpdateAvailable] = useState(false)
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     const launch = readSidebarLaunch()
     if (launch === 'expanded') return false
@@ -287,11 +329,14 @@ function AppShell(): JSX.Element {
   const plugins = useMemo(() => applyOrder(allPlugins, order), [allPlugins, order])
   const visiblePlugins = useMemo(
     () =>
-      plugins.filter(
-        (plugin) =>
-          plugin.kind !== 'skin' && plugin.enabled !== false && !hidden.includes(plugin.id)
+      applyPinned(
+        plugins.filter(
+          (plugin) =>
+            plugin.kind !== 'skin' && plugin.enabled !== false && !hidden.includes(plugin.id)
+        ),
+        pinned
       ),
-    [plugins, hidden]
+    [plugins, hidden, pinned]
   )
   // 皮肤清单在插件列表就绪后生成；就绪前不写入 data-skin，沿用首屏脚本的取值
   const skins = useMemo(() => skinsFromPlugins(allPlugins, locale), [allPlugins, locale])
@@ -313,10 +358,24 @@ function AppShell(): JSX.Element {
         if (!alive) return
         setAllPlugins(list)
         setManifestState('ready')
-        setActive(
-          (current) =>
-            current || list.find((plugin) => plugin.kind !== 'skin' && plugin.enabled !== false)?.id || ''
-        )
+        // 清单首次加载成功时恢复上次工具，只认可见插件，否则回落到第一个可见插件
+        setActive((current) => {
+          if (current) return current
+          const hiddenIds = readHiddenPlugins()
+          const visible = applyPinned(
+            applyOrder(list, readOrder()).filter(
+              (plugin) =>
+                plugin.kind !== 'skin' &&
+                plugin.enabled !== false &&
+                !hiddenIds.includes(plugin.id)
+            ),
+            readPinnedPlugins()
+          )
+          const last = readLastTool()
+          return visible.some((plugin) => plugin.id === last)
+            ? last
+            : (visible[0]?.id ?? '')
+        })
       })
       .catch((err: unknown) => {
         if (!alive) return
@@ -340,6 +399,35 @@ function AppShell(): JSX.Element {
   useEffect(() => {
     writeHiddenPlugins(hidden)
   }, [hidden])
+
+  useEffect(() => {
+    writePinnedPlugins(pinned)
+  }, [pinned])
+
+  // 记住上次停留的工具，启动时恢复；停在设置页时不写入工具 id
+  useEffect(() => {
+    if (inSettings || !active) return
+    writeLastTool(active)
+  }, [active, inSettings])
+
+  // 订阅主进程更新状态，有可用更新时在标题栏显示角标
+  useEffect(() => {
+    let alive = true
+    const apply = (state: UpdateState): void => {
+      if (alive) setUpdateAvailable(updateBadgeVisible(state.phase))
+    }
+    const off = window.fiffel.onUpdateState(apply)
+    void window.fiffel
+      .getUpdateState()
+      .then(apply)
+      .catch(() => {
+        /* 读取失败时不显示角标 */
+      })
+    return () => {
+      alive = false
+      off()
+    }
+  }, [])
 
   useEffect(() => {
     if (manifestState === 'pending') return
@@ -430,6 +518,73 @@ function AppShell(): JSX.Element {
     }
   }
 
+  /** 拖拽提交新顺序后只保留「置顶在前」：被拖到首个非置顶项之后的原置顶项取消置顶 */
+  const reconcilePinned = (visibleIds: string[]): void => {
+    setPinned((current) => {
+      if (!current.length) return current
+      const pinnedSet = new Set(current)
+      const firstOther = visibleIds.findIndex((id) => !pinnedSet.has(id))
+      const kept = current.filter((id) => {
+        if (firstOther < 0) return true
+        const index = visibleIds.indexOf(id)
+        // 隐藏或已不存在的置顶项不在可见列表里，保留原状
+        return index < 0 || index < firstOther
+      })
+      const keptSet = new Set(kept)
+      // 可见的置顶项按拖拽后的先后重排，隐藏的置顶项保持相对顺序排在后面
+      const ordered = visibleIds.filter((id) => keptSet.has(id))
+      const missing = kept.filter((id) => !visibleIds.includes(id))
+      const next = [...ordered, ...missing]
+      const same =
+        next.length === current.length && next.every((id, index) => id === current[index])
+      return same ? current : next
+    })
+  }
+
+  const closeMenu = useCallback((): void => setMenu(null), [])
+
+  /** 右键菜单：阻止默认菜单，并吞掉紧随其后的 click，避免误切换工具 */
+  const openMenu = (event: ReactMouseEvent<HTMLButtonElement>, id: string): void => {
+    event.preventDefault()
+    suppressClick.current = true
+    window.setTimeout(() => {
+      suppressClick.current = false
+    }, 0)
+    setMenu({ x: event.clientX, y: event.clientY, id })
+  }
+
+  /** 拖动侧栏右缘调整宽度，拖动中只更新状态，松手时才写偏好 */
+  const beginResize = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    const startX = event.clientX
+    const startWidth = sidebarWidth
+    const pointerId = event.pointerId
+    let latest = startWidth
+    setResizing(true)
+
+    const onMove = (moveEvent: PointerEvent): void => {
+      if (moveEvent.pointerId !== pointerId) return
+      const next = clampSidebarWidth(startWidth + moveEvent.clientX - startX)
+      latest = next
+      setSidebarWidth(next)
+    }
+
+    const finish = (): void => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
+      window.removeEventListener('blur', finish)
+      setResizing(false)
+      writeSidebarWidth(latest)
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
+    window.addEventListener('blur', finish)
+  }
+
   /** 顺序变化后让受影响的条目滑到新位置，和提示词列表保持同一手感 */
   const flipNavItems = (first: Map<string, number>): void => {
     const nav = navRef.current
@@ -496,7 +651,10 @@ function AppShell(): JSX.Element {
       .filter((id) => !visibleIds.has(id))
 
     // 同步提交后再量位置，保证滑动起点就是用户当前看到的位置
-    flushSync(() => commitOrder([...without, ...tail]))
+    flushSync(() => {
+      commitOrder([...without, ...tail])
+      reconcilePinned(without)
+    })
     flipNavItems(first)
   }
 
@@ -570,7 +728,10 @@ function AppShell(): JSX.Element {
 
   return (
     <div className="shell">
-      <div className={`app${collapsed ? ' is-collapsed' : ''}`}>
+      <div
+        className={`app${collapsed ? ' is-collapsed' : ''}${resizing ? ' is-resizing' : ''}`}
+        style={{ '--sidebar-w': `${sidebarWidth}px` } as CSSProperties}
+      >
         <aside className="sidebar">
           <div className="side-head" onDoubleClick={toggleMaximize}>
             <div className="brand-row">
@@ -626,6 +787,7 @@ function AppShell(): JSX.Element {
                       : {})
                   }}
                   onPointerDown={(event) => beginDrag(event, plugin.id)}
+                  onContextMenu={(event) => openMenu(event, plugin.id)}
                   onClick={() => {
                     if (suppressClick.current) return
                     setInSettings(false)
@@ -674,9 +836,28 @@ function AppShell(): JSX.Element {
               {t('app.footer.version', { version: version || '—' })}
             </span>
           </div>
+          {!collapsed && (
+            <div
+              className="sidebar-resizer"
+              role="separator"
+              aria-orientation="vertical"
+              onPointerDown={beginResize}
+              onDoubleClick={() => {
+                setSidebarWidth(SIDEBAR_WIDTH_DEFAULT)
+                writeSidebarWidth(SIDEBAR_WIDTH_DEFAULT)
+              }}
+            />
+          )}
         </aside>
 
-        <TitleBar title={title} />
+        <TitleBar
+          title={title}
+          updateAvailable={updateAvailable}
+          onUpdateClick={() => {
+            setInSettings(true)
+            setSection('about')
+          }}
+        />
 
         <main className="main">
           <div className="sky-stars" aria-hidden="true">
@@ -695,6 +876,13 @@ function AppShell(): JSX.Element {
               onSkinChange={setSkin}
               plugins={plugins}
               onRefreshPlugins={refreshPlugins}
+              hiddenPlugins={hidden}
+              onToggleHidden={(id, next) => {
+                setHidden((list) => {
+                  if (next) return list.includes(id) ? list : [...list, id]
+                  return list.filter((item) => item !== id)
+                })
+              }}
             />
           ) : (
             <>
@@ -726,6 +914,40 @@ function AppShell(): JSX.Element {
           )}
         </main>
       </div>
+
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          onClose={closeMenu}
+          items={[
+            {
+              id: 'hide',
+              label: t('app.nav.menu.hide'),
+              onSelect: () =>
+                setHidden((list) => (list.includes(menu.id) ? list : [...list, menu.id]))
+            },
+            {
+              id: 'manage',
+              label: t('app.nav.menu.manage'),
+              onSelect: () => {
+                setInSettings(true)
+                setSection('plugins')
+              }
+            },
+            {
+              id: 'pin',
+              label: pinned.includes(menu.id) ? t('app.nav.menu.unpin') : t('app.nav.menu.pin'),
+              onSelect: () =>
+                setPinned((list) =>
+                  list.includes(menu.id)
+                    ? list.filter((item) => item !== menu.id)
+                    : [menu.id, ...list.filter((item) => item !== menu.id)]
+                )
+            }
+          ]}
+        />
+      )}
     </div>
   )
 }

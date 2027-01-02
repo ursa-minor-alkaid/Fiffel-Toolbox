@@ -8,6 +8,7 @@ import type {
   LoginItemState,
   PluginListEntry,
   StorageEntry,
+  StorageSummary,
   UpdateState
 } from '../../shared/types'
 
@@ -30,10 +31,12 @@ declare global {
       setLoginItem(openAtLogin: boolean): Promise<LoginItemState>
       restartApp(): Promise<void>
       openUserDataDir(): Promise<void>
+      openLogs(): Promise<void>
       storageUsage(): Promise<StorageEntry[]>
+      storageSummary(): Promise<StorageSummary>
       appInfo(): Promise<AppInfo>
       getUpdateState(): Promise<UpdateState>
-      checkForUpdates(): Promise<UpdateState>
+      checkForUpdates(auto?: boolean): Promise<UpdateState>
       startUpdate(): Promise<UpdateState>
       onUpdateState(listener: (state: UpdateState) => void): () => void
       exportData(

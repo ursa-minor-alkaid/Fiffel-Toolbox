@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { LOCALES, type CloseAction, type Locale } from '../../../../shared/types'
 import { LOCALE_LABELS, useI18n } from '../../i18n'
 import { Switch, Segmented, formatError, type SegmentedOption } from '../controls'
+import { RestartConfirmDialog } from '../restart'
 
 export default function General(): JSX.Element {
   const { t, locale, setLocale } = useI18n()
@@ -16,13 +17,16 @@ export default function General(): JSX.Element {
   const [closePending, setClosePending] = useState(false)
   const [closeError, setCloseError] = useState('')
 
+  const [alwaysOnTop, setAlwaysOnTop] = useState(false)
+  const [alwaysReady, setAlwaysReady] = useState(false)
+  const [alwaysPending, setAlwaysPending] = useState(false)
+  const [alwaysError, setAlwaysError] = useState('')
+
   const [localeReady, setLocaleReady] = useState(false)
   const [localePending, setLocalePending] = useState(false)
   const [localeError, setLocaleError] = useState('')
 
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [restartPending, setRestartPending] = useState(false)
-  const [restartError, setRestartError] = useState('')
 
   const closeActionOptions: SegmentedOption<CloseAction>[] = [
     { value: 'tray', label: t('settings.general.closeAction.tray') },
@@ -67,6 +71,25 @@ export default function General(): JSX.Element {
     }
   }, [])
 
+  // 始终置顶存在主进程，读取失败时整行禁用并提示
+  useEffect(() => {
+    let alive = true
+    void window.fiffel
+      .getAppSettings()
+      .then((settings) => {
+        if (!alive) return
+        setAlwaysOnTop(settings.alwaysOnTop)
+        setAlwaysReady(true)
+      })
+      .catch((error: unknown) => {
+        if (!alive) return
+        setAlwaysError(formatError(error))
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
   // 语言同样以主进程设置为准，读取失败时禁用语言行并提示
   useEffect(() => {
     let alive = true
@@ -85,16 +108,6 @@ export default function General(): JSX.Element {
       alive = false
     }
   }, [setLocale])
-
-  // 重启确认框打开期间支持 Esc 关闭
-  useEffect(() => {
-    if (!confirmOpen) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setConfirmOpen(false)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [confirmOpen])
 
   // 不乐观更新：以主进程返回值回填开关状态
   const changeLoginItem = (next: boolean): void => {
@@ -132,6 +145,24 @@ export default function General(): JSX.Element {
       })
   }
 
+  // 以 updateAppSettings 的返回值回填始终置顶开关
+  const changeAlwaysOnTop = (next: boolean): void => {
+    if (!alwaysReady || alwaysPending) return
+    setAlwaysPending(true)
+    setAlwaysError('')
+    void window.fiffel
+      .updateAppSettings({ alwaysOnTop: next })
+      .then((settings) => {
+        setAlwaysOnTop(settings.alwaysOnTop)
+      })
+      .catch((error: unknown) => {
+        setAlwaysError(formatError(error))
+      })
+      .finally(() => {
+        setAlwaysPending(false)
+      })
+  }
+
   // 语言切换以主进程返回值为准，回填后由 App 即时应用并同步 html lang
   const changeLocale = (next: Locale): void => {
     if (!localeReady || localePending) return
@@ -150,24 +181,6 @@ export default function General(): JSX.Element {
       })
   }
 
-  const handleRestart = (): void => {
-    if (restartPending) return
-    setRestartPending(true)
-    setRestartError('')
-    void window.fiffel
-      .restartApp()
-      .then(() => {
-        setConfirmOpen(false)
-      })
-      .catch((error: unknown) => {
-        setRestartError(formatError(error))
-        setConfirmOpen(false)
-      })
-      .finally(() => {
-        setRestartPending(false)
-      })
-  }
-
   return (
     <>
       {loginError && (
@@ -180,19 +193,19 @@ export default function General(): JSX.Element {
           {t('settings.general.banner.closeAction', { error: closeError })}
         </div>
       )}
+      {alwaysError && (
+        <div className="banner" role="alert">
+          {t('settings.general.banner.alwaysOnTop', { error: alwaysError })}
+        </div>
+      )}
       {localeError && (
         <div className="banner" role="alert">
           {t('settings.general.banner.locale', { error: localeError })}
         </div>
       )}
-      {restartError && (
-        <div className="banner" role="alert">
-          {t('settings.general.banner.restart', { error: restartError })}
-        </div>
-      )}
 
       <div className="set-group">
-        <div className="set-row">
+        <div className="set-row" data-setting="general-login-item">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.general.loginItem.title')}</span>
             <span className="set-row-desc">{t('settings.general.loginItem.desc')}</span>
@@ -207,7 +220,7 @@ export default function General(): JSX.Element {
           </span>
         </div>
         <span className="set-divider" aria-hidden="true" />
-        <div className="set-row">
+        <div className="set-row" data-setting="general-close-action">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.general.closeAction.title')}</span>
             <span className="set-row-desc">{t('settings.general.closeAction.desc')}</span>
@@ -222,10 +235,25 @@ export default function General(): JSX.Element {
             />
           </span>
         </div>
+        <span className="set-divider" aria-hidden="true" />
+        <div className="set-row" data-setting="general-always-on-top">
+          <span className="set-row-text">
+            <span className="set-row-title">{t('settings.general.alwaysOnTop.title')}</span>
+            <span className="set-row-desc">{t('settings.general.alwaysOnTop.desc')}</span>
+          </span>
+          <span className="set-row-control">
+            <Switch
+              checked={alwaysOnTop}
+              disabled={!alwaysReady || alwaysPending}
+              onChange={changeAlwaysOnTop}
+              label={t('settings.general.alwaysOnTop.title')}
+            />
+          </span>
+        </div>
       </div>
 
       <div className="set-group">
-        <div className="set-row">
+        <div className="set-row" data-setting="general-language">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.general.language.title')}</span>
             <span className="set-row-desc">{t('settings.general.language.desc')}</span>
@@ -257,7 +285,7 @@ export default function General(): JSX.Element {
       </div>
 
       <div className="set-group">
-        <div className="set-row">
+        <div className="set-row" data-setting="general-restart">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.general.restart.title')}</span>
             <span className="set-row-desc">{t('settings.general.restart.desc')}</span>
@@ -270,39 +298,7 @@ export default function General(): JSX.Element {
         </div>
       </div>
 
-      {confirmOpen && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setConfirmOpen(false)
-          }}
-        >
-          <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="settings-restart-title"
-          >
-            <div className="modal-title" id="settings-restart-title">
-              {t('settings.general.restart.title')}
-            </div>
-            <p className="set-note">{t('settings.general.restart.confirmMessage')}</p>
-            <div className="set-modal-actions">
-              <button type="button" className="ghost" autoFocus onClick={() => setConfirmOpen(false)}>
-                {t('settings.common.cancel')}
-              </button>
-              <button
-                type="button"
-                className="primary"
-                disabled={restartPending}
-                onClick={handleRestart}
-              >
-                {t('settings.general.restart.confirm')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <RestartConfirmDialog open={confirmOpen} onClose={() => setConfirmOpen(false)} />
     </>
   )
 }

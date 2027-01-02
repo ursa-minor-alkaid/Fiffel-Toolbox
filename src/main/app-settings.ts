@@ -13,6 +13,7 @@ import type {
   Locale,
   LoginItemState,
   StorageEntry,
+  StorageSummary,
   UpdateProxyMode
 } from '../shared/types'
 
@@ -22,7 +23,10 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   disabledPlugins: [],
   locale: 'zh-CN',
   updateProxyMode: 'system',
-  updateProxyUrl: ''
+  updateProxyUrl: '',
+  alwaysOnTop: false,
+  hardwareAcceleration: true,
+  updateAutoCheck: true
 }
 
 const NS = 'app.settings'
@@ -74,7 +78,10 @@ function cloneSettings(settings: AppSettings): AppSettings {
     disabledPlugins: [...settings.disabledPlugins],
     locale: settings.locale,
     updateProxyMode: settings.updateProxyMode,
-    updateProxyUrl: settings.updateProxyUrl
+    updateProxyUrl: settings.updateProxyUrl,
+    alwaysOnTop: settings.alwaysOnTop,
+    hardwareAcceleration: settings.hardwareAcceleration,
+    updateAutoCheck: settings.updateAutoCheck
   }
 }
 
@@ -94,7 +101,19 @@ function normalizeSettings(value: unknown): AppSettings {
     updateProxyMode: isUpdateProxyMode(value.updateProxyMode)
       ? value.updateProxyMode
       : DEFAULT_APP_SETTINGS.updateProxyMode,
-    updateProxyUrl: isUpdateProxyUrl(rawProxyUrl) ? rawProxyUrl : DEFAULT_APP_SETTINGS.updateProxyUrl
+    updateProxyUrl: isUpdateProxyUrl(rawProxyUrl) ? rawProxyUrl : DEFAULT_APP_SETTINGS.updateProxyUrl,
+    alwaysOnTop:
+      typeof value.alwaysOnTop === 'boolean'
+        ? value.alwaysOnTop
+        : DEFAULT_APP_SETTINGS.alwaysOnTop,
+    hardwareAcceleration:
+      typeof value.hardwareAcceleration === 'boolean'
+        ? value.hardwareAcceleration
+        : DEFAULT_APP_SETTINGS.hardwareAcceleration,
+    updateAutoCheck:
+      typeof value.updateAutoCheck === 'boolean'
+        ? value.updateAutoCheck
+        : DEFAULT_APP_SETTINGS.updateAutoCheck
   }
 }
 
@@ -162,6 +181,22 @@ export async function updateAppSettings(patch: unknown): Promise<AppSettings> {
     if (!isUpdateProxyUrl(url)) throw new Error(t('error.invalidUpdateProxyUrl'))
     next.updateProxyUrl = url
   }
+  if (Object.hasOwn(patch, 'alwaysOnTop')) {
+    if (typeof patch.alwaysOnTop !== 'boolean') throw new Error(t('error.invalidAlwaysOnTop'))
+    next.alwaysOnTop = patch.alwaysOnTop
+  }
+  if (Object.hasOwn(patch, 'hardwareAcceleration')) {
+    if (typeof patch.hardwareAcceleration !== 'boolean') {
+      throw new Error(t('error.invalidHardwareAcceleration'))
+    }
+    next.hardwareAcceleration = patch.hardwareAcceleration
+  }
+  if (Object.hasOwn(patch, 'updateAutoCheck')) {
+    if (typeof patch.updateAutoCheck !== 'boolean') {
+      throw new Error(t('error.invalidUpdateAutoCheck'))
+    }
+    next.updateAutoCheck = patch.updateAutoCheck
+  }
   await store.write(NS, next)
   cached = next
   setLocale(cached.locale)
@@ -223,6 +258,41 @@ export async function measureStorageUsage(): Promise<StorageEntry[]> {
 
   entries.sort((a, b) => b.bytes - a.bytes)
   return entries
+}
+
+/** 统计宿主与全部插件数据的总占用，并读取数据所在磁盘的容量 */
+export async function measureStorageSummary(): Promise<StorageSummary> {
+  const root = app.getPath('userData')
+  let hostBytes = 0
+  let children: Dirent[] = []
+  try {
+    children = await fs.readdir(root, { withFileTypes: true })
+  } catch {
+    /* 用户数据目录无法读取时按 0 计 */
+  }
+  for (const child of children) {
+    if (child.name === 'plugin-data') continue
+    const size = await pathSize(path.join(root, child.name))
+    if (size !== null) hostBytes += size
+  }
+  const entries = await measureStorageUsage()
+  const pluginBytes = entries.reduce((sum, entry) => sum + entry.bytes, 0)
+  let diskTotal = 0
+  let diskFree = 0
+  try {
+    const stats = await fs.statfs(root)
+    diskTotal = stats.blocks * stats.bsize
+    diskFree = stats.bavail * stats.bsize
+  } catch {
+    /* 磁盘容量读取失败时仅显示应用占用 */
+  }
+  return {
+    appBytes: hostBytes + pluginBytes,
+    hostBytes,
+    pluginBytes,
+    diskTotal,
+    diskFree
+  }
 }
 
 /** 读取应用根目录 LICENSE，上限 64KB，失败返回空字符串 */

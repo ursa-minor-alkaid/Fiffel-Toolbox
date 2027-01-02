@@ -412,6 +412,43 @@ textarea {
   height: 100%;
 }
 
+/* 标题栏新版本角标：小胶囊按钮，点击进入关于页 */
+button.titlebar-update {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 18px;
+  margin: 0 8px;
+  padding: 0 8px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--green, var(--cyan));
+  background: var(--tag-bg, transparent);
+  border: var(--bd) solid var(--tag-border, var(--cyan-deep));
+  border-radius: 999px;
+  box-shadow: none;
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+  transition:
+    color var(--motion),
+    background var(--motion),
+    border-color var(--motion);
+}
+
+button.titlebar-update:hover:not(:disabled) {
+  color: var(--cyan);
+  background: var(--row-hover);
+  border-color: var(--cyan);
+  transform: none;
+  box-shadow: none;
+  filter: none;
+}
+
+button.titlebar-update:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
 .titlebar-controls {
   display: flex;
   height: 100%;
@@ -502,7 +539,7 @@ button.titlebar-btn.close:hover:not(:disabled) {
   z-index: 1;
   display: grid;
   height: 100%;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-w, 232px) minmax(0, 1fr);
   grid-template-rows: var(--titlebar-h) minmax(0, 1fr);
   min-height: 0;
   transition: grid-template-columns var(--sidebar-motion);
@@ -510,6 +547,13 @@ button.titlebar-btn.close:hover:not(:disabled) {
 
 .app.is-collapsed {
   grid-template-columns: 56px minmax(0, 1fr);
+}
+
+/* 拖动侧栏宽度期间关闭列宽过渡，跟手不延迟 */
+.app.is-resizing {
+  transition: none;
+  cursor: col-resize;
+  user-select: none;
 }
 
 .sidebar {
@@ -524,6 +568,17 @@ button.titlebar-btn.close:hover:not(:disabled) {
   border-right: var(--bd) solid var(--sidebar-border);
   box-shadow: var(--sidebar-shadow);
   transition: padding var(--sidebar-motion);
+}
+
+/* 侧栏右缘拖拽条：只占窄条不占布局，折叠态不渲染 */
+.sidebar-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  -webkit-app-region: no-drag;
 }
 
 .side-head {
@@ -1553,6 +1608,13 @@ html[data-chrome-immersive] .page {
   z-index: 20;
 }
 
+/* 宿主右键菜单的透明遮罩：只截获外部点击，不压暗页面 */
+.host-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
 .context-menu {
   position: fixed;
   z-index: 21;
@@ -1586,6 +1648,13 @@ html[data-chrome-immersive] .page {
   transform: none;
   box-shadow: none;
   filter: none;
+}
+
+/* 键盘上下键高亮项，配色与悬停一致 */
+.context-menu button.is-active:not(:disabled) {
+  background: var(--row-hover);
+  border-color: var(--cyan-deep);
+  color: var(--cyan);
 }
 
 .modal-backdrop {

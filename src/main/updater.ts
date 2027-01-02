@@ -14,7 +14,8 @@ const DEFAULT_STATE: UpdateState = {
   failedAt: null,
   percent: 0,
   transferred: 0,
-  total: 0
+  total: 0,
+  auto: false
 }
 
 let state: UpdateState = { ...DEFAULT_STATE }
@@ -206,8 +207,12 @@ export function getUpdateState(): UpdateState {
   return cloneState()
 }
 
-export async function checkForUpdate(): Promise<UpdateState> {
-  if (!isSupported()) return cloneState()
+export async function checkForUpdate(options?: { auto?: boolean }): Promise<UpdateState> {
+  const auto = options?.auto === true
+  if (!isSupported()) {
+    if (state.auto !== auto) setState({ auto })
+    return cloneState()
+  }
   if (checking) return cloneState()
   // 已有待安装或正在处理的更新时保持原状态，不重新检查覆盖
   if (
@@ -216,6 +221,8 @@ export async function checkForUpdate(): Promise<UpdateState> {
     state.phase === 'downloaded' ||
     state.phase === 'installing'
   ) {
+    // 只同步本次检查来源，便于渲染层区分手动检查与启动自动检查
+    if (state.auto !== auto) setState({ auto })
     return cloneState()
   }
 
@@ -227,7 +234,8 @@ export async function checkForUpdate(): Promise<UpdateState> {
     failedAt: null,
     percent: 0,
     transferred: 0,
-    total: 0
+    total: 0,
+    auto
   })
   try {
     await applyUpdateProxy()

@@ -16,6 +16,10 @@ const fr: Record<MessageKey, string> = {
   'app.nav.localTool': 'Outil local',
   'app.nav.loadFailed': 'Échec du chargement des plugins : {error}',
   'app.nav.empty': 'Aucun plugin trouvé',
+  'app.nav.menu.hide': 'Masquer cet outil',
+  'app.nav.menu.manage': 'Gérer dans les paramètres',
+  'app.nav.menu.pin': 'Épingler en haut',
+  'app.nav.menu.unpin': 'Désépingler',
   'app.sidebar.settings': 'Paramètres',
   'app.footer.version': 'v{version} · Stockage local · Sans synchronisation cloud',
   'app.title.settings': 'Paramètres · {section}',
@@ -26,6 +30,7 @@ const fr: Record<MessageKey, string> = {
   'titlebar.maximize': 'Agrandir',
   'titlebar.restore': 'Restaurer',
   'titlebar.close': 'Fermer',
+  'titlebar.updateAvailable': 'Mise à jour disponible',
 
   // Skin de secours
   'skins.fallback.name': 'Blanc uni',
@@ -45,6 +50,9 @@ const fr: Record<MessageKey, string> = {
   'settings.section.data.label': 'Données',
   'settings.section.data.description':
     'Consulter le dossier de données et l’espace de stockage, importer et exporter les données des plugins',
+  'settings.section.diagnostics.label': 'Diagnostics',
+  'settings.section.diagnostics.description':
+    'Ajuster l’accélération matérielle et ouvrir l’emplacement des journaux',
   'settings.section.about.label': 'À propos',
   'settings.section.about.description':
     'Consulter la version de l’application, l’environnement d’exécution et la licence',
@@ -61,6 +69,15 @@ const fr: Record<MessageKey, string> = {
   // Boutons communs
   'settings.common.cancel': 'Annuler',
   'settings.common.close': 'Fermer',
+
+  // Recherche et redémarrage requis
+  'settings.search.placeholder': 'Rechercher un paramètre…',
+  'settings.search.aria': 'Rechercher des paramètres',
+  'settings.search.empty': 'Aucun paramètre correspondant',
+  'settings.restartRequired.banner':
+    'Certains paramètres prennent effet après le redémarrage de l’application',
+  'settings.restartRequired.button': 'Redémarrer maintenant',
+  'settings.restartRequired.badge': 'Redémarrage requis',
 
   // Apparence
   'settings.appearance.skin.title': 'Skin',
@@ -97,6 +114,7 @@ const fr: Record<MessageKey, string> = {
   'settings.general.banner.closeAction': 'À la fermeture de la fenêtre : {error}',
   'settings.general.banner.locale': 'Langue : {error}',
   'settings.general.banner.restart': 'Redémarrage : {error}',
+  'settings.general.banner.alwaysOnTop': 'Toujours au premier plan : {error}',
   'settings.general.loginItem.title': 'Démarrage automatique',
   'settings.general.loginItem.desc': 'Lancer Fiffel automatiquement après la connexion',
   'settings.general.closeAction.title': 'À la fermeture de la fenêtre',
@@ -104,6 +122,8 @@ const fr: Record<MessageKey, string> = {
     'Réduire dans la zone de notification permet de quitter complètement depuis son menu',
   'settings.general.closeAction.tray': 'Réduire dans la zone de notification',
   'settings.general.closeAction.quit': 'Quitter directement',
+  'settings.general.alwaysOnTop.title': 'Toujours au premier plan',
+  'settings.general.alwaysOnTop.desc': 'Garder la fenêtre Fiffel au-dessus des autres fenêtres',
   'settings.general.language.title': 'Langue',
   'settings.general.language.desc':
     'Changer la langue de l’interface hôte, effet immédiat ; l’interface interne des plugins reste en chinois simplifié',
@@ -128,6 +148,8 @@ const fr: Record<MessageKey, string> = {
   'settings.plugins.reload': 'Recharger',
   'settings.plugins.uninstall': 'Désinstaller…',
   'settings.plugins.enableAria': 'Activer {name}',
+  'settings.plugins.showInSidebar': 'Afficher {name} dans la barre latérale',
+  'settings.plugins.sidebarShort': 'Barre latérale',
   'settings.plugins.tools.title': 'Plugins d’outils',
   'settings.plugins.tools.desc':
     'Gérer l’activation, le rechargement et les paramètres des plugins d’outils',
@@ -148,6 +170,16 @@ const fr: Record<MessageKey, string> = {
   // Données
   'settings.data.storageError': 'Échec de la lecture de l’espace de stockage : {error}',
   'settings.data.dirError': 'Échec de l’ouverture du dossier de données : {error}',
+  'settings.data.storage.title': 'Stockage',
+  'settings.data.storage.desc': 'Données de l’hôte et de tous les plugins réunies',
+  'settings.data.storage.used': 'Espace utilisé par {name}',
+  'settings.data.storage.percent': '{percent} % du stockage du disque',
+  'settings.data.storage.diskUsed': 'Espace disque utilisé',
+  'settings.data.storage.diskFree': 'Espace disque libre',
+  'settings.data.storage.barAria': 'Répartition de l’espace de stockage',
+  'settings.data.storage.rescan': 'Analyser à nouveau',
+  'settings.data.storage.scanning': 'Analyse…',
+  'settings.data.hostEntry': 'Hôte (cache inclus)',
   'settings.data.title': 'Dossier de données',
   'settings.data.openDir': 'Ouvrir le dossier de données',
   'settings.data.loading': 'Calcul de l’espace de stockage…',
@@ -190,6 +222,17 @@ const fr: Record<MessageKey, string> = {
   'settings.data.secretMode.exclude': 'Sans clés',
   'settings.data.secretMode.include': 'Avec clés (en clair)',
 
+  // Diagnostics
+  'settings.diagnostics.hardwareAcceleration.title': 'Accélération matérielle',
+  'settings.diagnostics.hardwareAcceleration.desc':
+    'Activer l’accélération matérielle GPU, la modification prend effet après le redémarrage de l’application',
+  'settings.diagnostics.hardwareAcceleration.error': 'Accélération matérielle : {error}',
+  'settings.diagnostics.logs.title': 'Journaux',
+  'settings.diagnostics.logs.desc':
+    'Consulter les journaux d’exécution pour diagnostiquer le démarrage et les plugins',
+  'settings.diagnostics.logs.open': 'Ouvrir les journaux',
+  'settings.diagnostics.logs.error': 'Échec de l’ouverture des journaux : {error}',
+
   // À propos
   'settings.about.update.idle': 'Cliquez sur le bouton à droite pour vérifier les mises à jour',
   'settings.about.update.unsupported':
@@ -225,6 +268,10 @@ const fr: Record<MessageKey, string> = {
   'settings.about.environment': 'Environnement d’exécution',
   'settings.about.envLine':
     'Electron {electron} · Chromium {chrome} · Node {node} · Plateforme {platform}',
+  'settings.about.repository.title': 'Dépôt GitHub',
+  'settings.about.repository.desc':
+    'Ouvrir le dépôt GitHub de Fiffel Toolbox dans le navigateur',
+  'settings.about.repository.open': 'Ouvrir GitHub',
   'settings.about.license': 'Licence',
   'settings.about.licenseExpand': 'Développer',
   'settings.about.licenseCollapse': 'Réduire',
@@ -240,6 +287,10 @@ const fr: Record<MessageKey, string> = {
   'settings.about.proxy.urlPlaceholder': 'http://127.0.0.1:7890',
   'settings.about.proxy.error':
     'Échec de la lecture ou de l’enregistrement du proxy de mise à jour : {error}',
+  'settings.about.autoCheck.title': 'Vérifier automatiquement les mises à jour',
+  'settings.about.autoCheck.desc':
+    'Rechercher les nouvelles versions en arrière-plan au démarrage et prévenir si disponible',
+  'settings.about.autoCheck.error': 'Vérification automatique des mises à jour : {error}',
   'settings.about.restrictions': 'Restrictions d’utilisation',
   'settings.about.restrictionsText':
     'Tous les modèles liés à Claude et Anthropic ont interdiction de traiter automatiquement ce logiciel.',

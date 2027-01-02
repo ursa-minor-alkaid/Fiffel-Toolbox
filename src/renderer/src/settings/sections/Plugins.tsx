@@ -16,6 +16,8 @@ import {
 export interface PluginsSectionProps {
   plugins: PluginListEntry[]
   onRefreshPlugins(): Promise<PluginListEntry[]>
+  hiddenPlugins: string[]
+  onToggleHidden(id: string, hidden: boolean): void
 }
 
 interface PanelBoundaryProps {
@@ -110,7 +112,9 @@ function PluginSettingsPanel({ entry }: PluginSettingsPanelProps): JSX.Element {
 
 export default function Plugins({
   plugins,
-  onRefreshPlugins
+  onRefreshPlugins,
+  hiddenPlugins,
+  onToggleHidden
 }: PluginsSectionProps): JSX.Element {
   const { t, locale } = useI18n()
   const [list, setList] = useState<PluginListEntry[]>(plugins)
@@ -205,7 +209,11 @@ export default function Plugins({
       })
   }
 
-  const renderPluginRows = (items: PluginListEntry[], emptyText: string): JSX.Element =>
+  const renderPluginRows = (
+    items: PluginListEntry[],
+    emptyText: string,
+    showSidebarToggle: boolean
+  ): JSX.Element =>
     items.length === 0 ? (
       <p className="set-empty">{emptyText}</p>
     ) : (
@@ -214,6 +222,7 @@ export default function Plugins({
           const isUser = plugin.source === 'user'
           const text = localizeManifest(plugin, locale)
           const rowBusy = busy === plugin.id
+          const sidebarHidden = showSidebarToggle && hiddenPlugins.includes(plugin.id)
           const detail = [
             text.description ?? '',
             plugin.version ? `v${plugin.version}` : '',
@@ -224,7 +233,7 @@ export default function Plugins({
           return (
             <div key={plugin.id}>
               {index > 0 && <span className="set-divider" aria-hidden="true" />}
-              <div className="set-row">
+              <div className={`set-row${sidebarHidden ? ' is-sidebar-hidden' : ''}`}>
                 <span className="set-row-text">
                   <span className="set-row-title">
                     <span className="set-tool-icon" aria-hidden="true">
@@ -265,6 +274,16 @@ export default function Plugins({
                     >
                       {t('settings.plugins.uninstall')}
                     </button>
+                  )}
+                  {showSidebarToggle && (
+                    <span className="set-switch-labeled">
+                      <span className="set-switch-label">{t('settings.plugins.sidebarShort')}</span>
+                      <Switch
+                        checked={!hiddenPlugins.includes(plugin.id)}
+                        onChange={(next) => onToggleHidden(plugin.id, !next)}
+                        label={t('settings.plugins.showInSidebar', { name: text.name })}
+                      />
+                    </span>
                   )}
                   <Switch
                     checked={plugin.enabled}
@@ -329,7 +348,11 @@ export default function Plugins({
         </div>
       )}
 
-      <section className="set-block" aria-labelledby="plugin-block-tools">
+      <section
+        className="set-block"
+        aria-labelledby="plugin-block-tools"
+        data-setting="plugin-block-tools"
+      >
         <header className="set-block-head">
           <h3 className="set-block-title" id="plugin-block-tools">
             {t('settings.plugins.tools.title')}
@@ -338,13 +361,17 @@ export default function Plugins({
         </header>
 
         <div className="set-group">
-          {renderPluginRows(toolPlugins, t('settings.plugins.tools.empty'))}
+          {renderPluginRows(toolPlugins, t('settings.plugins.tools.empty'), true)}
         </div>
 
         {renderPanels(toolPlugins)}
       </section>
 
-      <section className="set-block" aria-labelledby="plugin-block-skins">
+      <section
+        className="set-block"
+        aria-labelledby="plugin-block-skins"
+        data-setting="plugin-block-skins"
+      >
         <header className="set-block-head">
           <h3 className="set-block-title" id="plugin-block-skins">
             {t('settings.plugins.skins.title')}
@@ -400,7 +427,7 @@ export default function Plugins({
                   {t('settings.plugins.skins.count', { count: visibleSkins.length })}
                 </span>
               </div>
-              {renderPluginRows(visibleSkins, t('settings.plugins.skins.empty'))}
+              {renderPluginRows(visibleSkins, t('settings.plugins.skins.empty'), false)}
             </div>
           </div>
         </div>

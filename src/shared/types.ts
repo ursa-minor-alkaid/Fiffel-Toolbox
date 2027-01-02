@@ -223,6 +223,12 @@ export interface AppSettings {
   updateProxyMode: UpdateProxyMode
   /** 手动代理地址，例如 http://127.0.0.1:7890；仅 manual 模式使用 */
   updateProxyUrl: string
+  /** 主窗口是否始终置顶，默认 false */
+  alwaysOnTop: boolean
+  /** 是否启用硬件加速，默认 true；关闭后重启生效 */
+  hardwareAcceleration: boolean
+  /** 启动时是否自动检查更新，默认 true */
+  updateAutoCheck: boolean
 }
 
 export interface LoginItemState {
@@ -234,6 +240,20 @@ export interface StorageEntry {
   /** 相对用户数据目录的展示名，如 data/example.json */
   name: string
   bytes: number
+}
+
+/** 存储空间总览：宿主与全部插件数据合计，以及数据所在磁盘容量 */
+export interface StorageSummary {
+  /** 用户数据目录整体占用（宿主文件与 plugin-data 下全部插件数据） */
+  appBytes: number
+  /** 宿主占用：用户数据目录中除 plugin-data 外的文件（含浏览器缓存） */
+  hostBytes: number
+  /** 全部插件数据占用：plugin-data 下所有子项合计 */
+  pluginBytes: number
+  /** 数据所在磁盘总容量；读取失败为 0 */
+  diskTotal: number
+  /** 数据所在磁盘可用容量；读取失败为 0 */
+  diskFree: number
 }
 
 export interface AppInfo {
@@ -275,6 +295,8 @@ export interface UpdateState {
   transferred: number
   /** 安装包总字节数，未知时为 0 */
   total: number
+  /** 本次检查是否由启动时的自动检查触发，默认 false */
+  auto: boolean
 }
 
 /** 设置页数据导入导出列表中的插件条目 */

@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell, Tray } from 'electron'
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, promises as fs, realpathSync } from 'node:fs'
+import { existsSync, promises as fs, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import {
   attachIpc,
@@ -25,10 +25,12 @@ import {
   readLoginItem,
   writeLoginItem,
   measureStorageUsage,
+  measureStorageSummary,
   readAppInfo
 } from './app-settings'
 import { exportDataBundle, previewDataImport, applyDataImport } from './data-portability'
 import { checkForUpdate, getUpdateState, initUpdater, startUpdate } from './updater'
+import { initLogger, logsDir } from './logger'
 import { t } from './i18n'
 
 const WINDOW_BG = '#f8f8f8'
@@ -49,6 +51,29 @@ let pluginsShutdown = false
 let pluginsShutdownDone = false
 
 app.setName(APP_NAME)
+initLogger()
+
+/**
+ * 硬件加速开关必须在 app ready 与任何窗口创建之前生效。
+ * 直接读取持久化设置文件；读不到或解析失败时按开启硬件加速处理。
+ */
+function applyHardwareAcceleration(): void {
+  try {
+    const file = path.join(app.getPath('userData'), 'data', 'app.settings.json')
+    const parsed = JSON.parse(readFileSync(file, 'utf-8')) as unknown
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      (parsed as { hardwareAcceleration?: unknown }).hardwareAcceleration === false
+    ) {
+      app.disableHardwareAcceleration()
+    }
+  } catch {
+    /* 读取或解析失败时保持默认的硬件加速 */
+  }
+}
+
+applyHardwareAcceleration()
 
 /**
  * 改名后 userData 目录会变成 Fiffel。首次启动时把旧目录里真正有用的数据复制过来：
@@ -168,6 +193,7 @@ function createWindow(): BrowserWindow {
     icon: iconPath,
     autoHideMenuBar: true,
     frame: false,
+    alwaysOnTop: getAppSettings().alwaysOnTop,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -440,10 +466,15 @@ function attachAppIpc(): void {
   ipcMain.handle('fiffel:update-app-settings', async (event, patch: unknown) => {
     if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     requireAppSettings()
-    const previousLocale = getAppSettings().locale
+    const previous = getAppSettings()
     const updated = await updateAppSettings(patch)
     // 语言变化后立即重建托盘菜单，无需重启应用
-    if (updated.locale !== previousLocale) refreshTray()
+    if (updated.locale !== previous.locale) refreshTray()
+    // 置顶变化立即应用到主窗口
+    if (updated.alwaysOnTop !== previous.alwaysOnTop) {
+      const win = mainWindow
+      if (win && !win.isDestroyed()) win.setAlwaysOnTop(updated.alwaysOnTop)
+    }
     return updated
   })
 
@@ -473,10 +504,24 @@ function attachAppIpc(): void {
     if (message) throw new Error(t('error.openUserDataFailed', { message }))
   })
 
+  ipcMain.handle('fiffel:open-logs', async (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
+    assertNoArgs(args, 'fiffel:open-logs')
+    // 不接受路径参数，只打开应用自己的日志目录
+    const message = await shell.openPath(logsDir())
+    if (message) throw new Error(t('error.openLogsFailed', { message }))
+  })
+
   ipcMain.handle('fiffel:storage-usage', (event, ...args: unknown[]) => {
     if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
     assertNoArgs(args, 'fiffel:storage-usage')
     return measureStorageUsage()
+  })
+
+  ipcMain.handle('fiffel:storage-summary', (event, ...args: unknown[]) => {
+    if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
+    assertNoArgs(args, 'fiffel:storage-summary')
+    return measureStorageSummary()
   })
 
   ipcMain.handle('fiffel:app-info', (event, ...args: unknown[]) => {
@@ -493,8 +538,12 @@ function attachAppIpc(): void {
 
   ipcMain.handle('fiffel:check-update', (event, ...args: unknown[]) => {
     if (!isTrustedRendererEvent(event)) throw new Error(t('error.untrustedRenderer'))
-    assertNoArgs(args, 'fiffel:check-update')
-    return checkForUpdate()
+    // 接受 0 或 1 个布尔参数：true 表示启动自动检查，多传或非布尔一律拒绝
+    if (args.length > 1 || (args.length === 1 && typeof args[0] !== 'boolean')) {
+      throw new Error(t('error.noArgsAllowed', { channel: 'fiffel:check-update' }))
+    }
+    const auto = args.length === 1 ? (args[0] as boolean) : undefined
+    return checkForUpdate(auto === undefined ? undefined : { auto })
   })
 
   ipcMain.handle('fiffel:start-update', (event, ...args: unknown[]) => {
@@ -569,6 +618,14 @@ if (!hasLock) {
       console.error('激活插件失败', err)
     }
     initUpdater()
+    // 启动后延迟约 5 秒自动检查更新，失败静默处理，不打扰用户
+    if (getAppSettings().updateAutoCheck) {
+      setTimeout(() => {
+        void checkForUpdate({ auto: true }).catch(() => {
+          /* 自动检查失败不弹任何提示 */
+        })
+      }, 5000)
+    }
     attachIpc()
     attachPluginManagementIpc()
     attachWindowControls()

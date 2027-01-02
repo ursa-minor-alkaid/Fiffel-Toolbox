@@ -36,6 +36,10 @@ const zhCN = {
   'error.invalidUpdateProxyMode': '更新代理模式只能是 system、manual 或 direct',
   'error.invalidUpdateProxyUrl':
     '代理地址必须以 http://、https://、socks4:// 或 socks5:// 开头',
+  'error.invalidAlwaysOnTop': '始终置顶参数必须是布尔值',
+  'error.invalidHardwareAcceleration': '硬件加速参数必须是布尔值',
+  'error.invalidUpdateAutoCheck': '自动检查更新参数必须是布尔值',
+  'error.openLogsFailed': '打开日志目录失败: {message}',
   'error.noCleanBuildRoot': '未找到可用于构建的无 # 字符盘符路径',
   'error.buildExitCode': '构建进程退出码 {code}',
   'error.noArgsAllowed': '{channel} 不接受参数',
@@ -166,6 +170,10 @@ const zhTW: Record<MessageKey, string> = {
   'error.invalidUpdateProxyMode': '更新代理模式只能是 system、manual 或 direct',
   'error.invalidUpdateProxyUrl':
     '代理位址必須以 http://、https://、socks4:// 或 socks5:// 開頭',
+  'error.invalidAlwaysOnTop': '始終置頂參數必須是布林值',
+  'error.invalidHardwareAcceleration': '硬體加速參數必須是布林值',
+  'error.invalidUpdateAutoCheck': '自動檢查更新參數必須是布林值',
+  'error.openLogsFailed': '開啟日誌目錄失敗: {message}',
   'error.noCleanBuildRoot': '找不到可用於建置且不含 # 字元的磁碟機路徑',
   'error.buildExitCode': '建置程序退出碼 {code}',
   'error.noArgsAllowed': '{channel} 不接受參數',
@@ -291,6 +299,10 @@ const en: Record<MessageKey, string> = {
   'error.invalidUpdateProxyMode': 'Update proxy mode must be system, manual, or direct',
   'error.invalidUpdateProxyUrl':
     'Proxy address must start with http://, https://, socks4://, or socks5://',
+  'error.invalidAlwaysOnTop': 'The always-on-top value must be a boolean',
+  'error.invalidHardwareAcceleration': 'The hardware acceleration value must be a boolean',
+  'error.invalidUpdateAutoCheck': 'The auto update check value must be a boolean',
+  'error.openLogsFailed': 'Failed to open the logs directory: {message}',
   'error.noCleanBuildRoot': 'No drive path without # characters was found for building',
   'error.buildExitCode': 'Build process exited with code {code}',
   'error.noArgsAllowed': '{channel} does not accept arguments',
@@ -431,6 +443,13 @@ const fr: Record<MessageKey, string> = {
   'error.invalidUpdateProxyMode': 'Le mode de proxy doit être system, manual ou direct',
   'error.invalidUpdateProxyUrl':
     'L’adresse du proxy doit commencer par http://, https://, socks4:// ou socks5://',
+  'error.invalidAlwaysOnTop': 'La valeur de maintien au premier plan doit être un booléen',
+  'error.invalidHardwareAcceleration':
+    'La valeur d’accélération matérielle doit être un booléen',
+  'error.invalidUpdateAutoCheck':
+    'La valeur de vérification automatique des mises à jour doit être un booléen',
+  'error.openLogsFailed':
+    'Échec de l’ouverture du répertoire des journaux : {message}',
   'error.noCleanBuildRoot':
     'Aucun chemin de lecteur sans caractères spéciaux n’a été trouvé pour la compilation',
   'error.buildExitCode': 'Le processus de compilation s’est terminé avec le code {code}',

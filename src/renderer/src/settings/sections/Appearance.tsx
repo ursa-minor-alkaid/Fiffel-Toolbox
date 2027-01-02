@@ -131,7 +131,7 @@ export default function Appearance({
   return (
     <>
       <div className="set-group">
-        <div className="set-row">
+        <div className="set-row" data-setting="appearance-skin">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.appearance.skin.title')}</span>
             <span className="set-row-desc">{t('settings.appearance.skin.desc')}</span>
@@ -251,7 +251,7 @@ export default function Appearance({
       </div>
 
       <div className="set-group">
-        <div className="set-row">
+        <div className="set-row" data-setting="appearance-reduce-motion">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.appearance.reduceMotion.title')}</span>
             <span className="set-row-desc">{t('settings.appearance.reduceMotion.desc')}</span>
@@ -265,7 +265,7 @@ export default function Appearance({
           </span>
         </div>
         <span className="set-divider" aria-hidden="true" />
-        <div className="set-row">
+        <div className="set-row" data-setting="appearance-sidebar">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.appearance.sidebar.title')}</span>
             <span className="set-row-desc">{t('settings.appearance.sidebar.desc')}</span>
@@ -280,7 +280,7 @@ export default function Appearance({
           </span>
         </div>
         <span className="set-divider" aria-hidden="true" />
-        <div className="set-row">
+        <div className="set-row" data-setting="appearance-density">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.appearance.density.title')}</span>
             <span className="set-row-desc">{t('settings.appearance.density.desc')}</span>
@@ -295,7 +295,7 @@ export default function Appearance({
           </span>
         </div>
         <span className="set-divider" aria-hidden="true" />
-        <div className="set-row">
+        <div className="set-row" data-setting="appearance-font-scale">
           <span className="set-row-text">
             <span className="set-row-title">{t('settings.appearance.fontScale.title')}</span>
             <span className="set-row-desc">{t('settings.appearance.fontScale.desc')}</span>

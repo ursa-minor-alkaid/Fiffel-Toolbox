@@ -1,7 +1,7 @@
 import type { MessageKey, Translate } from '../i18n'
 
 /** 设置页分类：顺序即左侧导航顺序 */
-export type SectionId = 'appearance' | 'general' | 'plugins' | 'data' | 'about'
+export type SectionId = 'appearance' | 'general' | 'plugins' | 'data' | 'diagnostics' | 'about'
 
 export interface SettingsSection {
   id: SectionId
@@ -9,7 +9,7 @@ export interface SettingsSection {
   description: string
 }
 
-const SECTION_ORDER: SectionId[] = ['general', 'appearance', 'plugins', 'data', 'about']
+const SECTION_ORDER: SectionId[] = ['general', 'appearance', 'plugins', 'data', 'diagnostics', 'about']
 
 const SECTION_KEYS: Record<SectionId, { label: MessageKey; description: MessageKey }> = {
   appearance: {
@@ -27,6 +27,10 @@ const SECTION_KEYS: Record<SectionId, { label: MessageKey; description: MessageK
   data: {
     label: 'settings.section.data.label',
     description: 'settings.section.data.description'
+  },
+  diagnostics: {
+    label: 'settings.section.diagnostics.label',
+    description: 'settings.section.diagnostics.description'
   },
   about: {
     label: 'settings.section.about.label',

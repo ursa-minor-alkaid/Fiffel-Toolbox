@@ -18,6 +18,9 @@ export const HIDDEN_PLUGINS_KEY = 'fiffel:hidden-plugins'
 export const DENSITY_KEY = 'fiffel:density'
 export const FONT_SCALE_KEY = 'fiffel:font-scale'
 export const PORTABLE_PLUGINS_KEY = 'fiffel:portable-plugins'
+export const LAST_TOOL_KEY = 'fiffel:last-tool'
+export const PINNED_PLUGINS_KEY = 'fiffel:pinned-plugins'
+export const SIDEBAR_WIDTH_KEY = 'fiffel:sidebar-width'
 
 const SIDEBAR_LAUNCH_VALUES: SidebarLaunch[] = ['remember', 'expanded', 'collapsed']
 const DENSITY_VALUES: Density[] = ['compact', 'normal', 'loose']
@@ -121,4 +124,47 @@ export function readPortablePlugins(): string[] | null {
 
 export function writePortablePlugins(ids: string[]): void {
   writeRaw(PORTABLE_PLUGINS_KEY, JSON.stringify(ids))
+}
+
+/** 上次停留的工具 id；未记录时返回空串 */
+export function readLastTool(): string {
+  return readRaw(LAST_TOOL_KEY) ?? ''
+}
+
+export function writeLastTool(id: string): void {
+  writeRaw(LAST_TOOL_KEY, id)
+}
+
+export function readPinnedPlugins(): string[] {
+  const raw = readRaw(PINNED_PLUGINS_KEY)
+  if (!raw) return []
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function writePinnedPlugins(ids: string[]): void {
+  writeRaw(PINNED_PLUGINS_KEY, JSON.stringify(ids))
+}
+
+/** 侧栏宽度的默认值与允许范围，拖动与读取共用 */
+const SIDEBAR_WIDTH_DEFAULT = 232
+const SIDEBAR_WIDTH_MIN = 180
+const SIDEBAR_WIDTH_MAX = 360
+
+function clampSidebarWidth(px: number): number {
+  return Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, Math.round(px)))
+}
+
+export function readSidebarWidth(): number {
+  const raw = readRaw(SIDEBAR_WIDTH_KEY)
+  const value = raw === null ? Number.NaN : Number(raw)
+  return Number.isFinite(value) ? clampSidebarWidth(value) : SIDEBAR_WIDTH_DEFAULT
+}
+
+export function writeSidebarWidth(px: number): void {
+  writeRaw(SIDEBAR_WIDTH_KEY, String(clampSidebarWidth(px)))
 }
