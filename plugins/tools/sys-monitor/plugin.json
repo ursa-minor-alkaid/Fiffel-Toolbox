@@ -1,0 +1,27 @@
+{
+  "id": "sys-monitor",
+  "name": "电脑状态",
+  "version": "0.1.0",
+  "kind": "tool",
+  "description": "任务管理器「性能」与「进程」的上位视图：CPU、内存、磁盘、Wi-Fi 与显卡的实时总量与历史曲线，以及各类占用最高的应用程序",
+  "icon": {
+    "type": "svg",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 17l5-5 4 4 8-9\"/><path d=\"M3 21h18\"/><path d=\"M16 7h4v4\"/></svg>"
+  },
+  "permissions": ["exec"],
+  "timeoutMs": 30000,
+  "i18n": {
+    "zh-TW": {
+      "name": "電腦狀態",
+      "description": "工作管理員「效能」與「處理程序」的上位檢視：CPU、記憶體、磁碟、Wi-Fi 與顯示卡的即時總量與歷史曲線，以及各類占用最高的應用程式"
+    },
+    "en": {
+      "name": "Computer Status",
+      "description": "A superset of Task Manager's Performance and Processes tabs: live totals and history for CPU, memory, disks, Wi-Fi and GPUs, plus the applications using each resource the most"
+    },
+    "fr": {
+      "name": "État de l'ordinateur",
+      "description": "Une vue supérieure aux onglets Performances et Processus du Gestionnaire des tâches : totaux en direct et historiques du CPU, de la mémoire, des disques, du Wi-Fi et des GPU, ainsi que les applications les plus gourmandes pour chaque ressource"
+    }
+  }
+}

@@ -2,17 +2,17 @@
 
 <p align="center">
   <img alt="Electron 33" src="https://img.shields.io/badge/Electron-33-47848f">
-  <img alt="version 0.3.14" src="https://img.shields.io/badge/version-0.3.14-3fb950">
-  <img alt="6 plugins" src="https://img.shields.io/badge/plugins-6-8957e5">
+  <img alt="version 0.3.15" src="https://img.shields.io/badge/version-0.3.15-3fb950">
+  <img alt="7 plugins" src="https://img.shields.io/badge/plugins-7-8957e5">
   <img alt="10 skins" src="https://img.shields.io/badge/skins-10-f59e0b">
   <a href="../LICENSE"><img alt="License: MITNC-1.0" src="https://img.shields.io/badge/License-MITNC--1.0-red.svg"></a>
 </p>
 
 <p align="center"><a href="../README.md">English</a> | 简体中文 | <a href="README.fr.md">Français</a></p>
 
-本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、整合管理、HTML Hub 与语音备忘录六个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场、反人类、Windows 11 十套皮肤插件；全部数据保存在本机，不依赖云服务。
+本地优先的个人桌面工具箱，基于 Electron、React 与 TypeScript 构建。应用外壳提供窗口与托盘、设置外壳、皮肤引擎、插件宿主、存储与密钥以及数据导入导出能力。工具与皮肤都是 `plugins/tools/<id>/` 与 `plugins/skins/<分类>/<id>/` 下的自包含插件目录，由 `plugin.json` 唯一声明。仓库内置记账、提示词、API 配置、整合管理、HTML Hub、语音备忘录与电脑状态七个工具插件，以及素白、终端绿、深空、GitHub 深色、蓝晒信使、纸本、澄璃、牧场、反人类、Windows 11 十套皮肤插件；全部数据保存在本机，不依赖云服务。
 
-<p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、六个插件与十套皮肤" width="960"></p>
+<p align="center"><img src="assets/fiffel-overview.svg" alt="Fiffel 总览：应用外壳、七个插件与十套皮肤" width="960"></p>
 
 项目主旨与维护说明：[项目思想](项目思想.md) · [开发指南](开发指南.md) · [工具插件开发规范](工具插件开发规范.md) · [皮肤插件开发指南](皮肤插件开发指南.md) · [接口配置](接口配置.md) · [决策记录](决策记录.md) · [更新日志](CHANGELOG.md) · [路线图](ROADMAP.md)
 
@@ -28,6 +28,7 @@
 | 整合管理 (`inbox-manager`) | 两个可点击切换、始终挂载的子板块，切换不重新搜索：工作区域文件树扫描系统盘之外的所有盘，排除软件与系统生成的目录，以可折叠树展示目录及其下三级子文件夹，勾选后导出 Markdown；Inbox 管理搜索本机所有名为 inbox 的文件夹，优先调用 Everything 的 `es.exe`，缺失时降级为目录扫描，支持过滤、文件数与占用统计、预览、打开、置顶与备注，支持一键导出当前列表到固定目录（Markdown），内置排除规则默认隐藏系统、依赖、缓存与临时路径，可在列表下方关闭并查看被排除项及命中原因 | `plugins/tools/inbox-manager/main.ts` |
 | HTML Hub (`webapp`) | 登记本地 HTML 文件或目录，通过 `tbx://` 自定义协议运行并注入 `localStorage` 持久化 shim；支持分组、拖拽排序、沉浸预览、源文件变动自动刷新、控制台日志与存储管理 | `plugins/tools/webapp/main.ts` |
 | 语音备忘录 (`voice-memo`) | 应用内麦克风录音（单次上限 2 分钟，临近上限提示、到点强制停止），交由 DeepSeek 语音识别接口 `POST https://api.deepseek.com/v1/tools/asr`（`multipart/form-data`，字段 `file`，Bearer 鉴权，仅接受 16-bit PCM WAV 或 Ogg Opus，单次不超过 8 MiB 与 120 秒，非流式、无时间戳）转为文字并插入当前打开备忘录的光标位置；支持备忘录与文件夹的新建、删除、重命名、拖拽排序与移动，手动编辑与外部修改冲突提示，存储位置可选并迁移，单个导出 Markdown、文件夹或多选导出 zip，API key 在插件设置中填写 | `plugins/tools/voice-memo/main.ts` |
+| 电脑状态 (`sys-monitor`) | 任务管理器「性能」与「进程」的上位视图：左栏资源卡片（CPU、内存、每块磁盘、活动网卡、每张显卡，含迷你曲线），右栏选中资源的 60 秒大曲线、统计网格与占用最高的应用列表；主进程三档采样（静态硬件、快档与慢档）分别缓存 60 秒、600 毫秒与 3000 毫秒，应用按去掉 `.exe` 的进程名大小写不敏感归并，占用低于该资源 1% 的应用合并为「其他（N 个进程）」；不提供每应用网络占用 | `plugins/tools/sys-monitor/main.ts` |
 
 每个工具插件都是自包含目录：`plugin.json` 为唯一清单来源，`main.ts` 提供主进程处理器，`view.tsx` 提供界面。主进程代码运行在独立的 Electron `utilityProcess` 中，能力调用经 RPC 发起，由宿主对照 `plugin.json` 声明的权限逐项校验。
 
@@ -55,7 +56,7 @@
 - **插件 SDK 与隔离**：插件只能从 `@fiffel/sdk/main`、`@fiffel/sdk/renderer`、`@fiffel/sdk/theme` 与 `@fiffel/sdk/paths` 导入。渲染层通过 import map 把这些模块与 React 映射到 `fiffel-plugin://__sdk__/*`，外壳与全部插件共用同一份 React 与 SDK 实例。插件样式在构建期作用域化为 `[data-plugin='<id>']`，只能使用共享主题变量与共享类。
 - **皮肤引擎**：皮肤插件声明 `kind: "skin"`，选择器保持 `[data-skin='<id>']`，必须在皮肤根块（`[data-skin='<id>']` 或 `html[data-skin='<id>']`）内定义 `THEME_VARS` 与 `SKIN_REQUIRED_VARS` 中的全部变量。首屏预置由 `scripts/build-skin-boot.mjs` 根据插件清单生成。
 - **本地存储**：插件数据位于 `userData/plugin-data/<id>/`；键值存储采用串行写入与原子替换，损坏文件先备份再停止读写。旧版数据在 `lifecycle.onActivate` 中只复制不删除地迁移，并写入 `.legacy-migrated` 标记。密钥按插件命名空间隔离，密文前缀为 `enc:v1:<id>:`，使用系统 `safeStorage` 加密。
-- **设置页**：页面式设置替换主区，包含常规（开机自启、关闭行为、语言下拉菜单简体中文 / 繁體中文 / English / Français、重启应用）、外观（皮肤、减少动效、侧栏启动状态、紧凑程度、字号小中大三档）、插件（工具插件的启用禁用、重载、卸载用户插件、在侧边栏显示开关与插件自带设置面板，以及按浅色、深色、风格分类的皮肤插件管理）、数据（数据目录、存储占用，以及按插件开关选择的全局数据导入导出，导入前自动备份）、诊断（资源占用显示，含内存与 CPU / GPU 进程图表；硬件加速开关并标记需重启；日志入口）与关于（版本、运行时、更新代理模式与代理地址、自动检查更新、检查更新与下载安装更新、许可证）。设置导航顶部提供搜索框，静态索引各分区设置行，选中后切换分区、滚动、高亮 1.5 秒并聚焦控件；需要重启的设置项在顶部显示横幅（可一键重启）与行内标记，共用重启确认弹窗。语言切换即时生效并重建托盘菜单；清单提供 `i18n` 译文时插件与皮肤的名称、描述随宿主语言显示，插件内部文案保持简体中文。
+- **设置页**：页面式设置替换主区，包含常规（开机自启、关闭行为、语言下拉菜单简体中文 / 繁體中文 / English / Français、重启应用）、外观（皮肤、减少动效、侧栏启动状态、紧凑程度、字号小中大三档）、插件（工具插件的启用禁用、重载、卸载用户插件、在侧边栏显示开关与插件自带设置面板，以及按浅色、深色、风格分类的皮肤插件管理）、数据（数据目录、存储占用，以及按插件开关选择的全局数据导入导出，导入前自动备份）、诊断（内存占用显示（占比条与百分比）；硬件加速开关并标记需重启；日志入口）与关于（版本、运行时、更新代理模式与代理地址、自动检查更新、检查更新与下载安装更新、许可证）。设置导航顶部提供搜索框，静态索引各分区设置行，选中后切换分区、滚动、高亮 1.5 秒并聚焦控件；需要重启的设置项在顶部显示横幅（可一键重启）与行内标记，共用重启确认弹窗。语言切换即时生效并重建托盘菜单；清单提供 `i18n` 译文时插件与皮肤的名称、描述随宿主语言显示，插件内部文案保持简体中文。
 
 ## 目录
 
@@ -78,6 +79,7 @@ Fiffel/
 │   │   ├── inbox-manager/    # 整合管理
 │   │   ├── ledger/           # 记账
 │   │   ├── prompt-vault/     # 提示词
+│   │   ├── sys-monitor/      # 电脑状态
 │   │   ├── voice-memo/       # 语音备忘录
 │   │   └── webapp/           # HTML Hub
 │   └── skins/                # 皮肤插件
@@ -152,6 +154,7 @@ Fiffel/
 - API 配置：依赖 Electron `safeStorage`（Windows 上为 DPAPI）
 - HTML Hub：无额外依赖，使用 Electron 自定义协议
 - 语音备忘录：语音识别使用 DeepSeek 语音识别接口 `https://api.deepseek.com/v1/tools/asr`，API key 依赖 Electron `safeStorage` 加密
+- 电脑状态：硬件与进程采样使用 `systeminformation` npm 包（`^6.8.1`，运行时依赖，构建期内联进插件的 `main.cjs`，约 1 MB，`node_modules` 不随包分发）；显卡数据优先经 `nvidia-smi` 采集，不可用时回退到 `systeminformation`；慢档运行一条 PowerShell 脚本，Wi-Fi 连接信息来自 `netsh wlan show interfaces`
 
 ## 许可证
 

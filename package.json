@@ -1,7 +1,7 @@
 {
   "name": "fiffel",
   "productName": "Fiffel",
-  "version": "0.3.14",
+  "version": "0.3.15",
   "private": true,
   "description": "个人桌面工具箱 Fiffel",
   "main": "./out/main/index.js",
@@ -20,7 +20,8 @@
     "electron-updater": "^6.8.11",
     "lucide-react": "^1.66.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "systeminformation": "^6.8.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

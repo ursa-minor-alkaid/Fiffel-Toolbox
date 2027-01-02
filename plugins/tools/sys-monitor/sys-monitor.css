@@ -1,0 +1,620 @@
+/* 系统状态：颜色全部取自主题变量、皮肤槽位与插件私有变量，不写死颜色 */
+
+:root {
+  /* 面板与卡片 */
+  --plugin-sys-monitor-panel-bg: var(--skin-pane-bg, var(--panel));
+  --plugin-sys-monitor-panel-border: var(--skin-pane-border, var(--cyan-deep));
+  --plugin-sys-monitor-card-bg: var(--panel-2);
+  --plugin-sys-monitor-card-hover-bg: var(--row-hover);
+  --plugin-sys-monitor-card-border: var(--hairline);
+  --plugin-sys-monitor-card-active-bg: var(--nav-active-bg);
+  --plugin-sys-monitor-card-active-border: var(--pink);
+  --plugin-sys-monitor-surface: var(--screen);
+  /* 文字 */
+  --plugin-sys-monitor-ink: var(--cream);
+  --plugin-sys-monitor-muted: var(--muted);
+  --plugin-sys-monitor-dim: var(--cyan-dim);
+  --plugin-sys-monitor-row-ink: var(--skin-row-ink, var(--cream));
+  --plugin-sys-monitor-label-ink: var(--skin-label-ink, var(--muted));
+  --plugin-sys-monitor-label-spacing: var(--skin-label-spacing, 0.12em);
+  /* 图表辅助 */
+  --plugin-sys-monitor-guide: var(--hairline);
+  --plugin-sys-monitor-track: var(--panel-3);
+  /* 曲线色 */
+  --plugin-sys-monitor-accent-pink: var(--pink);
+  --plugin-sys-monitor-accent-pink-hot: var(--pink-hot);
+  --plugin-sys-monitor-accent-cyan: var(--cyan);
+  --plugin-sys-monitor-accent-green: var(--green);
+  --plugin-sys-monitor-accent-amber: var(--amber);
+  /* 异常提示 */
+  --plugin-sys-monitor-alert: var(--red);
+}
+
+.sys-monitor-tone-pink {
+  color: var(--plugin-sys-monitor-accent-pink);
+}
+
+.sys-monitor-tone-pink-hot {
+  color: var(--plugin-sys-monitor-accent-pink-hot);
+}
+
+.sys-monitor-tone-cyan {
+  color: var(--plugin-sys-monitor-accent-cyan);
+}
+
+.sys-monitor-tone-green {
+  color: var(--plugin-sys-monitor-accent-green);
+}
+
+.sys-monitor-tone-amber {
+  color: var(--plugin-sys-monitor-accent-amber);
+}
+
+/* ---------- 顶部工具条 ---------- */
+
+.sys-monitor-toolbar {
+  row-gap: 6px;
+}
+
+.sys-monitor-heading {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: var(--plugin-sys-monitor-label-spacing);
+  color: var(--plugin-sys-monitor-ink);
+}
+
+.sys-monitor-host {
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--plugin-sys-monitor-muted);
+}
+
+.sys-monitor-stamp {
+  flex: 0 0 auto;
+  color: var(--plugin-sys-monitor-dim);
+}
+
+/* ---------- 左右分栏 ---------- */
+
+.sys-monitor-layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+  padding: 0 30px 8px;
+}
+
+.sys-monitor-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.sys-monitor-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  border: var(--bd) solid var(--plugin-sys-monitor-panel-border);
+  border-radius: var(--radius-lg);
+  background: var(--plugin-sys-monitor-panel-bg);
+  box-shadow: var(--pane-accent-shadow);
+}
+
+/* ---------- 资源卡片 ---------- */
+
+.sys-monitor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 9px 10px;
+  border: var(--bd) solid var(--plugin-sys-monitor-card-border);
+  border-radius: var(--radius);
+  background: var(--plugin-sys-monitor-card-bg);
+  color: var(--plugin-sys-monitor-ink);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background var(--motion-plain),
+    border-color var(--motion-plain),
+    box-shadow var(--motion-plain);
+}
+
+.sys-monitor-card:hover {
+  background: var(--plugin-sys-monitor-card-hover-bg);
+  border-color: var(--plugin-sys-monitor-dim);
+}
+
+.sys-monitor-card:focus-visible {
+  outline: var(--bd) solid var(--plugin-sys-monitor-accent-cyan);
+  outline-offset: 2px;
+}
+
+.sys-monitor-card-active,
+.sys-monitor-card-active:hover {
+  background: var(--plugin-sys-monitor-card-active-bg);
+  border-color: var(--plugin-sys-monitor-card-active-border);
+  box-shadow: var(--pane-accent-shadow);
+}
+
+/* 异常态卡片：叠一层偏红底色，悬浮与选中仍保持红色调，不支持 color-mix 时回退到面板底色 */
+.sys-monitor-card.is-error {
+  border-color: var(--plugin-sys-monitor-alert);
+  background: var(--plugin-sys-monitor-card-bg);
+  background: color-mix(
+    in srgb,
+    var(--plugin-sys-monitor-alert) 12%,
+    var(--plugin-sys-monitor-card-bg)
+  );
+}
+
+.sys-monitor-card.is-error:hover {
+  border-color: var(--plugin-sys-monitor-alert);
+  background: var(--plugin-sys-monitor-card-bg);
+  background: color-mix(
+    in srgb,
+    var(--plugin-sys-monitor-alert) 16%,
+    var(--plugin-sys-monitor-card-bg)
+  );
+}
+
+.sys-monitor-card.is-error.sys-monitor-card-active,
+.sys-monitor-card.is-error.sys-monitor-card-active:hover {
+  border-color: var(--plugin-sys-monitor-alert);
+  background: var(--plugin-sys-monitor-card-bg);
+  background: color-mix(
+    in srgb,
+    var(--plugin-sys-monitor-alert) 18%,
+    var(--plugin-sys-monitor-card-bg)
+  );
+  box-shadow: var(--pane-accent-shadow);
+}
+
+.sys-monitor-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sys-monitor-card-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: var(--plugin-sys-monitor-label-spacing);
+  color: var(--plugin-sys-monitor-ink);
+}
+
+.sys-monitor-card-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border: var(--bd) solid var(--tag-border);
+  border-radius: var(--radius);
+  background: var(--tag-bg);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--plugin-sys-monitor-accent-pink-hot);
+}
+
+.sys-monitor-card-issue {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--plugin-sys-monitor-alert);
+}
+
+.sys-monitor-card-value {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  color: var(--plugin-sys-monitor-row-ink);
+}
+
+.sys-monitor-card-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--plugin-sys-monitor-muted);
+}
+
+/* ---------- 曲线 ---------- */
+
+.sys-monitor-spark {
+  display: block;
+  width: 100%;
+  height: 34px;
+}
+
+.sys-monitor-chart-area {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0.18;
+}
+
+.sys-monitor-chart-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.sys-monitor-chart-base {
+  stroke: var(--plugin-sys-monitor-guide);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.sys-monitor-chart-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sys-monitor-chart-grid {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.sys-monitor-chart-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 2px 0;
+  font-size: 9px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--plugin-sys-monitor-muted);
+  white-space: nowrap;
+}
+
+.sys-monitor-chart-axis-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.sys-monitor-chart {
+  display: block;
+  width: 100%;
+  height: 160px;
+  min-width: 0;
+}
+
+.sys-monitor-chart-guide {
+  stroke: var(--plugin-sys-monitor-guide);
+  stroke-width: 1;
+  opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+
+.sys-monitor-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-left: 66px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--plugin-sys-monitor-muted);
+}
+
+.sys-monitor-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sys-monitor-legend-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+/* ---------- 详情抬头 ---------- */
+
+.sys-monitor-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sys-monitor-detail-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.sys-monitor-detail-title {
+  overflow-wrap: anywhere;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: var(--plugin-sys-monitor-label-spacing);
+  color: var(--plugin-sys-monitor-ink);
+}
+
+.sys-monitor-detail-sub {
+  overflow-wrap: anywhere;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--plugin-sys-monitor-muted);
+}
+
+.sys-monitor-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.sys-monitor-readout-main {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--plugin-sys-monitor-row-ink);
+  white-space: nowrap;
+}
+
+.sys-monitor-readout-sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  color: var(--plugin-sys-monitor-muted);
+}
+
+.sys-monitor-detail-issue {
+  padding: 8px 10px;
+  border: var(--bd) solid var(--plugin-sys-monitor-card-border);
+  border-left: 3px solid var(--plugin-sys-monitor-alert);
+  border-radius: var(--radius);
+  background: var(--plugin-sys-monitor-card-bg);
+  background: color-mix(
+    in srgb,
+    var(--plugin-sys-monitor-alert) 12%,
+    var(--plugin-sys-monitor-panel-bg)
+  );
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  color: var(--plugin-sys-monitor-alert);
+}
+
+/* ---------- 统计网格 ---------- */
+
+.sys-monitor-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sys-monitor-section-title {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: var(--plugin-sys-monitor-label-spacing);
+  color: var(--plugin-sys-monitor-ink);
+}
+
+.sys-monitor-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.sys-monitor-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: var(--bd) solid var(--plugin-sys-monitor-card-border);
+  border-radius: var(--radius);
+  background: var(--plugin-sys-monitor-surface);
+}
+
+.sys-monitor-stat-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--plugin-sys-monitor-label-ink);
+}
+
+.sys-monitor-stat-value {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--plugin-sys-monitor-row-ink);
+}
+
+/* ---------- 应用列表 ---------- */
+
+.sys-monitor-apps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sys-monitor-app {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: var(--bd) solid var(--plugin-sys-monitor-card-border);
+  border-radius: var(--radius);
+  background: var(--plugin-sys-monitor-card-bg);
+}
+
+.sys-monitor-app-other {
+  background: var(--plugin-sys-monitor-surface);
+}
+
+.sys-monitor-app-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sys-monitor-app-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--plugin-sys-monitor-row-ink);
+}
+
+.sys-monitor-app-other .sys-monitor-app-name {
+  color: var(--plugin-sys-monitor-muted);
+}
+
+.sys-monitor-app-value {
+  flex: 0 0 auto;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--plugin-sys-monitor-ink);
+}
+
+.sys-monitor-app-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--plugin-sys-monitor-muted);
+}
+
+.sys-monitor-app-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--plugin-sys-monitor-track);
+  overflow: hidden;
+}
+
+.sys-monitor-app-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.sys-monitor-placeholder {
+  padding: 10px 12px;
+  border: var(--bd) dashed var(--plugin-sys-monitor-card-border);
+  border-radius: var(--radius);
+  background: var(--plugin-sys-monitor-surface);
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--plugin-sys-monitor-muted);
+}
+
+/* ---------- 自适应与动效偏好 ---------- */
+
+@media (max-width: 900px) {
+  .sys-monitor-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .sys-monitor-rail {
+    max-height: 38vh;
+    padding-right: 0;
+  }
+
+  .sys-monitor-chart-legend {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .sys-monitor-layout {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .sys-monitor-host {
+    max-width: 100%;
+  }
+
+  .sys-monitor-chart-grid {
+    grid-template-columns: 46px minmax(0, 1fr);
+  }
+
+  .sys-monitor-readout-main {
+    font-size: 18px;
+  }
+
+  .sys-monitor-stats {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sys-monitor-card {
+    transition: none;
+  }
+}

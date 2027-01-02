@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.15] - 2027-01-02
+
+### Added
+
+- 新增工具插件「电脑状态」（`sys-monitor`，版本 0.1.0，源码目录 `plugins/tools/sys-monitor/`，权限仅 `exec`，`timeoutMs: 30000`，无 `storage` 与 `portability`，不落盘、不参与全局导入导出，清单带 `zh-TW` / `en` / `fr` 译文）：任务管理器「性能」与「进程」的上位视图，左栏为 CPU、内存、每块磁盘、活动网卡与每张显卡的资源卡片（含迷你曲线），右栏为选中资源的 60 秒大曲线、统计网格与占用最高的应用列表。主进程提供三个无参处理器：`getStatic` 返回静态硬件信息并缓存 60 秒；`getFast` 采样 CPU 总占用与每核占用、频率、内存、每块磁盘的忙碌度与读写速率、网卡收发速率、显卡利用率 / 显存 / 温度、进程数与线程数，以及 CPU / 内存 / 磁盘三类应用排行，缓存 600 毫秒；`getSlow` 采样内存细项（已提交、已缓存、分页与非分页缓冲池、为硬件保留）、句柄数、Wi-Fi 连接信息与显卡应用排行，缓存 3000 毫秒。数据来源为 `systeminformation`（新增运行时依赖 `^6.8.1`，构建期内联进插件 `main.cjs`，约 1 MB，`node_modules` 不进安装包）；显卡优先经 `ctx.exec` 调用 `nvidia-smi`，不可用时回退到 `si.graphics()`；慢档用一条 `-EncodedCommand` PowerShell 脚本一次取齐（`Win32_PerfFormattedData_PerfOS_Memory`、GPU Engine / GPU Process Memory 性能类、`Get-Process`、`netsh wlan show interfaces`）。应用按去掉 `.exe` 的进程名大小写不敏感归并，占用低于该资源 1% 的应用合并为 `other`（界面显示「其他（N 个进程）」）；不提供每应用网络占用（Windows 需 ETW，未实现）。渲染层 `getStatic` 取一次，`getFast` 每 1000 毫秒、`getSlow` 每 3000 毫秒轮询，并保留最近 60 个快档样本作图；样式只用契约变量与本插件 `--plugin-sys-monitor-*` 私有变量。三份 README 的插件表与目录树、`docs/接口配置.md`、`docs/ROADMAP.md` 与中英文总览 SVG 的插件计数同步更新。资源卡片支持部件异常态：主进程三个处理器返回的 `issues` 记录各部件采集失败原因（覆盖静态、快档、慢档与兜底失败），渲染层据此推导各卡片异常（含无数据、超过 10 秒未更新、磁盘或显卡缺少采样、Wi-Fi 连接信息缺失），异常卡片叠一层偏红底色、边框取 `--red` 并在标题行右侧显示异常原因，右侧详情同步显示提示条。
+
+### Changed
+
+- 诊断分区的「内存占用」（原「资源占用」）只保留内存占比条并在右侧显示百分比：移除 CPU 与 GPU 进程两张折线面积图、应用内存与占系统内存的数字、内存图例与五类进程图例，移除渲染层的历史采样、`settings.css` 中对应的样式与四份语言字典中不再使用的文案键；主进程 `src/main/resource-usage.ts` 与无参数通道 `fiffel:resource-usage` 保持不变。
+
 ## [0.3.14] - 2027-01-02
 
 ### Added
